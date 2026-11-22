@@ -1,7 +1,7 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -74,7 +74,7 @@ namespace ST.PVS
                     var samplingLocations = CalcSamplingLocations(out int activeSamplingPositionsCount);
                     SetSaveBigVisIndex(activeSamplingPositionsCount);
 
-                    Logger.Log($"PVS: activeSamplingPositionsCount = {activeSamplingPositionsCount}");
+                    STLogger.Log($"PVS: activeSamplingPositionsCount = {activeSamplingPositionsCount}");
 
                     var sw = System.Diagnostics.Stopwatch.StartNew();
 
@@ -157,7 +157,7 @@ namespace ST.PVS
                     CompletePending(pending);
 
                     sw.Stop();
-                    Logger.LogDebugF("PVS 烘焙耗时: {0} | 每采样点: {1:F2} ms",
+                    STLogger.LogDebugF("PVS 烘焙耗时: {0} | 每采样点: {1:F2} ms",
                         PVSUtil.FormatSeconds(sw.ElapsedMilliseconds * 0.001f),
                         sw.ElapsedMilliseconds / (float)samplingLocations.Count);
 
@@ -243,7 +243,7 @@ namespace ST.PVS
             var worldInfoList = FindWorldPosInfoList();
             bool isMaxDensityAreaExist = IsMaxDensityAreaExist(false);
 
-            Logger.Log($"[PVS][CalcSamplingLocations] 总采样点数: {worldInfoList.Count}, isSinglePointBakeMode: {isSinglePointBakeMode}, isMaxDensityAreaExist: {isMaxDensityAreaExist}, SamplingProviders数量: {SamplingProviders.Count}");
+            STLogger.Log($"[PVS][CalcSamplingLocations] 总采样点数: {worldInfoList.Count}, isSinglePointBakeMode: {isSinglePointBakeMode}, isMaxDensityAreaExist: {isMaxDensityAreaExist}, SamplingProviders数量: {SamplingProviders.Count}");
 
             var samplingLocations = new List<PVSBakeSettings.SamplingLocation>(worldInfoList.Count);
             int count = 0;
@@ -309,7 +309,7 @@ namespace ST.PVS
                 count += active ? 1 : 0;
             }
 
-            Logger.Log($"[PVS][CalcSamplingLocations] 有效点: {count}, 强制点: {forceCount}, null点: {nullCount}, Provider拒绝: {providerRejectedCount}, SinglePoint无效: {singlePointInvalidCount}");
+            STLogger.Log($"[PVS][CalcSamplingLocations] 有效点: {count}, 强制点: {forceCount}, null点: {nullCount}, Provider拒绝: {providerRejectedCount}, SinglePoint无效: {singlePointInvalidCount}");
 
             activeSamplingPositionsCount = count;
             return samplingLocations;

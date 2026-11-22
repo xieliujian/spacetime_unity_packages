@@ -1,6 +1,6 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -345,20 +345,20 @@ namespace ST.PVS
             {
                 if (rend == null)
                 {
-                    Logger.LogWarning("PVSBakeGroup: 检测到缺失的渲染器引用。");
+                    STLogger.LogWarning("PVSBakeGroup: 检测到缺失的渲染器引用。");
                     return false;
                 }
 
                 MeshFilter mf = rend.GetComponent<MeshFilter>();
                 if (mf == null)
                 {
-                    Logger.LogWarningF("PVSBakeGroup: 渲染器 {0} 缺少 MeshFilter。", rend.name);
+                    STLogger.LogWarningF("PVSBakeGroup: 渲染器 {0} 缺少 MeshFilter。", rend.name);
                     continue;
                 }
 
                 if (mf.sharedMesh == null)
                 {
-                    Logger.LogWarningF("PVSBakeGroup: 渲染器 {0} 的 Mesh 为空。", rend.name);
+                    STLogger.LogWarningF("PVSBakeGroup: 渲染器 {0} 的 Mesh 为空。", rend.name);
                     continue;
                 }
 

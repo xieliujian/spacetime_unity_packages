@@ -1,10 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -72,7 +72,7 @@ namespace ST.PVS
             m_AdditionalOccluders = additionalOccluders;
             m_IsCheckSamplePosOffsetMask = isCheckSamplePosOffsetMask;
 
-            Logger.Log($"[PVSSceneColor] 烘焙分组数: {(groups != null ? groups.Length : 0)}");
+            STLogger.Log($"[PVSSceneColor] 烘焙分组数: {(groups != null ? groups.Length : 0)}");
 
             m_Hash = new int[256 * 256 * 256];
             m_RendererColors = new Color32[m_AllGroups.Length];
@@ -86,7 +86,7 @@ namespace ST.PVS
 
             if (m_RendererCullOffMat == null || m_RendererCullBackMat == null)
             {
-                Logger.LogError("PVSSceneColor: 缺少烘焙材质，请检查材质路径配置。");
+                STLogger.LogError("PVSSceneColor: 缺少烘焙材质，请检查材质路径配置。");
                 return;
             }
 
@@ -212,7 +212,7 @@ namespace ST.PVS
                 });
             }
 
-            Logger.Log($"[PVSSceneColor] 已对 {allRenderers.Count} 个渲染器设置烘焙颜色，移至 Layer {PVSConstants.CamBakeLayer}。");
+            STLogger.Log($"[PVSSceneColor] 已对 {allRenderers.Count} 个渲染器设置烘焙颜色，移至 Layer {PVSConstants.CamBakeLayer}。");
 
             if (m_AdditionalOccluders == null)
                 return;

@@ -1,8 +1,8 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -94,7 +94,7 @@ namespace ST.PVS
 #if UNITY_EDITOR
             if (m_ScheduledBakes.Count <= 0)
             {
-                Logger.LogError("PVSBakingManager: 队列为空，没有可烘焙的任务。");
+                STLogger.LogError("PVSBakingManager: 队列为空，没有可烘焙的任务。");
                 return;
             }
 
@@ -190,13 +190,13 @@ namespace ST.PVS
                 {
                     if (m_ActiveBake.Current is PVSBakeAbortedYieldInstruction)
                     {
-                        Logger.LogDebug("PVSBakingManager: 烘焙已中止。");
+                        STLogger.LogDebug("PVSBakingManager: 烘焙已中止。");
                         m_ScheduledBakes.Clear();
                     }
                     else if (m_ActiveBake.Current is PVSBakeNotStartedYieldInstruction)
                     {
                         needsSceneReload = false;
-                        Logger.LogDebug("PVSBakingManager: 烘焙未能启动，已中止所有任务。");
+                        STLogger.LogDebug("PVSBakingManager: 烘焙未能启动，已中止所有任务。");
                         m_ScheduledBakes.Clear();
                     }
                     else

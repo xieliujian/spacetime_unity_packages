@@ -1,8 +1,8 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -73,7 +73,7 @@ namespace ST.PVS
 
             if (m_ImageComputeShader == null)
             {
-                Logger.LogError("PVSBakerUnity: 无法加载 Compute Shader，请检查资源路径。");
+                STLogger.LogError("PVSBakerUnity: 无法加载 Compute Shader，请检查资源路径。");
                 return;
             }
 
@@ -90,12 +90,12 @@ namespace ST.PVS
             if (bakeSettings.isBakerUseFov90)
             {
                 m_CamBaker = new PVSBakerCam_HorizFov90();
-                Logger.LogDebugF("PVSBakerUnity: 使用 FOV 90 相机模式。");
+                STLogger.LogDebugF("PVSBakerUnity: 使用 FOV 90 相机模式。");
             }
             else
             {
                 m_CamBaker = new PVSBakerCam_HorizFov45();
-                Logger.LogDebugF("PVSBakerUnity: 使用 FOV 45 相机模式。");
+                STLogger.LogDebugF("PVSBakerUnity: 使用 FOV 45 相机模式。");
             }
 
             m_CamBaker.Init(bakeSettings);
