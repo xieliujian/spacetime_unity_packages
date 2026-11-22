@@ -1,11 +1,11 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 using System;
 using UnityEditor.Tilemaps;
 using UnityEngine.Tilemaps;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.SLG
 {
@@ -45,7 +45,7 @@ namespace ST.SLG
         /// <param name="assetsPath">Assets 相对路径，例如 "Assets/..."</param>
         public static void SafeRemoveAsset(string assetsPath)
         {
-            Logger.LogDebugF("[SLG] SafeRemoveAsset {0}", assetsPath);
+            STLogger.LogDebugF("[SLG] SafeRemoveAsset {0}", assetsPath);
 
             UnityEngine.Object obj = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(assetsPath);
 

@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -197,7 +197,7 @@ namespace ST.SLG
             var uvArray = mesh.uv;
             if (uvArray == null || uvArray.Length != 4)
             {
-                ST.Core.Logging.Logger.LogDebugF("[SLG][CalcUVScaleOffsetByMesh] 模型 UV 顶点数须为 4，当前：{0}", mesh.name);
+                ST.Core.Logging.STLogger.LogDebugF("[SLG][CalcUVScaleOffsetByMesh] 模型 UV 顶点数须为 4，当前：{0}", mesh.name);
                 return Vector4.zero;
             }
 

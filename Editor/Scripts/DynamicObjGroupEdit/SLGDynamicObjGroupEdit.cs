@@ -1,7 +1,7 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.SLG
 {
@@ -19,7 +19,7 @@ namespace ST.SLG
             var globalGo = SLGUtils.FindGlobalRoot();
             if (globalGo == null)
             {
-                Logger.LogError("[SLG]不能创建场景动态物件组");
+                STLogger.LogError("[SLG]不能创建场景动态物件组");
                 return;
             }
 

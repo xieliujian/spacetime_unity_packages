@@ -1,9 +1,9 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.SLG
 {
@@ -142,7 +142,7 @@ namespace ST.SLG
             var layerNum = renderLayerCfgList.Count;
             if (renderLayerCfgList == null || layerNum <= 0)
             {
-                Logger.LogError("[SLG][CreateAllRenderLayer] : renderLayerCfgList 为空或未加载");
+                STLogger.LogError("[SLG][CreateAllRenderLayer] : renderLayerCfgList 为空或未加载");
                 return;
             }
 

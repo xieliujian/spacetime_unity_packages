@@ -1,7 +1,7 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Logger = ST.Core.Logging.Logger;
+using ST.Core.Logging;
 
 namespace ST.SLG
 {
@@ -34,7 +34,7 @@ namespace ST.SLG
             }
             catch
             {
-                Logger.LogErrorF("[SceneStreamerSLG][FillSceneResLvPropertyInfo] [propPos]({0}) [objName]({1})",
+                STLogger.LogErrorF("[SceneStreamerSLG][FillSceneResLvPropertyInfo] [propPos]({0}) [objName]({1})",
                     propPos, obj.name);
             }
         }

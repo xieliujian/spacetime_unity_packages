@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -52,8 +52,8 @@ namespace ST.SLG
                 revertInfo += $"[{mat.name}] [Color] {outColor}\n";
             }
 
-            ST.Core.Logging.Logger.LogError(dumpInfo);
-            ST.Core.Logging.Logger.LogError(revertInfo);
+            ST.Core.Logging.STLogger.LogError(dumpInfo);
+            ST.Core.Logging.STLogger.LogError(revertInfo);
         }
     }
 }
