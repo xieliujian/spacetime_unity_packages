@@ -74,7 +74,7 @@ com.spacetime.tool/
 ## 与 com.spacetime.core 的关系
 
 - `ST.Core.EditorUtils`：提供 `AssetsPath2ABSPath`、`ABSPath2AssetsPath`、`FormatPath`、`RunProcess` 等基础编辑器工具方法
-- `ST.Core.Packager`：AB 打包流程
+- `ST.Core.Builder`：AB 打包流程
 - `ST.Tool.EditorFileUtils` 中不重复 `ST.Core.EditorUtils` 已有功能，两者互补
 
 ## 常用操作
