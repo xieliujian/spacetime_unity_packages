@@ -4,8 +4,7 @@
     "references": [
         "com.spacetime.terrain.runtime",
         "com.spacetime.terrain.shaders",
-        "com.spacetime.core.editor",
-        "Unity.TerrainTools.Editor"
+        "com.spacetime.core.editor"
     ],
     "includePlatforms": [
         "Editor"
@@ -20,12 +19,5 @@
     ],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [
-        {
-            "name": "com.unity.terrain-tools",
-            "expression": "",
-            "define": "HAS_UNITY_TERRAIN_TOOLS"
-        }
-    ],
     "noEngineReferences": false
 }
