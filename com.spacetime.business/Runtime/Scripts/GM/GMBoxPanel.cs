@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using ST.Core;
 using ST.Core.Logging;
 using ST.Core.UI;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -16,7 +15,7 @@ namespace ST.Business.GM
     public class GMBoxPanel : AbstractPanel
     {
         /// <summary>命令输入框。</summary>
-        [SerializeField] TMP_InputField m_Input;
+        [SerializeField] InputField m_Input;
 
         /// <summary>发送按钮。</summary>
         [SerializeField] Button m_SendButton;
@@ -34,7 +33,7 @@ namespace ST.Business.GM
         [SerializeField] RectTransform m_RootTrans;
 
         /// <summary>说明与输出文本。</summary>
-        [SerializeField] TMP_Text m_InfoText;
+        [SerializeField] Text m_InfoText;
 
         /// <summary>历史记录按钮。</summary>
         [SerializeField] Button m_HistoryButton;
@@ -55,7 +54,7 @@ namespace ST.Business.GM
         [SerializeField] Button m_FavoriteMenuAction;
 
         /// <summary>收藏菜单文本。</summary>
-        [SerializeField] TMP_Text m_FavoriteMenuLabel;
+        [SerializeField] Text m_FavoriteMenuLabel;
 
         /// <summary>收藏为空提示节点。</summary>
         [SerializeField] GameObject m_FavoritesEmptyTip;
@@ -519,7 +518,7 @@ namespace ST.Business.GM
             }
 
             GMMenuInfo menu = m_MenuList[index];
-            TMP_Text label = FindCellText(root);
+            Text label = FindCellText(root);
             if (label != null)
             {
                 label.text = string.Format("{0} ({1})", menu.menuName, menu.commandCount);
@@ -548,7 +547,7 @@ namespace ST.Business.GM
             }
 
             GMCommandInfo info = m_CommandList[index];
-            TMP_Text label = FindCellText(root);
+            Text label = FindCellText(root);
             if (label != null)
             {
                 string displayName = string.IsNullOrEmpty(info.buttonName) ? info.command : info.buttonName;
@@ -587,7 +586,7 @@ namespace ST.Business.GM
 
             int historyIndex = m_Module.historyCount - 1 - index;
             string command = m_Module.GetHistoryItem(historyIndex);
-            TMP_Text label = FindCellText(root);
+            Text label = FindCellText(root);
             if (label != null)
             {
                 string displayName = m_Module.GetCommandDisplayName(command);
@@ -958,13 +957,13 @@ namespace ST.Business.GM
         /// <summary>查找列表项中的文本组件。</summary>
         /// <param name="root">列表项根节点。</param>
         /// <returns>文本组件，未找到时返回 null。</returns>
-        TMP_Text FindCellText(Transform root)
+        Text FindCellText(Transform root)
         {
             Transform textTransform = root.Find("Graphic/BtnNameText");
             bool hasTextTransform = textTransform != null;
             if (hasTextTransform)
             {
-                TMP_Text text = textTransform.GetComponent<TMP_Text>();
+                Text text = textTransform.GetComponent<Text>();
                 bool hasText = text != null;
                 if (hasText)
                 {
@@ -972,7 +971,7 @@ namespace ST.Business.GM
                 }
             }
 
-            TMP_Text fallbackText = root.GetComponentInChildren<TMP_Text>(true);
+            Text fallbackText = root.GetComponentInChildren<Text>(true);
             return fallbackText;
         }
 
