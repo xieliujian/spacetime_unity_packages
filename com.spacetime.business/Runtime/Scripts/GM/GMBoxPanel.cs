@@ -938,7 +938,7 @@ namespace ST.Business.GM
             }
 
             float alpha = 1f - value;
-            m_DialogBg.color = new Color(43f / 255f, 43f / 255f, 43f / 255f, alpha);
+            m_DialogBg.color = new Color(31f / 255f, 27f / 255f, 27f / 255f, alpha);
         }
 
         /// <summary>关闭当前面板。</summary>
