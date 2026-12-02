@@ -2,6 +2,7 @@
 using ST.Core;
 using ST.Core.Logging;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace ST.Business.GM
@@ -84,7 +85,9 @@ namespace ST.Business.GM
         [SerializeField] protected bool m_RefreshNotReleaseAll;
 
         /// <summary>刷新时是否保留选中索引，字段名与参考预制体保持一致。</summary>
-        [SerializeField] protected bool keepSelectIndexOnRefresh;
+        [SerializeField]
+        [FormerlySerializedAs("keepSelectIndexOnRefresh")]
+        protected bool m_KeepSelectIndexOnRefresh;
 
         /// <summary>列表项刷新回调。</summary>
         public CellUpdateDelegate onCellUpdate;
