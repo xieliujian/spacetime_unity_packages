@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using ST.Core.Logging;
 using ST.Core.Network;
+using ST.Core.Table;
 using ST.Core.UI;
 
 namespace ST.Core.Launch
@@ -48,6 +49,9 @@ namespace ST.Core.Launch
             ResourceModule resourceLoad = new ResourceModule();
             resourceLoad.SetConfig(resourceConfig);
             modules.Add(resourceLoad);
+
+            TableModule tableModule = new TableModule();
+            modules.Add(tableModule);
 
             UIRoot uiRoot = ResolveUIRoot();
             UIModule uiManager = new UIModule();
