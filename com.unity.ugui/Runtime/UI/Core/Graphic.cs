@@ -108,6 +108,11 @@ namespace UnityEngine.UI
         [NonSerialized] protected bool m_SkipLayoutUpdate;
         [NonSerialized] protected bool m_SkipMaterialUpdate;
 
+        #region ST Modify UI 顶点颜色处理
+        [NonSerialized] private bool m_IsVertexColorInit = false;
+        [NonSerialized] private Color m_VertexColor = Color.clear;
+        #endregion
+
         /// <summary>
         /// Base color of the Graphic.
         /// </summary>
@@ -153,7 +158,39 @@ namespace UnityEngine.UI
         /// ]]>
         ///</code>
         /// </example>
-        public virtual Color color { get { return m_Color; } set { if (SetPropertyUtility.SetColor(ref m_Color, value)) SetVerticesDirty(); } }
+        #region ST Modify UI 顶点颜色处理
+        // 原实现
+        // public virtual Color color { get { return m_Color; } set { if (SetPropertyUtility.SetColor(ref m_Color, value)) SetVerticesDirty(); } }
+        public virtual Color color
+        {
+            get
+            {
+                return m_Color;
+            }
+            set
+            {
+                if (SetPropertyUtility.SetColor(ref m_Color, value))
+                {
+                    m_VertexColor = Utils.ConvertToVertexColor(m_Color);
+                    SetVerticesDirty();
+                }
+            }
+        }
+
+        public virtual Color vertexColor
+        {
+            get
+            {
+                if (!m_IsVertexColorInit)
+                {
+                    m_VertexColor = Utils.ConvertToVertexColor(m_Color);
+                    m_IsVertexColorInit = true;
+                }
+
+                return m_VertexColor;
+            }
+        }
+        #endregion
 
         [SerializeField] private bool m_RaycastTarget = true;
 
@@ -779,7 +816,10 @@ namespace UnityEngine.UI
             var r = GetPixelAdjustedRect();
             var v = new Vector4(r.x, r.y, r.x + r.width, r.y + r.height);
 
-            Color32 color32 = color;
+            #region ST Modify UI 顶点颜色处理
+            // Color32 color32 = color;
+            Color32 color32 = vertexColor;
+            #endregion
             vh.Clear();
             vh.AddVert(new Vector3(v.x, v.y), color32, new Vector2(0f, 0f));
             vh.AddVert(new Vector3(v.x, v.w), color32, new Vector2(0f, 1f));

@@ -988,7 +988,10 @@ namespace UnityEngine.UI
             Vector4 v = GetDrawingDimensions(lPreserveAspect);
             var uv = (activeSprite != null) ? Sprites.DataUtility.GetOuterUV(activeSprite) : Vector4.zero;
 
-            var color32 = color;
+            #region ST Modify UI 顶点颜色处理
+            // var color32 = color;
+            var color32 = vertexColor;
+            #endregion
             vh.Clear();
             vh.AddVert(new Vector3(v.x, v.y), color32, new Vector2(uv.x, uv.y));
             vh.AddVert(new Vector3(v.x, v.w), color32, new Vector2(uv.x, uv.w));
@@ -1019,7 +1022,10 @@ namespace UnityEngine.UI
             // Calculate the drawing offset based on the difference between the two pivots.
             var drawOffset = (rectPivot - spritePivot) * drawingSize;
 
-            var color32 = color;
+            #region ST Modify UI 顶点颜色处理
+            // var color32 = color;
+            var color32 = vertexColor;
+            #endregion
             vh.Clear();
 
             Vector2[] vertices = activeSprite.vertices;
@@ -1112,7 +1118,10 @@ namespace UnityEngine.UI
                     AddQuad(toFill,
                         new Vector2(s_VertScratch[x].x, s_VertScratch[y].y),
                         new Vector2(s_VertScratch[x2].x, s_VertScratch[y2].y),
-                        color,
+                        #region ST Modify UI 顶点颜色处理
+                        // color,
+                        vertexColor,
+                        #endregion
                         new Vector2(s_UVScratch[x].x, s_UVScratch[y].y),
                         new Vector2(s_UVScratch[x2].x, s_UVScratch[y2].y));
                 }
@@ -1273,7 +1282,10 @@ namespace UnityEngine.UI
                                 clipped.x = uvMin.x + (uvMax.x - uvMin.x) * (xMax - x1) / (x2 - x1);
                                 x2 = xMax;
                             }
-                            AddQuad(toFill, new Vector2(x1, y1) + rect.position, new Vector2(x2, y2) + rect.position, color, uvMin, clipped);
+                            #region ST Modify UI 顶点颜色处理
+                            // AddQuad(toFill, new Vector2(x1, y1) + rect.position, new Vector2(x2, y2) + rect.position, color, uvMin, clipped);
+                            AddQuad(toFill, new Vector2(x1, y1) + rect.position, new Vector2(x2, y2) + rect.position, vertexColor, uvMin, clipped);
+                            #endregion
                         }
                     }
                 }
@@ -1292,13 +1304,19 @@ namespace UnityEngine.UI
                         AddQuad(toFill,
                             new Vector2(0, y1) + rect.position,
                             new Vector2(xMin, y2) + rect.position,
-                            color,
+                            #region ST Modify UI 顶点颜色处理
+                            // color,
+                            vertexColor,
+                            #endregion
                             new Vector2(outer.x, uvMin.y),
                             new Vector2(uvMin.x, clipped.y));
                         AddQuad(toFill,
                             new Vector2(xMax, y1) + rect.position,
                             new Vector2(rect.width, y2) + rect.position,
-                            color,
+                            #region ST Modify UI 顶点颜色处理
+                            // color,
+                            vertexColor,
+                            #endregion
                             new Vector2(uvMax.x, uvMin.y),
                             new Vector2(outer.z, clipped.y));
                     }
@@ -1317,13 +1335,19 @@ namespace UnityEngine.UI
                         AddQuad(toFill,
                             new Vector2(x1, 0) + rect.position,
                             new Vector2(x2, yMin) + rect.position,
-                            color,
+                            #region ST Modify UI 顶点颜色处理
+                            // color,
+                            vertexColor,
+                            #endregion
                             new Vector2(uvMin.x, outer.y),
                             new Vector2(clipped.x, uvMin.y));
                         AddQuad(toFill,
                             new Vector2(x1, yMax) + rect.position,
                             new Vector2(x2, rect.height) + rect.position,
-                            color,
+                            #region ST Modify UI 顶点颜色处理
+                            // color,
+                            vertexColor,
+                            #endregion
                             new Vector2(uvMin.x, uvMax.y),
                             new Vector2(clipped.x, outer.w));
                     }
@@ -1332,25 +1356,37 @@ namespace UnityEngine.UI
                     AddQuad(toFill,
                         new Vector2(0, 0) + rect.position,
                         new Vector2(xMin, yMin) + rect.position,
-                        color,
+                        #region ST Modify UI 顶点颜色处理
+                        // color,
+                        vertexColor,
+                        #endregion
                         new Vector2(outer.x, outer.y),
                         new Vector2(uvMin.x, uvMin.y));
                     AddQuad(toFill,
                         new Vector2(xMax, 0) + rect.position,
                         new Vector2(rect.width, yMin) + rect.position,
-                        color,
+                        #region ST Modify UI 顶点颜色处理
+                        // color,
+                        vertexColor,
+                        #endregion
                         new Vector2(uvMax.x, outer.y),
                         new Vector2(outer.z, uvMin.y));
                     AddQuad(toFill,
                         new Vector2(0, yMax) + rect.position,
                         new Vector2(xMin, rect.height) + rect.position,
-                        color,
+                        #region ST Modify UI 顶点颜色处理
+                        // color,
+                        vertexColor,
+                        #endregion
                         new Vector2(outer.x, uvMax.y),
                         new Vector2(uvMin.x, outer.w));
                     AddQuad(toFill,
                         new Vector2(xMax, yMax) + rect.position,
                         new Vector2(rect.width, rect.height) + rect.position,
-                        color,
+                        #region ST Modify UI 顶点颜色处理
+                        // color,
+                        vertexColor,
+                        #endregion
                         new Vector2(uvMax.x, uvMax.y),
                         new Vector2(outer.z, outer.w));
                 }
@@ -1362,7 +1398,10 @@ namespace UnityEngine.UI
 
                 if (m_FillCenter)
                 {
-                    AddQuad(toFill, new Vector2(xMin, yMin) + rect.position, new Vector2(xMax, yMax) + rect.position, color, Vector2.Scale(uvMin, uvScale), Vector2.Scale(uvMax, uvScale));
+                    #region ST Modify UI 顶点颜色处理
+                    // AddQuad(toFill, new Vector2(xMin, yMin) + rect.position, new Vector2(xMax, yMax) + rect.position, color, Vector2.Scale(uvMin, uvScale), Vector2.Scale(uvMax, uvScale));
+                    AddQuad(toFill, new Vector2(xMin, yMin) + rect.position, new Vector2(xMax, yMax) + rect.position, vertexColor, Vector2.Scale(uvMin, uvScale), Vector2.Scale(uvMax, uvScale));
+                    #endregion
                 }
             }
         }

@@ -620,7 +620,10 @@ namespace UnityEngine.UI
             settings.textAnchor = m_FontData.alignment;
             settings.alignByGeometry = m_FontData.alignByGeometry;
             settings.scaleFactor = pixelsPerUnit;
-            settings.color = color;
+            #region ST Modify UI 文本顶点颜色处理
+            // settings.color = color;
+            settings.color = vertexColor;
+            #endregion
             settings.font = font;
             settings.pivot = rectTransform.pivot;
             settings.richText = m_FontData.richText;
@@ -685,12 +688,25 @@ namespace UnityEngine.UI
             Vector2 roundingOffset = new Vector2(verts[0].position.x, verts[0].position.y) * unitsPerPixel;
             roundingOffset = PixelAdjustPoint(roundingOffset) - roundingOffset;
             toFill.Clear();
+
+            #region ST Modify UI 文本顶点颜色处理
+            Color32 vColor = this.vertexColor;
+            #endregion
+
             if (roundingOffset != Vector2.zero)
             {
                 for (int i = 0; i < vertCount; ++i)
                 {
                     int tempVertsIndex = i & 3;
-                    m_TempVerts[tempVertsIndex] = verts[i];
+                    #region ST Modify UI 文本顶点颜色处理
+                    UIVertex vertex = verts[i];
+                    if (vertex.color.r != vColor.r || vertex.color.g != vColor.g || vertex.color.b != vColor.b)
+                    {
+                        vertex.color = Utils.ConvertToVertexColor(vertex.color);
+                    }
+
+                    m_TempVerts[tempVertsIndex] = vertex;
+                    #endregion
                     m_TempVerts[tempVertsIndex].position *= unitsPerPixel;
                     m_TempVerts[tempVertsIndex].position.x += roundingOffset.x;
                     m_TempVerts[tempVertsIndex].position.y += roundingOffset.y;
@@ -703,7 +719,15 @@ namespace UnityEngine.UI
                 for (int i = 0; i < vertCount; ++i)
                 {
                     int tempVertsIndex = i & 3;
-                    m_TempVerts[tempVertsIndex] = verts[i];
+                    #region ST Modify UI 文本顶点颜色处理
+                    UIVertex vertex = verts[i];
+                    if (vertex.color.r != vColor.r || vertex.color.g != vColor.g || vertex.color.b != vColor.b)
+                    {
+                        vertex.color = Utils.ConvertToVertexColor(vertex.color);
+                    }
+
+                    m_TempVerts[tempVertsIndex] = vertex;
+                    #endregion
                     m_TempVerts[tempVertsIndex].position *= unitsPerPixel;
                     if (tempVertsIndex == 3)
                         toFill.AddUIVertexQuad(m_TempVerts);

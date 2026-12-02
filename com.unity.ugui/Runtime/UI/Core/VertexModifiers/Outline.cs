@@ -25,19 +25,25 @@ namespace UnityEngine.UI
 
             var start = 0;
             var end = verts.Count;
-            ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, effectDistance.x, effectDistance.y);
+            #region ST Modify UI 阴影顶点颜色处理
+            // ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, effectDistance.x, effectDistance.y);
+            ApplyShadowZeroAlloc(verts, effectVertexColor, start, verts.Count, effectDistance.x, effectDistance.y);
 
             start = end;
             end = verts.Count;
-            ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, effectDistance.x, -effectDistance.y);
+            // ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, effectDistance.x, -effectDistance.y);
+            ApplyShadowZeroAlloc(verts, effectVertexColor, start, verts.Count, effectDistance.x, -effectDistance.y);
 
             start = end;
             end = verts.Count;
-            ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, -effectDistance.x, effectDistance.y);
+            // ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, -effectDistance.x, effectDistance.y);
+            ApplyShadowZeroAlloc(verts, effectVertexColor, start, verts.Count, -effectDistance.x, effectDistance.y);
 
             start = end;
             end = verts.Count;
-            ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, -effectDistance.x, -effectDistance.y);
+            // ApplyShadowZeroAlloc(verts, effectColor, start, verts.Count, -effectDistance.x, -effectDistance.y);
+            ApplyShadowZeroAlloc(verts, effectVertexColor, start, verts.Count, -effectDistance.x, -effectDistance.y);
+            #endregion
 
             vh.Clear();
             vh.AddUIVertexTriangleStream(verts);

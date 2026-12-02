@@ -143,7 +143,10 @@ namespace UnityEngine.UI
                 var scaleX = tex.width * tex.texelSize.x;
                 var scaleY = tex.height * tex.texelSize.y;
                 {
-                    var color32 = color;
+                    #region ST Modify UI 顶点颜色处理
+                    // var color32 = color;
+                    var color32 = vertexColor;
+                    #endregion
                     vh.AddVert(new Vector3(v.x, v.y), color32, new Vector2(m_UVRect.xMin * scaleX, m_UVRect.yMin * scaleY));
                     vh.AddVert(new Vector3(v.x, v.w), color32, new Vector2(m_UVRect.xMin * scaleX, m_UVRect.yMax * scaleY));
                     vh.AddVert(new Vector3(v.z, v.w), color32, new Vector2(m_UVRect.xMax * scaleX, m_UVRect.yMax * scaleY));

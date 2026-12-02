@@ -19,6 +19,11 @@ namespace UnityEngine.UI
         [SerializeField]
         private bool m_UseGraphicAlpha = true;
 
+        #region ST Modify UI 阴影顶点颜色处理
+        private bool m_IsEffectVertexColorInited = false;
+        private Color m_EffectVertexColor = Color.clear;
+        #endregion
+
         private const float kMaxEffectDistance = 600f;
 
         protected Shadow()
@@ -29,6 +34,10 @@ namespace UnityEngine.UI
         {
             effectDistance = m_EffectDistance;
             base.OnValidate();
+
+            #region ST Modify UI 阴影顶点颜色处理
+            m_IsEffectVertexColorInited = false;
+            #endregion
         }
 
 #endif
@@ -45,6 +54,22 @@ namespace UnityEngine.UI
                     graphic.SetVerticesDirty();
             }
         }
+
+        #region ST Modify UI 阴影顶点颜色处理
+        public Color effectVertexColor
+        {
+            get
+            {
+                if (!m_IsEffectVertexColorInited)
+                {
+                    m_EffectVertexColor = Utils.ConvertToVertexColor(m_EffectColor);
+                    m_IsEffectVertexColorInited = true;
+                }
+
+                return m_EffectVertexColor;
+            }
+        }
+        #endregion
 
         /// <summary>
         /// How far is the shadow from the graphic.
@@ -135,7 +160,10 @@ namespace UnityEngine.UI
             var output = ListPool<UIVertex>.Get();
             vh.GetUIVertexStream(output);
 
-            ApplyShadow(output, effectColor, 0, output.Count, effectDistance.x, effectDistance.y);
+            #region ST Modify UI 阴影顶点颜色处理
+            // ApplyShadow(output, effectColor, 0, output.Count, effectDistance.x, effectDistance.y);
+            ApplyShadow(output, effectVertexColor, 0, output.Count, effectDistance.x, effectDistance.y);
+            #endregion
             vh.Clear();
             vh.AddUIVertexTriangleStream(output);
             ListPool<UIVertex>.Release(output);
