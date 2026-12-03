@@ -37,8 +37,11 @@
             m_UIRoot = uiRoot;
         }
 
-        /// <summary>面板按需懒加载，初始化阶段没有额外工作。</summary>
-        public override void DoInit() { }
+        /// <summary>初始化时注册默认 UI Shader，面板仍按需懒加载。</summary>
+        public override void DoInit()
+        {
+            UIDefaultShader.Register();
+        }
 
         /// <summary>UIModule 不参与逐帧逻辑更新。</summary>
         public override void DoUpdate() { }

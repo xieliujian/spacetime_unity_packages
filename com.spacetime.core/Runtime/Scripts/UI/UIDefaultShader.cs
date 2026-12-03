@@ -5,13 +5,12 @@ using UnityEngine.UI;
 namespace ST.Core.UI
 {
     /// <summary>
-    /// 默认 UI 材质 Shader 注册，在场景加载前把 UGUI 默认材质指向 core 包内的 UI Shader。
+    /// 默认 UI 材质 Shader 注册，由 UI 模块初始化时调用，编辑器与打包后的运行环境走同一条路径。
     /// </summary>
     public static class UIDefaultShader
     {
-        /// <summary>场景加载前注册默认 UI Shader，保证首个 UI 创建前生效。</summary>
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register()
+        /// <summary>把 core 包内的 UI Shader 注册为 UGUI 默认材质。</summary>
+        public static void Register()
         {
             Shader uiShader = Shader.Find(UIDefine.UI_DEFAULT_SHADER_NAME);
             if (uiShader == null)
