@@ -99,20 +99,52 @@ namespace UnityEngine.UI
             }
         }
 
-        #region ST Modify UI 默认材质使用包内 Shader
+        #region ST Modify UI 默认材质 Shader 注册
         // 原实现
         // s_DefaultUI = Canvas.GetDefaultCanvasMaterial();
+        static Shader s_DefaultGraphicShader;
+        static bool s_IsCustomDefaultMaterial;
+
+        /// <summary>
+        /// 注册默认 UI 材质使用的 Shader，由上层框架在启动早期调用。
+        /// </summary>
+        /// <param name="shader">默认 UI Shader，传 null 时忽略。</param>
+        public static void SetDefaultGraphicShader(Shader shader)
+        {
+            if (shader == null)
+            {
+                return;
+            }
+
+            s_DefaultGraphicShader = shader;
+
+            if (s_DefaultUI == null)
+            {
+                return;
+            }
+
+            if (!s_IsCustomDefaultMaterial)
+            {
+                s_DefaultUI = CreateDefaultUIMaterial();
+                return;
+            }
+
+            s_DefaultUI.shader = shader;
+        }
+
         static Material CreateDefaultUIMaterial()
         {
-            Shader uiShader = Shader.Find("SpaceTime/UI/Default");
+            Shader uiShader = s_DefaultGraphicShader;
             if (uiShader == null)
             {
+                s_IsCustomDefaultMaterial = false;
                 return Canvas.GetDefaultCanvasMaterial();
             }
 
             Material uiMaterial = new Material(uiShader);
             uiMaterial.name = "Default UI Material";
             uiMaterial.hideFlags = HideFlags.HideAndDontSave;
+            s_IsCustomDefaultMaterial = true;
             return uiMaterial;
         }
         #endregion
