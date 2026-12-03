@@ -357,6 +357,34 @@ namespace ST.Business.GM
                 m_SendToRobotToggle.gameObject.SetActive(false);
             }
 
+            if (m_FavoritesButton != null)
+            {
+                m_FavoritesButton.gameObject.SetActive(false);
+            }
+
+            if (m_ClientGMCmdListBtn != null)
+            {
+                m_ClientGMCmdListBtn.gameObject.SetActive(false);
+            }
+
+            if (m_ClientToggleBox != null)
+            {
+                m_ClientToggleBox.SetIsOnWithoutNotify(false);
+                m_ClientToggleBox.gameObject.SetActive(false);
+            }
+
+            if (m_CarryToggle != null)
+            {
+                m_CarryToggle.SetIsOnWithoutNotify(false);
+                m_CarryToggle.gameObject.SetActive(false);
+            }
+
+            if (m_SendAndCloseToggle != null)
+            {
+                m_SendAndCloseToggle.SetIsOnWithoutNotify(false);
+                m_SendAndCloseToggle.gameObject.SetActive(false);
+            }
+
             if (m_CharacterExplorerButton != null)
             {
                 m_CharacterExplorerButton.gameObject.SetActive(false);

@@ -51,7 +51,7 @@ namespace ST.Business.GM
         }
 
         /// <summary>
-        /// 获取 GM 面板左侧菜单列表。包含全部、收藏、客户端命令和配表菜单。
+        /// 获取 GM 面板左侧菜单列表。包含全部、收藏和配表菜单。
         /// </summary>
         /// <param name="result">接收菜单数据的列表，会被清空后填充。</param>
         public void GetMenuList(List<GMMenuInfo> result)
@@ -67,7 +67,6 @@ namespace ST.Business.GM
             int allCommandCount = m_CommandOrder.Count + m_Presets.Count;
             AddMenu(result, GMDefine.MENU_ALL, "全部命令", allCommandCount, false);
             AddMenu(result, GMDefine.MENU_FAVORITES, "收藏", m_Favorites.Count, true);
-            AddMenu(result, GMDefine.MENU_CLIENT, "客户端命令", m_CommandOrder.Count, false);
 
             int lastMenuID = int.MinValue;
             int currentMenuCount = 0;
