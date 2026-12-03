@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 #if UNITY_EDITOR
 using System.Reflection;
 #endif
@@ -94,10 +94,28 @@ namespace UnityEngine.UI
             get
             {
                 if (s_DefaultUI == null)
-                    s_DefaultUI = Canvas.GetDefaultCanvasMaterial();
+                    s_DefaultUI = CreateDefaultUIMaterial();
                 return s_DefaultUI;
             }
         }
+
+        #region ST Modify UI 默认材质使用包内 Shader
+        // 原实现
+        // s_DefaultUI = Canvas.GetDefaultCanvasMaterial();
+        static Material CreateDefaultUIMaterial()
+        {
+            Shader uiShader = Shader.Find("SpaceTime/UI/Default");
+            if (uiShader == null)
+            {
+                return Canvas.GetDefaultCanvasMaterial();
+            }
+
+            Material uiMaterial = new Material(uiShader);
+            uiMaterial.name = "Default UI Material";
+            uiMaterial.hideFlags = HideFlags.HideAndDontSave;
+            return uiMaterial;
+        }
+        #endregion
 
         // Cached and saved values
         [FormerlySerializedAs("m_Mat")]
