@@ -357,10 +357,6 @@ namespace ST.Business.GM
                 m_SendToRobotToggle.gameObject.SetActive(false);
             }
 
-            if (m_FavoritesButton != null)
-            {
-                m_FavoritesButton.gameObject.SetActive(false);
-            }
 
             if (m_ClientGMCmdListBtn != null)
             {
@@ -469,7 +465,8 @@ namespace ST.Business.GM
 
             m_Module.GetMenuList(m_MenuList);
             int selectedIndex = FindMenuIndex(m_SelectedMenuID);
-            bool isSelectionValid = selectedIndex >= 0;
+            bool isFavoriteSelection = m_SelectedMenuID == GMDefine.MENU_FAVORITES;
+            bool isSelectionValid = selectedIndex >= 0 || isFavoriteSelection;
             if (!isSelectionValid)
             {
                 m_SelectedMenuID = GMDefine.MENU_ALL;
@@ -481,6 +478,12 @@ namespace ST.Business.GM
                 m_BtnViewList.onCellUpdate = OnMenuCellUpdate;
                 m_BtnViewList.Refresh(m_MenuList.Count, true);
                 m_BtnViewList.selectIndex = selectedIndex;
+            }
+
+            if (m_FavoriteMenuLabel != null)
+            {
+                int favoriteCount = m_Module != null ? m_Module.favoriteCount : 0;
+                m_FavoriteMenuLabel.text = string.Format("收藏 ({0})", favoriteCount);
             }
 
             RefreshCommands();

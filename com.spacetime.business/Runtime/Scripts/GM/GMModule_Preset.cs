@@ -66,7 +66,6 @@ namespace ST.Business.GM
 
             int allCommandCount = m_CommandOrder.Count + m_Presets.Count;
             AddMenu(result, GMDefine.MENU_ALL, "全部命令", allCommandCount, false);
-            AddMenu(result, GMDefine.MENU_FAVORITES, "收藏", m_Favorites.Count, true);
 
             int lastMenuID = int.MinValue;
             int currentMenuCount = 0;
