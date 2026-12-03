@@ -842,7 +842,7 @@ namespace ST.Business.GM
             }
 
             bool hasOutput = output.Length > 0;
-            m_InfoText.text = hasOutput ? output : "输入 help 查看全部命令。";
+            m_InfoText.text = hasOutput ? output : string.Empty;
         }
 
         /// <summary>打开历史记录遮罩并刷新列表。</summary>
