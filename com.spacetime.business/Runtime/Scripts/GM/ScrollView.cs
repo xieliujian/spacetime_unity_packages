@@ -39,6 +39,12 @@ namespace ST.Business.GM
         /// <summary>列表项高度。</summary>
         [SerializeField] protected int m_CellHeight = 50;
 
+        /// <summary>每行列表项数量，1 表示单列。</summary>
+        [SerializeField] protected int m_ColumnCount = 1;
+
+        /// <summary>列表项之间的横向与纵向间距。</summary>
+        [SerializeField] protected Vector2 m_Spacing = new Vector2(0f, 0f);
+
         /// <summary>每帧最大创建数量，当前实现未使用。</summary>
         [SerializeField] protected int m_MaxCreateCountPerFrame = 1;
 
@@ -239,7 +245,9 @@ namespace ST.Business.GM
                 return;
             }
 
-            float targetOffset = index * m_CellHeight;
+            int columnCount = m_ColumnCount > 0 ? m_ColumnCount : 1;
+            int rowIndex = index / columnCount;
+            float targetOffset = rowIndex * (m_CellHeight + m_Spacing.y);
             float safeOffset = Mathf.Clamp(targetOffset, 0f, maxOffset);
             verticalNormalizedPosition = 1f - (safeOffset / maxOffset);
         }
@@ -297,10 +305,19 @@ namespace ST.Business.GM
                 return;
             }
 
+            int columnCount = m_ColumnCount > 0 ? m_ColumnCount : 1;
+            int rowCount = (count + columnCount - 1) / columnCount;
+            bool useSingleColumn = columnCount == 1;
             int paddingTop = m_Padding.top;
             int paddingBottom = m_Padding.bottom;
             int paddingLeft = m_Padding.left;
-            float contentHeight = paddingTop + paddingBottom + (count * m_CellHeight);
+            float spacingX = m_Spacing.x;
+            float spacingY = m_Spacing.y;
+            float contentWidth = content.rect.width;
+            float usableWidth = contentWidth - m_Padding.horizontal - spacingX * (columnCount - 1);
+            float cellWidth = usableWidth / columnCount;
+            float rowSpacing = rowCount > 0 ? Mathf.Max(0, rowCount - 1) * spacingY : 0f;
+            float contentHeight = paddingTop + paddingBottom + (rowCount * m_CellHeight) + rowSpacing;
             content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentHeight);
 
             for (int i = 0; i < count; i++)
@@ -320,15 +337,21 @@ namespace ST.Business.GM
                     continue;
                 }
 
+                int row = i / columnCount;
+                int column = i % columnCount;
+                float offsetX = paddingLeft + column * (cellWidth + spacingX);
+                float offsetY = -(paddingTop + row * (m_CellHeight + spacingY));
+
                 cellRect.anchorMin = new Vector2(0f, 1f);
-                cellRect.anchorMax = new Vector2(1f, 1f);
+                cellRect.anchorMax = useSingleColumn ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
                 cellRect.pivot = new Vector2(0f, 1f);
-                cellRect.anchoredPosition = new Vector2(paddingLeft, -(paddingTop + (i * m_CellHeight)));
+                cellRect.anchoredPosition = new Vector2(offsetX, offsetY);
 
                 bool shouldResize = m_IsResizeCell;
                 if (shouldResize)
                 {
-                    cellRect.sizeDelta = new Vector2(-m_Padding.horizontal, m_CellHeight);
+                    float cellSizeX = useSingleColumn ? -m_Padding.horizontal : cellWidth;
+                    cellRect.sizeDelta = new Vector2(cellSizeX, m_CellHeight);
                 }
             }
         }
