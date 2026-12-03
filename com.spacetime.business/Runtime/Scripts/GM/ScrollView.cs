@@ -315,7 +315,12 @@ namespace ST.Business.GM
             float spacingY = m_Spacing.y;
             float contentWidth = content.rect.width;
             float usableWidth = contentWidth - m_Padding.horizontal - spacingX * (columnCount - 1);
-            float cellWidth = usableWidth / columnCount;
+            float cellWidth = Mathf.Floor(usableWidth / columnCount);
+            bool isCellTooNarrow = cellWidth < 1f;
+            if (isCellTooNarrow)
+            {
+                cellWidth = usableWidth / columnCount;
+            }
             float rowSpacing = rowCount > 0 ? Mathf.Max(0, rowCount - 1) * spacingY : 0f;
             float contentHeight = paddingTop + paddingBottom + (rowCount * m_CellHeight) + rowSpacing;
             content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, contentHeight);
