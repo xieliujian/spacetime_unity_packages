@@ -37,4 +37,11 @@ namespace ST.Core.UI
         /// <summary>淡出退场。</summary>
         Fade  = 2,
     }
+
+    /// <summary>UI 通用常量。</summary>
+    public static class UIDefine
+    {
+        /// <summary>默认 UI 材质使用的 Shader 名，资源由 core 包提供。</summary>
+        public const string UI_DEFAULT_SHADER_NAME = "SpaceTime/UI/Default";
+    }
 }
