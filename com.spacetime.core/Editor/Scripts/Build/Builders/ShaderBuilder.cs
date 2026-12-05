@@ -43,6 +43,121 @@ namespace ST.Core
         {
             WarnNonShaderDependBundles(context);
             base.Collect(context, result);
+            CollectRuleBundles(context, result);
+        }
+
+        /// <summary>按分组规则收集 core Shader 目录。</summary>
+        /// <param name="context">本次打包上下文。</param>
+        /// <param name="result">接收构建项的容器。</param>
+        void CollectRuleBundles(ResourceBuildContext context, List<AssetBundleBuild> result)
+        {
+            bool isResultNull = result == null;
+            if (isResultNull)
+            {
+                return;
+            }
+
+            HashSet<string> usedAssets = CollectUsedAssets(result);
+            ShaderBundleGroup[] groups = ShaderBuildConfig.groups;
+            for (int i = 0; i < groups.Length; ++i)
+            {
+                ShaderBundleGroup group = groups[i];
+                string directory = ShaderBuildConfig.GetGroupDirectory(group);
+                bool isFolderValid = AssetDatabase.IsValidFolder(directory);
+                if (!isFolderValid)
+                {
+                    string message = string.Format(
+                        BuildDefine.LOG_SHADER_GROUP_MISSING, group.name, directory);
+                    context.AddWarning(message);
+                    continue;
+                }
+
+                List<string> assets = FindShaderAssets(directory, usedAssets, context);
+                bool isAssetsEmpty = assets.Count == 0;
+                if (isAssetsEmpty)
+                {
+                    string message = string.Format(
+                        BuildDefine.LOG_SHADER_GROUP_EMPTY, group.name, directory);
+                    context.AddWarning(message);
+                    continue;
+                }
+
+                AssetBundleBuild build = new AssetBundleBuild();
+                build.assetBundleName = group.bundleName;
+                build.assetNames = assets.ToArray();
+                result.Add(build);
+
+                string collected = string.Format(
+                    BuildDefine.LOG_SHADER_GROUP_COLLECTED, group.name, assets.Count);
+                context.LogInfo(collected);
+            }
+        }
+
+        /// <summary>收集已由标签构建项占用的资源路径。</summary>
+        /// <param name="builds">已有构建项。</param>
+        /// <returns>已占用的资产路径集合。</returns>
+        static HashSet<string> CollectUsedAssets(List<AssetBundleBuild> builds)
+        {
+            HashSet<string> usedAssets = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < builds.Count; ++i)
+            {
+                string[] assetNames = builds[i].assetNames;
+                bool isAssetsMissing = assetNames == null;
+                if (isAssetsMissing)
+                {
+                    continue;
+                }
+
+                for (int j = 0; j < assetNames.Length; ++j)
+                {
+                    usedAssets.Add(assetNames[j]);
+                }
+            }
+
+            return usedAssets;
+        }
+
+        /// <summary>按 Shader 与 ComputeShader 类型收集目录资产。</summary>
+        /// <param name="directory">AssetDatabase 目录。</param>
+        /// <param name="usedAssets">已被占用的资产路径。</param>
+        /// <param name="context">本次打包上下文。</param>
+        /// <returns>按路径排序的资产列表。</returns>
+        List<string> FindShaderAssets(string directory, HashSet<string> usedAssets,
+            ResourceBuildContext context)
+        {
+            List<string> assets = new List<string>(CommonDefine.s_ListConst_16);
+            CollectAssetsByType("t:Shader", directory, usedAssets, context, assets);
+            CollectAssetsByType("t:ComputeShader", directory, usedAssets, context, assets);
+            assets.Sort(StringComparer.Ordinal);
+            return assets;
+        }
+
+        /// <summary>收集指定类型的资产并跳过已占用路径。</summary>
+        void CollectAssetsByType(string filter, string directory, HashSet<string> usedAssets,
+            ResourceBuildContext context, List<string> assets)
+        {
+            string[] guids = AssetDatabase.FindAssets(filter, new string[] { directory });
+            for (int i = 0; i < guids.Length; ++i)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                bool isPathEmpty = string.IsNullOrEmpty(assetPath);
+                if (isPathEmpty)
+                {
+                    continue;
+                }
+
+                bool isUsed = usedAssets.Contains(assetPath) || assets.Contains(assetPath);
+                if (isUsed)
+                {
+                    string message = string.Format(
+                        BuildDefine.LOG_SHADER_ASSET_SKIPPED, assetPath);
+                    context.AddWarning(message);
+                    continue;
+                }
+
+                usedAssets.Add(assetPath);
+                assets.Add(assetPath);
+            }
         }
 
         /// <summary>对 depend 目录下非 shader 命名的包输出告警。</summary>

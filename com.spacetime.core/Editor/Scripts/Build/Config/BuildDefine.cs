@@ -126,6 +126,13 @@
         public const string LOG_SCOPE_UNKNOWN = "资源打包：忽略无法识别的类别。{0}"; // 类别无法识别
         public const string LOG_PLATFORM_UNKNOWN = "资源打包：忽略无法识别的平台。{0}"; // 平台无法识别
         public const string LOG_DEPEND_NOT_SHARED = "资源打包：非 shader 的 depend 包不会被收集。{0}"; // 非共享依赖
+
+        // Shader 分组
+        public const string LOG_SHADER_GROUP_MISSING = "资源打包：Shader 分组目录不存在，已跳过。{0} {1}"; // 目录缺失
+        public const string LOG_SHADER_GROUP_EMPTY = "资源打包：Shader 分组没有资产，已跳过。{0} {1}"; // 分组为空
+        public const string LOG_SHADER_GROUP_COLLECTED = "资源打包：Shader 分组 {0} 收集 {1} 个资产。"; // 分组收集
+        public const string LOG_SHADER_ASSET_SKIPPED = "资源打包：Shader 资产已被其他 Bundle 收集，已跳过。{0}"; // 重复资产
+
         public const string LOG_DB_NULL = "资源打包：数据库为空，无法编码。"; // 数据库为空
         public const string LOG_RECORD_NAME_EMPTY = "资源打包：数据库记录名为空。"; // 记录名为空
         public const string LOG_MANIFEST_NULL = "资源打包：清单为空，无法生成数据库。"; // 清单为空
