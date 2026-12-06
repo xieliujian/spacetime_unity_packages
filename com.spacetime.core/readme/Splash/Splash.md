@@ -76,9 +76,10 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 
 1. `Application.streamingAssetsPath/<文件名>`
 2. `FilePath.streamingAssetsPath/<文件名>`，即安装目录或工程目录旁的 BuildRes
-3. 编辑器下回退到 `Assets/UI/Internal/Splash/<文件名>`
 
-前两条覆盖打包后的正常读取与资源包兜底，第三条只在编辑器生效，用来支持改完源图直接 Play，不必先跑一次打包同步。
+第一条对应打包后的正常读取，第二条对应资源包兜底，贴图被误删时还能从 BuildRes 里读到。
+
+编辑器环境不播放闪屏。SplashModule.Open 在编辑器里直接返回，不加载预制体也不解码贴图，避免每次进入 Play 都多等几秒，这一点和参考工程的 `#if !UNITY_EDITOR` 行为一致。
 
 ## 构建期同步
 
@@ -91,6 +92,7 @@ client/project/Assets/StreamingAssets/ 是产物目录，已加入 .gitignore。
 ## 兜底行为
 
 - 预制体缺失，记录警告并跳过闪屏，启动流程继续。
+- 编辑器环境，模块直接跳过，两个启动节点立即完成。
 - 单张贴图缺失或解码失败，记录警告并跳过该张，其余照常播放。
 - 贴图全部不可用，面板直接标记为已完成，节点立即完成。
 - 没有注册 SplashModule 的场景，两个节点都立即完成，单元测试不需要真实内核。

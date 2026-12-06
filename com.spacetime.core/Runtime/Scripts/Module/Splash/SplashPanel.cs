@@ -299,7 +299,7 @@ namespace ST.Core.Launch
             return texture;
         }
 
-        /// <summary>解析贴图路径，先读 StreamingAssets，再回退资源包根目录与工程内源图目录。</summary>
+        /// <summary>解析贴图路径，先读 StreamingAssets，再用资源包根目录兜底。</summary>
         static string ResolveTexturePath(string fileName)
         {
             string streamingRoot = Application.streamingAssetsPath;
@@ -318,14 +318,7 @@ namespace ST.Core.Launch
                 return bundlePath;
             }
 
-            bool isEditor = Application.isEditor;
-            if (!isEditor)
-            {
-                return streamingPath;
-            }
-
-            string editorPath = Path.Combine(Application.dataPath, SplashDefine.k_SourceDirInAssets, fileName);
-            return editorPath;
+            return streamingPath;
         }
 
         /// <summary>读取指定索引的停留时长，未配置时使用默认值。</summary>

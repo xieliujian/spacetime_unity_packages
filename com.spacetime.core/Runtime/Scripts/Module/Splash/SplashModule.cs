@@ -98,6 +98,14 @@ namespace ST.Core.Launch
                 return;
             }
 
+            // 编辑器下不播放闪屏，避免每次进入 Play 模式都多等几秒
+            bool isEditor = Application.isEditor;
+            if (isEditor)
+            {
+                STLogger.LogInfo("[Splash] 编辑器环境跳过闪屏");
+                return;
+            }
+
             GameObject prefab = Resources.Load<GameObject>(SplashDefine.k_PrefabPath);
             bool isPrefabNull = prefab == null;
             if (isPrefabNull)
