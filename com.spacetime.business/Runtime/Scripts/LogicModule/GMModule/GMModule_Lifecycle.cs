@@ -20,6 +20,7 @@ namespace ST.Business.GM
             }
 
             RegisterPanelUIData();
+            CreateMobileEntry();
         }
 
         /// <summary>逐帧统计帧率并检测面板快捷键与移动端三指点击。</summary>
@@ -67,6 +68,7 @@ namespace ST.Business.GM
         public override void DoClose()
         {
             CloseGMBox();
+            DestroyMobileEntry();
 
             m_CommandMap.Clear();
             m_CommandOrder.Clear();
@@ -84,6 +86,40 @@ namespace ST.Business.GM
             {
                 s_Instance = null;
             }
+        }
+
+        /// <summary>创建移动端常驻入口，仅在启用快捷键时生效。</summary>
+        void CreateMobileEntry()
+        {
+            bool isEntryExists = m_EntryObject != null;
+            if (isEntryExists)
+            {
+                return;
+            }
+
+            bool isEntryEnabled = m_EnableHotkey;
+            if (!isEntryEnabled)
+            {
+                return;
+            }
+
+            GameObject entryObject = new GameObject("GMDebugEntry");
+            entryObject.AddComponent<GMDebugEntry>();
+            Object.DontDestroyOnLoad(entryObject);
+            m_EntryObject = entryObject;
+        }
+
+        /// <summary>销毁移动端常驻入口。</summary>
+        void DestroyMobileEntry()
+        {
+            bool isEntryExists = m_EntryObject != null;
+            if (!isEntryExists)
+            {
+                return;
+            }
+
+            Object.Destroy(m_EntryObject);
+            m_EntryObject = null;
         }
     }
 }
