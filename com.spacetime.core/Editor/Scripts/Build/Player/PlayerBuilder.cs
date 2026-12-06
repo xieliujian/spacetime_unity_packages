@@ -14,11 +14,71 @@ namespace ST.Core
         /// <summary>输出路径参数名。</summary>
         const string ARG_OUTPUT = "-BUILD_OUTPUT";
 
+        /// <summary>打包配置路径参数名。</summary>
+        const string ARG_CONFIG = "-BUILD_CONFIG";
+
+        /// <summary>版本号参数名。</summary>
+        const string ARG_VERSION = "-BUILD_VERSION";
+
         /// <summary>玩家包必须启用的 UI AssetBundle 宏。</summary>
         const string DEFINE_UI_ASSETBUNDLE = "UI_ASSETBUNDLE";
 
         /// <summary>默认输出路径，相对于工程根目录。</summary>
         const string DEFAULT_OUTPUT = "Build/Windows/game.exe";
+
+        /// <summary>Windows 打包配置，对应 publish/client/default/BuildConfig.json。</summary>
+        [Serializable]
+        class WinBuildConfig
+        {
+            /// <summary>产品名。</summary>
+            public string productName;
+
+            /// <summary>公司名。</summary>
+            public string companyName;
+
+            /// <summary>版本号。</summary>
+            public string bundleVersion;
+
+            /// <summary>应用标识（包名）。</summary>
+            public string bundleIdentifier;
+
+            /// <summary>额外脚本宏，分号分隔。</summary>
+            public string defineSymbols;
+
+            /// <summary>默认窗口宽度。</summary>
+            public int screenWidth;
+
+            /// <summary>默认窗口高度。</summary>
+            public int screenHeight;
+
+            /// <summary>是否全屏。</summary>
+            public bool fullScreen;
+        }
+
+        /// <summary>打包前的 PlayerSettings 快照，构建后恢复。</summary>
+        struct PlayerSettingsSnapshot
+        {
+            /// <summary>产品名。</summary>
+            public string productName;
+
+            /// <summary>公司名。</summary>
+            public string companyName;
+
+            /// <summary>版本号。</summary>
+            public string bundleVersion;
+
+            /// <summary>Standalone 应用标识。</summary>
+            public string applicationIdentifier;
+
+            /// <summary>默认窗口宽度。</summary>
+            public int screenWidth;
+
+            /// <summary>默认窗口高度。</summary>
+            public int screenHeight;
+
+            /// <summary>全屏模式。</summary>
+            public FullScreenMode fullScreenMode;
+        }
 
         /// <summary>构建 Windows 64 位独立包。</summary>
         public static void BuildWindows()
@@ -47,26 +107,48 @@ namespace ST.Core
                 return;
             }
 
-            BuildPlayerOptions options = new BuildPlayerOptions();
-            options.scenes = scenes;
-            options.locationPathName = absoluteOutputPath;
-            options.target = BuildTarget.StandaloneWindows64;
-            options.targetGroup = BuildTargetGroup.Standalone;
-            options.options = BuildOptions.None;
-            options.extraScriptingDefines = new[] { DEFINE_UI_ASSETBUNDLE };
+            WinBuildConfig config = LoadConfig(GetArgumentValue(ARG_CONFIG));
+            string buildVersion = GetArgumentValue(ARG_VERSION);
+            PlayerSettingsSnapshot snapshot = CaptureSettings();
+            BuildResult buildResult = BuildResult.Unknown;
+            ulong totalSize = 0;
+            try
+            {
+                bool hasConfig = config != null;
+                if (hasConfig)
+                {
+                    ApplySettings(config, buildVersion);
+                }
 
-            BuildReport report = BuildPipeline.BuildPlayer(options);
-            BuildSummary summary = report.summary;
-            bool isSucceeded = summary.result == BuildResult.Succeeded;
+                string[] defines = hasConfig ? BuildDefines(config) : new[] { DEFINE_UI_ASSETBUNDLE };
+                BuildPlayerOptions options = new BuildPlayerOptions();
+                options.scenes = scenes;
+                options.locationPathName = absoluteOutputPath;
+                options.target = BuildTarget.StandaloneWindows64;
+                options.targetGroup = BuildTargetGroup.Standalone;
+                options.options = BuildOptions.None;
+                options.extraScriptingDefines = defines;
+
+                BuildReport report = BuildPipeline.BuildPlayer(options);
+                BuildSummary summary = report.summary;
+                buildResult = summary.result;
+                totalSize = summary.totalSize;
+            }
+            finally
+            {
+                RestoreSettings(snapshot);
+            }
+
+            bool isSucceeded = buildResult == BuildResult.Succeeded;
             if (isSucceeded)
             {
                 STLogger.LogInfoF("[PlayerBuilder] Windows 打包成功：{0}，大小 {1} 字节",
-                    absoluteOutputPath, summary.totalSize);
+                    absoluteOutputPath, totalSize);
                 return;
             }
 
             STLogger.LogErrorF("[PlayerBuilder] Windows 打包失败：{0}，结果 {1}",
-                absoluteOutputPath, summary.result);
+                absoluteOutputPath, buildResult);
             ExitBatchModeWithFailure();
         }
 
@@ -90,6 +172,148 @@ namespace ST.Core
 
             string[] result = scenePaths.ToArray();
             return result;
+        }
+
+        /// <summary>读取 Windows 打包配置。</summary>
+        /// <param name="configPath">配置文件路径。</param>
+        /// <returns>配置，缺失时返回 null。</returns>
+        static WinBuildConfig LoadConfig(string configPath)
+        {
+            bool isPathMissing = string.IsNullOrEmpty(configPath);
+            if (isPathMissing)
+            {
+                return null;
+            }
+
+            bool isFileExists = File.Exists(configPath);
+            if (!isFileExists)
+            {
+                STLogger.LogWarningF("[PlayerBuilder] 打包配置不存在：{0}", configPath);
+                return null;
+            }
+
+            string json = File.ReadAllText(configPath);
+            WinBuildConfig config = JsonUtility.FromJson<WinBuildConfig>(json);
+            return config;
+        }
+
+        /// <summary>应用打包配置到 PlayerSettings。</summary>
+        /// <param name="config">打包配置。</param>
+        /// <param name="buildVersion">命令行指定的版本号，允许为空。</param>
+        static void ApplySettings(WinBuildConfig config, string buildVersion)
+        {
+            bool hasProductName = !string.IsNullOrEmpty(config.productName);
+            if (hasProductName)
+            {
+                PlayerSettings.productName = config.productName;
+            }
+
+            bool hasCompanyName = !string.IsNullOrEmpty(config.companyName);
+            if (hasCompanyName)
+            {
+                PlayerSettings.companyName = config.companyName;
+            }
+
+            bool hasBundleIdentifier = !string.IsNullOrEmpty(config.bundleIdentifier);
+            if (hasBundleIdentifier)
+            {
+                PlayerSettings.SetApplicationIdentifier(
+                    BuildTargetGroup.Standalone, config.bundleIdentifier);
+            }
+
+            string version = buildVersion;
+            bool isVersionEmpty = string.IsNullOrEmpty(version);
+            if (isVersionEmpty)
+            {
+                version = config.bundleVersion;
+            }
+
+            bool hasVersion = !string.IsNullOrEmpty(version);
+            if (hasVersion)
+            {
+                PlayerSettings.bundleVersion = version;
+            }
+
+            bool hasScreenWidth = config.screenWidth > 0;
+            if (hasScreenWidth)
+            {
+                PlayerSettings.defaultScreenWidth = config.screenWidth;
+            }
+
+            bool hasScreenHeight = config.screenHeight > 0;
+            if (hasScreenHeight)
+            {
+                PlayerSettings.defaultScreenHeight = config.screenHeight;
+            }
+
+            FullScreenMode fullScreenMode = config.fullScreen
+                ? FullScreenMode.FullScreenWindow
+                : FullScreenMode.Windowed;
+            PlayerSettings.fullScreenMode = fullScreenMode;
+        }
+
+        /// <summary>合并配置宏与必需的 UI AssetBundle 宏。</summary>
+        /// <param name="config">打包配置。</param>
+        /// <returns>去重后的宏数组。</returns>
+        static string[] BuildDefines(WinBuildConfig config)
+        {
+            List<string> defines = new List<string>();
+            defines.Add(DEFINE_UI_ASSETBUNDLE);
+
+            string configDefines = config.defineSymbols;
+            bool hasConfigDefines = !string.IsNullOrEmpty(configDefines);
+            if (hasConfigDefines)
+            {
+                string[] symbols = configDefines.Split(';');
+                for (int i = 0; i < symbols.Length; ++i)
+                {
+                    string symbol = symbols[i].Trim();
+                    bool isSymbolEmpty = string.IsNullOrEmpty(symbol);
+                    if (isSymbolEmpty)
+                    {
+                        continue;
+                    }
+
+                    bool isDuplicate = defines.Contains(symbol);
+                    if (!isDuplicate)
+                    {
+                        defines.Add(symbol);
+                    }
+                }
+            }
+
+            string[] result = defines.ToArray();
+            return result;
+        }
+
+        /// <summary>记录当前 PlayerSettings。</summary>
+        /// <returns>PlayerSettings 快照。</returns>
+        static PlayerSettingsSnapshot CaptureSettings()
+        {
+            PlayerSettingsSnapshot snapshot = new PlayerSettingsSnapshot();
+            snapshot.productName = PlayerSettings.productName;
+            snapshot.companyName = PlayerSettings.companyName;
+            snapshot.bundleVersion = PlayerSettings.bundleVersion;
+            snapshot.applicationIdentifier = PlayerSettings.GetApplicationIdentifier(
+                BuildTargetGroup.Standalone);
+            snapshot.screenWidth = PlayerSettings.defaultScreenWidth;
+            snapshot.screenHeight = PlayerSettings.defaultScreenHeight;
+            snapshot.fullScreenMode = PlayerSettings.fullScreenMode;
+            return snapshot;
+        }
+
+        /// <summary>恢复打包前的 PlayerSettings。</summary>
+        /// <param name="snapshot">PlayerSettings 快照。</param>
+        static void RestoreSettings(PlayerSettingsSnapshot snapshot)
+        {
+            PlayerSettings.productName = snapshot.productName;
+            PlayerSettings.companyName = snapshot.companyName;
+            PlayerSettings.bundleVersion = snapshot.bundleVersion;
+            PlayerSettings.SetApplicationIdentifier(
+                BuildTargetGroup.Standalone, snapshot.applicationIdentifier);
+            PlayerSettings.defaultScreenWidth = snapshot.screenWidth;
+            PlayerSettings.defaultScreenHeight = snapshot.screenHeight;
+            PlayerSettings.fullScreenMode = snapshot.fullScreenMode;
         }
 
         /// <summary>读取 -key value 或 -key=value 形式的参数。</summary>
