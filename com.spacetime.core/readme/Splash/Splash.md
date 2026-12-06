@@ -47,7 +47,7 @@ OpenLaunchShell 完成不代表画面消失，最后一张会停在屏幕上。C
 
 ## 预制体
 
-根节点 SplashPanel 带 Canvas，sortingOrder 为 30000，覆盖在最上层。两个子节点都是 RawImage，锚点铺满父节点。
+根节点 SplashPanel 带 Canvas，sortingOrder 为 30000，覆盖在最上层。Background 用拉伸锚点铺满父节点，Logo 用中心锚点加 pivot 0.5，播放时按贴图实际尺寸 SetNativeSize，所以不管贴图多大都居中显示。
 
 ~~~text
 SplashPanel（Canvas，1920×1080 设计尺寸）
