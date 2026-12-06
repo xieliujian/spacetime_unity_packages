@@ -3,6 +3,7 @@ using System.IO;
 using ST.Core.Logging;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEngine;
 
 namespace ST.Core
 {
