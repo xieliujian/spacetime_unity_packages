@@ -66,7 +66,7 @@ namespace ST.Core
             context.LogInfo(message);
         }
 
-        /// <summary>删除 Unity 生成的清单文件。</summary>
+        /// <summary>删除根清单与非 depend Bundle 清单，保留 depend 下 Shader Bundle 的 .manifest。</summary>
         /// <param name="outputRootPath">输出根目录绝对路径。</param>
         static void CleanupManifestFiles(string outputRootPath)
         {
@@ -86,12 +86,19 @@ namespace ST.Core
                 File.Delete(rootManifestPath);
             }
 
+            string dependDirectory = Path.Combine(outputRootPath, "depend");
+            string dependPrefix = Path.GetFullPath(dependDirectory) + Path.DirectorySeparatorChar;
             string searchPattern = "*" + BuildDefine.MANIFEST_EXTENSION;
             string[] manifestFiles = Directory.GetFiles(
                 outputRootPath, searchPattern, SearchOption.AllDirectories);
             for (int i = 0; i < manifestFiles.Length; ++i)
             {
-                File.Delete(manifestFiles[i]);
+                string fullPath = Path.GetFullPath(manifestFiles[i]);
+                bool isDependManifest = fullPath.StartsWith(dependPrefix, StringComparison.OrdinalIgnoreCase);
+                if (!isDependManifest)
+                {
+                    File.Delete(manifestFiles[i]);
+                }
             }
         }
     }
