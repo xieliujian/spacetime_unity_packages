@@ -7,9 +7,16 @@
     {
         // 面板定义
         public const int PANEL_UI_ID = 9001; // GM 面板的 UIData 整型 ID
+
+#if UI_ASSETBUNDLE
+        public const string PANEL_PATH = "ui/prefab/"; // GM 面板 Bundle 目录
+        public const string PANEL_SUFFIX = ""; // Bundle 内资源不再拼 Prefab 后缀
+#else
         public const string PANEL_PATH = "UI/prefab/"; // GM 面板 Prefab 目录，对应工程 Assets/UI/prefab/
-        public const string PANEL_FILENAME = "GMBoxPanel"; // GM 面板 Prefab 文件名
         public const string PANEL_SUFFIX = ".prefab"; // GM 面板 Prefab 后缀
+#endif
+
+        public const string PANEL_FILENAME = "GMBoxPanel"; // GM 面板 Prefab 文件名
         public const int PANEL_SORT_INDEX = 1000; // 面板同层排序索引，保证位于普通面板之上
 
         // 菜单定义

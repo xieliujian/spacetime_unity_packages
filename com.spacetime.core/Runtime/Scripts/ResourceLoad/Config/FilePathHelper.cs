@@ -47,8 +47,16 @@
         public string GetBundleFullPath(string respath)
         {
             string rootPath = GetFilePath();
+            string appName = m_Config.appName;
+            bool isAppNameEmpty = string.IsNullOrEmpty(appName);
+            if (isAppNameEmpty)
+            {
+                string rootBundlePath = rootPath + respath;
+                return rootBundlePath;
+            }
+
             string bundlePath = string.Format(
-                ResourceDefine.BUNDLE_FULL_PATH_FORMAT, rootPath, m_Config.appName, respath);
+                ResourceDefine.BUNDLE_FULL_PATH_FORMAT, rootPath, appName, respath);
             return bundlePath;
         }
     }

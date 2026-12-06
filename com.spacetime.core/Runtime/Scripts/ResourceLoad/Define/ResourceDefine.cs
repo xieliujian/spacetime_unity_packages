@@ -21,6 +21,12 @@
         // 数据库定义
         public const char FIELD_SEPARATOR = '\t'; // 数据库字段分隔符
         public const string DEPEND_ATTR_HEADER = "\tDepend:"; // 依赖属性行头
+        public const string DB_SCENE = "assetbundledb_scene.txt"; // 场景与全局资源库
+        public const string DB_UI = "assetbundledb_ui.txt"; // UI 资源库
+        public const string DB_OTHER = "assetbundledb_other.txt"; // 贴图与技能资源库
+        public const string DB_CHARACTER = "assetbundledb_character.txt"; // 角色资源库
+        public const string DB_PARTICLE = "assetbundledb_particle.txt"; // 特效资源库
+        public const int DATABASE_FILE_COUNT = 6; // 单库兼容文件加五类资源库
 
         // 日志定义
         public const string LOG_DB_FILE_NOT_FOUND = "AssetBundleDBMgr can not load {0}"; // 数据库文件缺失

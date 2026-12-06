@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using ST.Core.Logging;
 using UnityEngine;
 
 namespace ST.Core
@@ -47,7 +49,7 @@ namespace ST.Core
         /// <param name="respath">逻辑资源路径（不含 <see cref="IResourceConfig.bundleSuffix"/>，内部会拼接）。</param>
         public object[] LoadAllSync(string respath)
         {
-            string fullPath = respath + m_Config.bundleSuffix;
+            string fullPath = (respath + m_Config.bundleSuffix).ToLowerInvariant();
             Bundle bundle = GetBundle(fullPath);
 
             if (bundle == null)
@@ -64,7 +66,7 @@ namespace ST.Core
         /// <param name="type">目标类型。</param>
         public object LoadSync(string respath, string filename, Type type)
         {
-            string fullPath = respath + m_Config.bundleSuffix;
+            string fullPath = (respath + m_Config.bundleSuffix).ToLowerInvariant();
             Bundle bundle = GetBundle(fullPath);
 
             if (bundle == null)
@@ -78,7 +80,7 @@ namespace ST.Core
         /// <summary>异步加载指定包内资源。</summary>
         public void LoadAsync(string realpath, string filename, Type type, ResourceLoadComplete callback)
         {
-            string fullPath = realpath + m_Config.bundleSuffix;
+            string fullPath = (realpath + m_Config.bundleSuffix).ToLowerInvariant();
             Bundle bundle = GetBundle(fullPath);
 
             if (bundle == null)
@@ -95,7 +97,7 @@ namespace ST.Core
         public void LoadSceneAsync(string realpath, string filename, string suffix,
             ResourceLoadProgress progress = null, ResourceLoadComplete complete = null)
         {
-            string fullPath = realpath + m_Config.bundleSuffix;
+            string fullPath = (realpath + m_Config.bundleSuffix).ToLowerInvariant();
             Bundle bundle = GetBundle(fullPath);
 
             if (bundle == null)
@@ -122,9 +124,24 @@ namespace ST.Core
         void InitAllBundle()
         {
             string rootPath = m_FilePathHelper.GetFilePath();
-            string dbPath = string.Format(ResourceDefine.BUNDLE_FULL_PATH_FORMAT,
-                rootPath, m_Config.appName, m_Config.assetBundleDBFile);
-            m_DBMgr.Init(dbPath);
+            string appPrefix = GetAppPrefix(rootPath);
+            List<string> dbPaths = new List<string>(ResourceDefine.DATABASE_FILE_COUNT);
+            AddDatabaseIfExists(dbPaths, appPrefix + m_Config.assetBundleDBFile);
+            AddDatabaseIfExists(dbPaths, appPrefix + ResourceDefine.DB_SCENE);
+            AddDatabaseIfExists(dbPaths, appPrefix + ResourceDefine.DB_UI);
+            AddDatabaseIfExists(dbPaths, appPrefix + ResourceDefine.DB_OTHER);
+            AddDatabaseIfExists(dbPaths, appPrefix + ResourceDefine.DB_CHARACTER);
+            AddDatabaseIfExists(dbPaths, appPrefix + ResourceDefine.DB_PARTICLE);
+
+            bool hasDatabase = dbPaths.Count > 0;
+            if (!hasDatabase)
+            {
+                STLogger.LogErrorF(ResourceDefine.LOG_DB_FILE_NOT_FOUND,
+                    appPrefix + m_Config.assetBundleDBFile);
+                return;
+            }
+
+            m_DBMgr.Init(dbPaths.ToArray());
 
             List<string> allBundleNames = m_DBMgr.GetAllAssetBundleNames();
             if (allBundleNames == null)
@@ -165,6 +182,36 @@ namespace ST.Core
                 string[] depends = m_DBMgr.GetAssetBundleDepends(bundleName);
                 bundle.InitDependencies(depends);
             }
+        }
+
+        /// <summary>拼接应用资源前缀，空应用名时直接使用根目录。</summary>
+        /// <param name="rootPath">资源根目录。</param>
+        /// <returns>以 / 结尾的前缀。</returns>
+        string GetAppPrefix(string rootPath)
+        {
+            string appName = m_Config.appName;
+            bool isAppNameEmpty = string.IsNullOrEmpty(appName);
+            if (isAppNameEmpty)
+            {
+                return rootPath;
+            }
+
+            string appPrefix = string.Format(ResourceDefine.APP_RES_PATH_FORMAT, rootPath, appName);
+            return appPrefix;
+        }
+
+        /// <summary>数据库文件存在时加入解析列表。</summary>
+        /// <param name="dbPaths">数据库路径列表。</param>
+        /// <param name="dbPath">候选数据库路径。</param>
+        static void AddDatabaseIfExists(List<string> dbPaths, string dbPath)
+        {
+            bool isExists = File.Exists(dbPath);
+            if (!isExists)
+            {
+                return;
+            }
+
+            dbPaths.Add(dbPath);
         }
     }
 }
