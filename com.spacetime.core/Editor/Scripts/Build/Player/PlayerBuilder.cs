@@ -121,6 +121,15 @@ namespace ST.Core
                 }
 
                 string[] defines = hasConfig ? BuildDefines(config) : new[] { DEFINE_UI_ASSETBUNDLE };
+                string bundleIdentifier = PlayerSettings.GetApplicationIdentifier(
+                    BuildTargetGroup.Standalone);
+                string defineText = string.Join(";", defines);
+                STLogger.LogInfoF(
+                    "[PlayerBuilder] ProductName={0}，CompanyName={1}，BundleIdentifier={2}，"
+                    + "Version={3}，Defines={4}",
+                    PlayerSettings.productName, PlayerSettings.companyName, bundleIdentifier,
+                    PlayerSettings.bundleVersion, defineText);
+
                 BuildPlayerOptions options = new BuildPlayerOptions();
                 options.scenes = scenes;
                 options.locationPathName = absoluteOutputPath;
