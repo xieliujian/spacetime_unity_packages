@@ -1,4 +1,6 @@
-﻿namespace ST.Core
+﻿using ST.Core.Logging;
+
+namespace ST.Core
 {
     /// <summary>
     /// 资源模块：编辑器下可选 AssetDatabase 直读或走 AssetBundle，真机始终走 Bundle。
@@ -59,7 +61,10 @@
             m_AssetBundleLoad = new AssetBundleLoad(m_FilePathHelper, m_Config);
 
 #if UNITY_EDITOR
-            if (useAssetBundle)
+            bool isBundleMode = useAssetBundle;
+            string modeName = isBundleMode ? "AssetBundle" : "AssetDatabase";
+            STLogger.LogInfoF("[Resource] 编辑器加载模式：{0}", modeName);
+            if (isBundleMode)
             {
                 m_AssetBundleLoad.DoInit();
             }
