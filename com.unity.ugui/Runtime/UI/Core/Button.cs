@@ -61,6 +61,13 @@ namespace UnityEngine.UI
             set { m_OnClick = value; }
         }
 
+        #region LR Modify xlj UI 音效全局点击
+        /// <summary>
+        /// 全部按钮点击的全局事件，供 UI 音效模块统一订阅，业务按钮不需要单独挂组件。
+        /// </summary>
+        public static event Action onClickGlobal;
+        #endregion
+
         private void Press()
         {
             if (!IsActive() || !IsInteractable())
@@ -68,6 +75,10 @@ namespace UnityEngine.UI
 
             UISystemProfilerApi.AddMarker("Button.onClick", this);
             m_OnClick.Invoke();
+
+            #region LR Modify xlj UI 音效全局点击
+            onClickGlobal?.Invoke();
+            #endregion
         }
 
         /// <summary>

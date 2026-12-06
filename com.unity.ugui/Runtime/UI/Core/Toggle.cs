@@ -106,6 +106,13 @@ namespace UnityEngine.UI
         /// </example>
         public ToggleEvent onValueChanged = new ToggleEvent();
 
+        #region LR Modify xlj UI 音效全局切换
+        /// <summary>
+        /// 全部 Toggle 值变化的全局事件，供 UI 音效模块统一订阅，业务开关不需要单独挂组件。
+        /// </summary>
+        public static event Action<bool> onValueChangedGlobal;
+        #endregion
+
         // Whether the toggle is on
         [Tooltip("Is the toggle currently on or off?")]
         [SerializeField]
@@ -282,6 +289,10 @@ namespace UnityEngine.UI
             {
                 UISystemProfilerApi.AddMarker("Toggle.value", this);
                 onValueChanged.Invoke(m_IsOn);
+
+                #region LR Modify xlj UI 音效全局切换
+                onValueChangedGlobal?.Invoke(m_IsOn);
+                #endregion
             }
         }
 
