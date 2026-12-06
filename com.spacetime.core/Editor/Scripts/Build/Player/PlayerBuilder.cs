@@ -54,6 +54,9 @@ namespace ST.Core
 
             /// <summary>是否全屏。</summary>
             public bool fullScreen;
+
+            /// <summary>窗口是否允许运行时拖动改变尺寸。</summary>
+            public bool resizableWindow;
         }
 
         /// <summary>打包前的 PlayerSettings 快照，构建后恢复。</summary>
@@ -85,6 +88,9 @@ namespace ST.Core
 
             /// <summary>是否显示 Unity 标志。</summary>
             public bool splashShowUnityLogo;
+
+            /// <summary>窗口是否允许运行时拖动改变尺寸。</summary>
+            public bool resizableWindow;
         }
 
         /// <summary>构建 Windows 64 位独立包。</summary>
@@ -139,9 +145,10 @@ namespace ST.Core
                 string defineText = string.Join(";", defines);
                 STLogger.LogInfoF(
                     "[PlayerBuilder] ProductName={0}，CompanyName={1}，BundleIdentifier={2}，"
-                    + "Version={3}，Defines={4}，Splash={5}",
+                    + "Version={3}，Defines={4}，Splash={5}，Resizable={6}",
                     PlayerSettings.productName, PlayerSettings.companyName, bundleIdentifier,
-                    PlayerSettings.bundleVersion, defineText, PlayerSettings.SplashScreen.show);
+                    PlayerSettings.bundleVersion, defineText, PlayerSettings.SplashScreen.show,
+                    PlayerSettings.resizableWindow);
 
                 BuildPlayerOptions options = new BuildPlayerOptions();
                 options.scenes = scenes;
@@ -272,6 +279,7 @@ namespace ST.Core
                 ? FullScreenMode.FullScreenWindow
                 : FullScreenMode.Windowed;
             PlayerSettings.fullScreenMode = fullScreenMode;
+            PlayerSettings.resizableWindow = config.resizableWindow;
         }
 
         /// <summary>合并配置宏与必需的 UI AssetBundle 宏。</summary>
@@ -323,6 +331,7 @@ namespace ST.Core
             snapshot.fullScreenMode = PlayerSettings.fullScreenMode;
             snapshot.splashShow = PlayerSettings.SplashScreen.show;
             snapshot.splashShowUnityLogo = PlayerSettings.SplashScreen.showUnityLogo;
+            snapshot.resizableWindow = PlayerSettings.resizableWindow;
             return snapshot;
         }
 
@@ -340,6 +349,7 @@ namespace ST.Core
             PlayerSettings.fullScreenMode = snapshot.fullScreenMode;
             PlayerSettings.SplashScreen.show = snapshot.splashShow;
             PlayerSettings.SplashScreen.showUnityLogo = snapshot.splashShowUnityLogo;
+            PlayerSettings.resizableWindow = snapshot.resizableWindow;
         }
 
         /// <summary>把工程 UI/Internal/Splash 下的源图同步到 StreamingAssets 根目录，供闪屏运行时读取。</summary>
