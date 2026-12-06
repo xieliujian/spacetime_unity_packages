@@ -55,10 +55,10 @@ namespace ST.Core
             int uiLayer = LayerMask.NameToLayer("UI");
             ApplyLayer(root, uiLayer);
 
-            RawImage background = CreateRawImage(root.transform, "Background", uiLayer);
+            RawImage background = CreateStretchImage(root.transform, "Background", uiLayer);
             background.color = new Color(1f, 1f, 1f, 1f);
 
-            RawImage logo = CreateRawImage(root.transform, "Logo", uiLayer);
+            RawImage logo = CreateCenteredImage(root.transform, "Logo", uiLayer);
             logo.color = new Color(1f, 1f, 1f, 0f);
 
             SplashPanel panel = root.AddComponent<SplashPanel>();
@@ -96,7 +96,32 @@ namespace ST.Core
             AssetDatabase.Refresh();
         }
 
-        /// <summary>创建铺满父节点的 RawImage 子节点。</summary>
+        /// <summary>创建铺满父节点的 RawImage 子节点，用于背景。</summary>
+        static RawImage CreateStretchImage(Transform parent, string name, int uiLayer)
+        {
+            RawImage image = CreateRawImage(parent, name, uiLayer);
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return image;
+        }
+
+        /// <summary>创建居中显示的 RawImage 子节点，运行时按贴图实际尺寸铺开。</summary>
+        static RawImage CreateCenteredImage(Transform parent, string name, int uiLayer)
+        {
+            RawImage image = CreateRawImage(parent, name, uiLayer);
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(1130f, 150f);
+            return image;
+        }
+
+        /// <summary>创建挂好 RectTransform 与 RawImage 的基础节点。</summary>
         static RawImage CreateRawImage(Transform parent, string name, int uiLayer)
         {
             GameObject imageObject = new GameObject(name);
@@ -105,10 +130,6 @@ namespace ST.Core
             RectTransform rect = imageObject.AddComponent<RectTransform>();
             rect.SetParent(parent, false);
             rect.localScale = Vector3.one;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
 
             RawImage image = imageObject.AddComponent<RawImage>();
             image.raycastTarget = false;
