@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace ST.Core
 {
@@ -35,9 +37,155 @@ namespace ST.Core
         /// <param name="context">本次打包上下文。</param>
         public override void Prepare(ResourceBuildContext context)
         {
+            int atlasSpriteCount = CountAtlasSprites();
+            int reboundCount = RebindPrefabSprites();
             int prefabCount = AssignPrefabBundleNames();
             int atlasCount = AssignAtlasBundleNames();
-            context.LogInfoF("UI 命名：prefab {0} 个，图集 {1} 个。", prefabCount, atlasCount);
+            string message = string.Format(
+                "UI 准备：图集 sprite {0} 个，重绑 prefab {1} 个，命名 prefab {2} 个，命名图集 {3} 个。",
+                atlasSpriteCount, reboundCount, prefabCount, atlasCount);
+            context.LogInfo(message);
+        }
+
+        /// <summary>统计图集里的 sprite 数量，用于日志排查。</summary>
+        /// <returns>sprite 数量。</returns>
+        static int CountAtlasSprites()
+        {
+            Dictionary<string, Sprite> spriteMap = BuildAtlasSpriteMap();
+            return spriteMap.Count;
+        }
+
+        /// <summary>把 prefab 里的散图 sprite 换成同名图集 sprite，源文件由构建流程结束后还原。</summary>
+        /// <returns>发生变更的 prefab 数量。</returns>
+        static int RebindPrefabSprites()
+        {
+            Dictionary<string, Sprite> spriteMap = BuildAtlasSpriteMap();
+            bool isMapEmpty = spriteMap.Count == 0;
+            if (isMapEmpty)
+            {
+                return 0;
+            }
+
+            bool isRootMissing = !AssetDatabase.IsValidFolder(UI_ROOT);
+            if (isRootMissing)
+            {
+                return 0;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { UI_ROOT });
+            int changedCount = 0;
+            for (int i = 0; i < guids.Length; ++i)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (string.IsNullOrEmpty(assetPath))
+                {
+                    continue;
+                }
+
+                bool isAtlasPrefab = assetPath.StartsWith(UI_ATLAS_DIR + "/", StringComparison.Ordinal);
+                if (isAtlasPrefab)
+                {
+                    continue;
+                }
+
+                bool isChanged = RebindPrefabSprite(assetPath, spriteMap);
+                if (isChanged)
+                {
+                    ++changedCount;
+                }
+            }
+
+            return changedCount;
+        }
+
+        /// <summary>读取 Assets/UI/Atlas 下的图集 sprite，按名字建索引。</summary>
+        /// <returns>sprite 名到 sprite 的映射。</returns>
+        static Dictionary<string, Sprite> BuildAtlasSpriteMap()
+        {
+            Dictionary<string, Sprite> spriteMap = new Dictionary<string, Sprite>();
+            bool isAtlasMissing = !AssetDatabase.IsValidFolder(UI_ATLAS_DIR);
+            if (isAtlasMissing)
+            {
+                return spriteMap;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { UI_ATLAS_DIR });
+            for (int i = 0; i < guids.Length; ++i)
+            {
+                string pngPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                string directory = Path.GetDirectoryName(pngPath);
+                bool isRootAtlas = directory.Replace('\\', '/') == UI_ATLAS_DIR;
+                if (!isRootAtlas)
+                {
+                    continue;
+                }
+
+                UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(pngPath);
+                for (int j = 0; j < assets.Length; ++j)
+                {
+                    Sprite sprite = assets[j] as Sprite;
+                    bool isSpriteNull = sprite == null;
+                    if (isSpriteNull)
+                    {
+                        continue;
+                    }
+
+                    spriteMap[sprite.name] = sprite;
+                }
+            }
+
+            return spriteMap;
+        }
+
+        /// <summary>替换单个 prefab 里所有 Image 的 sprite。</summary>
+        /// <param name="assetPath">prefab 资源路径。</param>
+        /// <param name="spriteMap">图集 sprite 映射。</param>
+        /// <returns>发生变更返回 true。</returns>
+        static bool RebindPrefabSprite(string assetPath, Dictionary<string, Sprite> spriteMap)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(assetPath);
+            bool isRootNull = root == null;
+            if (isRootNull)
+            {
+                return false;
+            }
+
+            bool isChanged = false;
+            Image[] images = root.GetComponentsInChildren<Image>(true);
+            for (int i = 0; i < images.Length; ++i)
+            {
+                Image image = images[i];
+                Sprite currentSprite = image.sprite;
+                bool isSpriteNull = currentSprite == null;
+                if (isSpriteNull)
+                {
+                    continue;
+                }
+
+                Sprite atlasSprite;
+                bool isMapped = spriteMap.TryGetValue(currentSprite.name, out atlasSprite);
+                if (!isMapped)
+                {
+                    continue;
+                }
+
+                bool isSame = currentSprite == atlasSprite;
+                if (isSame)
+                {
+                    continue;
+                }
+
+                image.sprite = atlasSprite;
+                isChanged = true;
+            }
+
+            if (isChanged)
+            {
+                PrefabUtility.SaveAsPrefabAsset(root, assetPath);
+            }
+
+            PrefabUtility.UnloadPrefabContents(root);
+            return isChanged;
         }
 
         /// <summary>给 Assets/UI 下的 prefab 设置 ui/ 前缀的 Bundle 名。</summary>
