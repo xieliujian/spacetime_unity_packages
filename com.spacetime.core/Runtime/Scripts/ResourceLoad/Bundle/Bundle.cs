@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace ST.Core
@@ -154,7 +155,31 @@ namespace ST.Core
                 }
 
                 string fullpath = m_FilePathHelper.GetBundleFullPath(m_Path);
-                m_AssetBundle = AssetBundle.LoadFromFile(fullpath);
+                m_AssetBundle = LoadBundleFromFile(fullpath);
+            }
+        }
+
+        /// <summary>按路径加载 AssetBundle，APK 内路径改为读字节后从内存流加载。</summary>
+        static AssetBundle LoadBundleFromFile(string fullpath)
+        {
+            bool isJarPath = ResourceFileReader.isJarPath(fullpath);
+            if (!isJarPath)
+            {
+                AssetBundle fileBundle = AssetBundle.LoadFromFile(fullpath);
+                return fileBundle;
+            }
+
+            byte[] content = ResourceFileReader.ReadAllBytes(fullpath);
+            bool isContentMissing = content == null;
+            if (isContentMissing)
+            {
+                return null;
+            }
+
+            using (MemoryStream stream = new MemoryStream(content))
+            {
+                AssetBundle streamBundle = AssetBundle.LoadFromStream(stream);
+                return streamBundle;
             }
         }
 

@@ -1,5 +1,6 @@
 // Auto Generated - DO NOT EDIT
 using System.IO;
+using ST.Core;
 
 namespace ST.Core.Table
 {
@@ -13,9 +14,11 @@ namespace ST.Core.Table
         /// </summary>
         public static byte[] LoadBytes(string path)
         {
-            if (!File.Exists(path))
+            byte[] content = ResourceFileReader.ReadAllBytes(path);
+            bool isContentMissing = content == null;
+            if (isContentMissing)
                 throw new FileNotFoundException($"表格文件不存在: {path}", path);
-            return File.ReadAllBytes(path);
+            return content;
         }
 
         /// <summary>
@@ -23,9 +26,11 @@ namespace ST.Core.Table
         /// </summary>
         public static string LoadText(string path)
         {
-            if (!File.Exists(path))
+            string text = ResourceFileReader.ReadAllText(path);
+            bool isTextMissing = text == null;
+            if (isTextMissing)
                 throw new FileNotFoundException($"表格文件不存在: {path}", path);
-            return File.ReadAllText(path);
+            return text;
         }
     }
 }

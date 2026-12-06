@@ -76,13 +76,14 @@ namespace ST.Core
 
         void ParseSingleFile(string filePath)
         {
-            if (!File.Exists(filePath))
+            byte[] data = ResourceFileReader.ReadAllBytes(filePath);
+            bool isDataMissing = data == null;
+            if (isDataMissing)
             {
                 STLogger.LogErrorF(ResourceDefine.LOG_DB_FILE_NOT_FOUND, filePath);
                 return;
             }
 
-            byte[] data = File.ReadAllBytes(filePath);
             string str = Encoding.UTF8.GetString(data);
             m_TempABNameList.Clear();
 
