@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using ST.Core.Logging;
+using ST.Core.Launch;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -129,6 +130,8 @@ namespace ST.Core
                 // Unity 内置闪屏会让 PC 包先闪 Logo，首屏改由游戏自己的闪屏面板承担
                 PlayerSettings.SplashScreen.show = false;
                 PlayerSettings.SplashScreen.showUnityLogo = false;
+
+                SyncSplashTextures();
 
                 string[] defines = hasConfig ? BuildDefines(config) : new[] { DEFINE_UI_ASSETBUNDLE };
                 string bundleIdentifier = PlayerSettings.GetApplicationIdentifier(
@@ -337,6 +340,33 @@ namespace ST.Core
             PlayerSettings.fullScreenMode = snapshot.fullScreenMode;
             PlayerSettings.SplashScreen.show = snapshot.splashShow;
             PlayerSettings.SplashScreen.showUnityLogo = snapshot.splashShowUnityLogo;
+        }
+
+        /// <summary>把仓库 design/splash 下的源图同步到 StreamingAssets，供闪屏运行时读取。</summary>
+        static void SyncSplashTextures()
+        {
+            string repositoryRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", ".."));
+            string sourceDir = Path.Combine(repositoryRoot, SplashDefine.k_EditorTextureDir);
+            bool isSourceExists = Directory.Exists(sourceDir);
+            if (!isSourceExists)
+            {
+                STLogger.LogWarningF("[PlayerBuilder] 闪屏源图目录不存在：{0}", sourceDir);
+                return;
+            }
+
+            string targetDir = Path.Combine(Application.dataPath, "StreamingAssets", SplashDefine.k_TextureDir);
+            Directory.CreateDirectory(targetDir);
+
+            string[] sourceFiles = Directory.GetFiles(sourceDir, "*.png");
+            for (int i = 0; i < sourceFiles.Length; ++i)
+            {
+                string sourceFile = sourceFiles[i];
+                string fileName = Path.GetFileName(sourceFile);
+                string targetFile = Path.Combine(targetDir, fileName);
+                File.Copy(sourceFile, targetFile, true);
+            }
+
+            STLogger.LogInfoF("[PlayerBuilder] 闪屏源图已同步：{0} 张", sourceFiles.Length);
         }
 
         /// <summary>读取 -key value 或 -key=value 形式的参数。</summary>

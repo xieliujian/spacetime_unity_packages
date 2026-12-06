@@ -11,6 +11,7 @@ namespace ST.Core.Launch.Tests
         /// <summary>验证立即完成的首批节点。</summary>
         [TestCase(typeof(AppInitNode), "AppInit")]
         [TestCase(typeof(OpenLaunchShellNode), "OpenLaunchShell")]
+        [TestCase(typeof(CloseLaunchShellNode), "CloseLaunchShell")]
         [TestCase(typeof(SplashGlobalResLoadNode), "SplashGlobalResLoad")]
         [TestCase(typeof(DownloadServerConfigNode), "DownloadServerConfig")]
         [TestCase(typeof(TableLoadNode), "TableLoad")]
@@ -41,7 +42,8 @@ namespace ST.Core.Launch.Tests
             LaunchNodeType[] expected =
             {
                 LaunchNodeType.None, LaunchNodeType.WaitFrame, LaunchNodeType.AppInit,
-                LaunchNodeType.OpenLaunchShell, LaunchNodeType.SplashGlobalResLoad,
+                LaunchNodeType.OpenLaunchShell, LaunchNodeType.CloseLaunchShell,
+                LaunchNodeType.SplashGlobalResLoad,
                 LaunchNodeType.DownloadServerConfig, LaunchNodeType.TableLoad,
                 LaunchNodeType.CheckDownloadServerConfigSuccess,
                 LaunchNodeType.BeforeLoginGlobalResLoad, LaunchNodeType.DownloadServerDynamic,

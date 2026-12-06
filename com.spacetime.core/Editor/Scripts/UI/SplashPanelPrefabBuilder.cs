@@ -1,0 +1,163 @@
+﻿using System.IO;
+using ST.Core.Launch;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ST.Core
+{
+    /// <summary>
+    /// 闪屏预制体生成工具，用于在工程里重建 Resources 下的 SplashPanel 预制体。
+    /// <para>
+    /// 预制体结构固定为 Canvas 根节点加背景、前景两张 RawImage，
+    /// 贴图文件名与停留时长写进序列化字段，由运行时的 SplashPanel 读取。
+    /// </para>
+    /// </summary>
+    public static class SplashPanelPrefabBuilder
+    {
+        /// <summary>预制体输出路径，相对工程根目录。</summary>
+        const string PREFAB_PATH = "Assets/Resources/Internal/Splash/SplashPanel.prefab";
+
+        /// <summary>预制体引用的闪屏贴图文件名，按播放顺序排列。</summary>
+        static readonly string[] s_LogoPaths = new string[] { "splash_main.png", "splash_health_tip.png" };
+
+        /// <summary>每张贴图的停留时长，索引与贴图一一对应。</summary>
+        static readonly float[] s_LogoTimes = new float[] { 2.5f, 3.5f };
+
+        /// <summary>菜单入口，重建预制体会覆盖已有文件。</summary>
+        [MenuItem("ST/工具/重建闪屏预制体")]
+        static void BuildFromMenu()
+        {
+            Create();
+        }
+
+        /// <summary>生成闪屏预制体，供菜单与批处理模式调用。</summary>
+        public static void Create()
+        {
+            EnsureDirectory();
+
+            GameObject tempRoot = new GameObject("SplashPanelTempRoot");
+            Canvas tempCanvas = tempRoot.AddComponent<Canvas>();
+            tempCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+            GameObject root = new GameObject("SplashPanel");
+            root.transform.SetParent(tempRoot.transform, false);
+            Canvas canvas = root.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = 30000;
+
+            RectTransform rootRect = root.GetComponent<RectTransform>();
+            rootRect.localScale = Vector3.one;
+            rootRect.anchorMin = new Vector2(0.5f, 0.5f);
+            rootRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rootRect.pivot = new Vector2(0.5f, 0.5f);
+            rootRect.sizeDelta = new Vector2(1920f, 1080f);
+            rootRect.anchoredPosition = Vector2.zero;
+
+            int uiLayer = LayerMask.NameToLayer("UI");
+            ApplyLayer(root, uiLayer);
+
+            RawImage background = CreateRawImage(root.transform, "Background", uiLayer);
+            background.color = new Color(1f, 1f, 1f, 1f);
+
+            RawImage logo = CreateRawImage(root.transform, "Logo", uiLayer);
+            logo.color = new Color(1f, 1f, 1f, 0f);
+
+            SplashPanel panel = root.AddComponent<SplashPanel>();
+            SerializedObject serializedPanel = new SerializedObject(panel);
+            serializedPanel.FindProperty("m_RawImageBg").objectReferenceValue = background;
+            serializedPanel.FindProperty("m_RawImageLogo").objectReferenceValue = logo;
+            WriteStringArray(serializedPanel.FindProperty("m_LogoPaths"), s_LogoPaths);
+            WriteFloatArray(serializedPanel.FindProperty("m_LogoTimes"), s_LogoTimes);
+            serializedPanel.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, PREFAB_PATH);
+            Object.DestroyImmediate(tempRoot);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Splash] 闪屏预制体已生成：" + PREFAB_PATH);
+        }
+
+        /// <summary>确保预制体所在目录存在。</summary>
+        static void EnsureDirectory()
+        {
+            string directory = Path.GetDirectoryName(PREFAB_PATH);
+            bool isDirectoryNull = string.IsNullOrEmpty(directory);
+            if (isDirectoryNull)
+            {
+                return;
+            }
+
+            bool isDirectoryExists = Directory.Exists(directory);
+            if (isDirectoryExists)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(directory);
+            AssetDatabase.Refresh();
+        }
+
+        /// <summary>创建铺满父节点的 RawImage 子节点。</summary>
+        static RawImage CreateRawImage(Transform parent, string name, int uiLayer)
+        {
+            GameObject imageObject = new GameObject(name);
+            ApplyLayer(imageObject, uiLayer);
+
+            RectTransform rect = imageObject.AddComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.localScale = Vector3.one;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            RawImage image = imageObject.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>把 GameObject 设到 UI 层，找不到该层时保持原值。</summary>
+        static void ApplyLayer(GameObject target, int uiLayer)
+        {
+            bool hasUiLayer = uiLayer >= 0;
+            if (hasUiLayer)
+            {
+                target.layer = uiLayer;
+            }
+        }
+
+        /// <summary>把字符串数组写进序列化属性。</summary>
+        static void WriteStringArray(SerializedProperty property, string[] values)
+        {
+            bool isPropertyNull = property == null;
+            if (isPropertyNull)
+            {
+                return;
+            }
+
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; ++i)
+            {
+                property.GetArrayElementAtIndex(i).stringValue = values[i];
+            }
+        }
+
+        /// <summary>把浮点数组写进序列化属性。</summary>
+        static void WriteFloatArray(SerializedProperty property, float[] values)
+        {
+            bool isPropertyNull = property == null;
+            if (isPropertyNull)
+            {
+                return;
+            }
+
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; ++i)
+            {
+                property.GetArrayElementAtIndex(i).floatValue = values[i];
+            }
+        }
+    }
+}

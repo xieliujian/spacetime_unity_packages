@@ -11,6 +11,7 @@
         public const string k_WaitFrame = "WaitFrame"; // 等待一帧
         public const string k_AppInit = "AppInit"; // 应用初始化
         public const string k_OpenLaunchShell = "OpenLaunchShell"; // 打开启动界面
+        public const string k_CloseLaunchShell = "CloseLaunchShell"; // 关闭启动界面
         public const string k_SplashGlobalResLoad = "SplashGlobalResLoad"; // 首屏全局资源
         public const string k_DownloadServerConfig = "DownloadServerConfig"; // 下载服务器配置
         public const string k_TableLoad = "TableLoad"; // 数据表加载
@@ -52,6 +53,7 @@
         WaitFrame, // 等待一帧
         AppInit, // 初始化应用
         OpenLaunchShell, // 打开启动界面
+        CloseLaunchShell, // 关闭启动界面
         SplashGlobalResLoad, // 加载首屏全局资源
         DownloadServerConfig, // 下载服务器配置
         TableLoad, // 加载数据表

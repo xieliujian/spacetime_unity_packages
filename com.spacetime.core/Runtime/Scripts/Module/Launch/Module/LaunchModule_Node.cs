@@ -15,6 +15,7 @@ namespace ST.Core.Launch
                 { LaunchNodeType.WaitFrame, () => new WaitFrameNode() },
                 { LaunchNodeType.AppInit, () => new AppInitNode() },
                 { LaunchNodeType.OpenLaunchShell, () => new OpenLaunchShellNode() },
+                { LaunchNodeType.CloseLaunchShell, () => new CloseLaunchShellNode() },
                 { LaunchNodeType.SplashGlobalResLoad, () => new SplashGlobalResLoadNode() },
                 { LaunchNodeType.DownloadServerConfig, () => new DownloadServerConfigNode() },
                 { LaunchNodeType.TableLoad, () => new TableLoadNode() },
@@ -48,6 +49,7 @@ namespace ST.Core.Launch
             splashNode.Append(CreateNode(LaunchNodeType.DownloadServerConfig));
             splashNode.Append(CreateNode(LaunchNodeType.TableLoad));
             rootNode.Append(splashNode);
+            rootNode.Append(CreateNode(LaunchNodeType.CloseLaunchShell));
 
             rootNode.Append(CreateNode(LaunchNodeType.CheckDownloadServerConfigSuccess));
             rootNode.Append(CreateNode(LaunchNodeType.BeforeLoginGlobalResLoad));

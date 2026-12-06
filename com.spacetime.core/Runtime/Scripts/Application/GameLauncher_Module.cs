@@ -32,7 +32,7 @@ namespace ST.Core.Launch
             return modules;
         }
 
-        /// <summary>创建框架基础模块，顺序固定为异步任务、资源、UI、消息分发、网络、启动流程。</summary>
+        /// <summary>创建框架基础模块，顺序固定为异步任务、资源、UI、闪屏、消息分发、网络、启动流程。</summary>
         /// <param name="modules">按顺序容纳全部管理器模块的列表。</param>
         void CollectBaseModules(List<ILogicModule> modules)
         {
@@ -57,6 +57,10 @@ namespace ST.Core.Launch
             UIModule uiManager = new UIModule();
             uiManager.Setup(resourceLoad, uiRoot);
             modules.Add(uiManager);
+
+            SplashModule splashModule = new SplashModule();
+            splashModule.Setup(uiRoot);
+            modules.Add(splashModule);
 
             MsgModule msgDispatcher = new MsgModule();
             modules.Add(msgDispatcher);

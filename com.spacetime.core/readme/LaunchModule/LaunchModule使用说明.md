@@ -44,13 +44,15 @@ Runtime/Scripts/Module/Launch/Nodes/
 - SequenceNode：按顺序执行子节点。
 - ParallelNode：并行执行子节点，全部成功后完成。
 
-具体启动节点当前提供空实现，用于固定流程和接入边界。每个节点启动后立即成功，
+具体启动节点多数仍是空实现，用于固定流程和接入边界。OpenLaunchShell 与 CloseLaunchShell
+已经接入闪屏模块，播放与淡出细节见 readme/Splash/Splash.md，其余节点启动后立即成功，
 后续再把真实异步逻辑填入对应文件：
 
 ~~~text
 WaitFrame
 AppInit
 OpenLaunchShell
+CloseLaunchShell
 SplashGlobalResLoad
 DownloadServerConfig
 TableLoad
@@ -76,7 +78,7 @@ End
 LaunchModule 默认构建以下流程：
 
 1. 等待一帧，完成基础应用初始化。
-2. 并行执行启动壳、首屏全局资源、服务器配置下载和表加载。
+2. 并行执行启动壳、首屏全局资源、服务器配置下载和表加载，全部完成后关闭启动界面（闪屏）。
 3. 检查服务器配置，再执行登录前资源和动态资源下载。
 4. 初始化并检查 SDK，检查版本并执行更新。
 5. 重载资源、编译 Shader、检查分包更新并执行启动 GC。

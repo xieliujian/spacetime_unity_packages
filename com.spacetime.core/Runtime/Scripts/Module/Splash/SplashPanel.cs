@@ -1,0 +1,344 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using ST.Core.Logging;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ST.Core.Launch
+{
+    /// <summary>
+    /// 闪屏面板，按预制体上配置的贴图顺序逐张淡入停留淡出，最后一张停在屏幕上等待整体淡出。
+    /// <para>
+    /// 贴图不进入图集，运行时从 <c>StreamingAssets/splash</c> 读原始 png 解码，
+    /// 编辑器下找不到时回退到仓库里的 <c>design/splash</c> 源图目录。
+    /// </para>
+    /// </summary>
+    public class SplashPanel : MonoBehaviour
+    {
+        /// <summary>铺底背景，整体淡出时与前景一起变透明。</summary>
+        [SerializeField]
+        RawImage m_RawImageBg;
+
+        /// <summary>承载闪屏贴图的前景。</summary>
+        [SerializeField]
+        RawImage m_RawImageLogo;
+
+        /// <summary>闪屏贴图文件名，按播放顺序排列。</summary>
+        [SerializeField]
+        string[] m_LogoPaths = new string[0];
+
+        /// <summary>每张贴图的停留时长，索引与贴图一一对应。</summary>
+        [SerializeField]
+        float[] m_LogoTimes = new float[0];
+
+        /// <summary>运行时解码出来的贴图，索引与贴图配置保持一致，缺失位置为 null。</summary>
+        readonly List<Texture2D> m_LogoTextures = new List<Texture2D>(4);
+
+        /// <summary>播放协程句柄。</summary>
+        Coroutine m_PlayRoutine;
+
+        /// <summary>整体淡出协程句柄。</summary>
+        Coroutine m_CloseRoutine;
+
+        /// <summary>最后一张是否已经播放完毕。</summary>
+        bool m_IsPlayFinished;
+
+        /// <summary>是否已经整体淡出完成。</summary>
+        bool m_IsClosed;
+
+        /// <summary>最后一张是否已经播放完毕。</summary>
+        public bool isPlayFinished
+        {
+            get
+            {
+                return m_IsPlayFinished;
+            }
+        }
+
+        /// <summary>是否已经整体淡出完成。</summary>
+        public bool isClosed
+        {
+            get
+            {
+                return m_IsClosed;
+            }
+        }
+
+        /// <summary>开始时初始化贴图缓存，解码失败的文件只记录警告。</summary>
+        void Awake()
+        {
+            ApplyFullScreenRect();
+            InitTextures();
+        }
+
+        /// <summary>实例化后强制铺满父节点，避免预制体在根 Canvas 下被序列化成 0 尺寸。</summary>
+        void ApplyFullScreenRect()
+        {
+            RectTransform rect = transform as RectTransform;
+            bool isRectNull = rect == null;
+            if (isRectNull)
+            {
+                return;
+            }
+
+            rect.localScale = Vector3.one;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>面板销毁时释放运行时创建的贴图。</summary>
+        void OnDestroy()
+        {
+            for (int i = 0; i < m_LogoTextures.Count; ++i)
+            {
+                Texture2D texture = m_LogoTextures[i];
+                bool isTextureNull = texture == null;
+                if (isTextureNull)
+                {
+                    continue;
+                }
+
+                Destroy(texture);
+            }
+
+            m_LogoTextures.Clear();
+        }
+
+        /// <summary>从头开始播放闪屏序列。</summary>
+        public void StartShow()
+        {
+            m_IsPlayFinished = false;
+            m_IsClosed = false;
+
+            bool hasBackground = m_RawImageBg != null;
+            if (hasBackground)
+            {
+                m_RawImageBg.color = new Color(1f, 1f, 1f, 1f);
+            }
+
+            bool hasLogo = m_RawImageLogo != null;
+            if (hasLogo)
+            {
+                m_RawImageLogo.color = new Color(1f, 1f, 1f, 0f);
+            }
+
+            bool hasTexture = m_LogoTextures.Count > 0;
+            if (!hasTexture)
+            {
+                m_IsPlayFinished = true;
+                m_IsClosed = true;
+                return;
+            }
+
+            m_PlayRoutine = StartCoroutine(PlayAll());
+        }
+
+        /// <summary>请求整体淡出，播放中调用会中断当前序列。</summary>
+        public void StartClose()
+        {
+            bool isCloseStarted = m_IsClosed || m_CloseRoutine != null;
+            if (isCloseStarted)
+            {
+                return;
+            }
+
+            bool isPlayRunning = m_PlayRoutine != null;
+            if (isPlayRunning)
+            {
+                StopCoroutine(m_PlayRoutine);
+                m_PlayRoutine = null;
+            }
+
+            m_IsPlayFinished = true;
+            m_CloseRoutine = StartCoroutine(PlayClose());
+        }
+
+        /// <summary>按顺序播放全部贴图，最后一张保持可见直到整体淡出。</summary>
+        IEnumerator PlayAll()
+        {
+            int textureCount = m_LogoTextures.Count;
+            for (int i = 0; i < textureCount; ++i)
+            {
+                Texture2D texture = m_LogoTextures[i];
+                bool isTextureNull = texture == null;
+                if (isTextureNull)
+                {
+                    continue;
+                }
+
+                m_RawImageLogo.texture = texture;
+                m_RawImageLogo.SetNativeSize();
+
+                yield return FadeAlpha(m_RawImageLogo, 0f, 1f, SplashDefine.k_FadeTime);
+                yield return new WaitForSecondsRealtime(GetHoldTime(i));
+
+                bool isLast = (i == (textureCount - 1));
+                if (isLast)
+                {
+                    continue;
+                }
+
+                yield return FadeAlpha(m_RawImageLogo, 1f, 0f, SplashDefine.k_FadeTime);
+            }
+
+            m_PlayRoutine = null;
+            m_IsPlayFinished = true;
+        }
+
+        /// <summary>把前景与背景一起淡出，完成后关闭对象。</summary>
+        IEnumerator PlayClose()
+        {
+            bool hasLogo = m_RawImageLogo != null;
+            if (hasLogo)
+            {
+                float logoAlpha = m_RawImageLogo.color.a;
+                yield return FadeAlpha(m_RawImageLogo, logoAlpha, 0f, SplashDefine.k_FadeTime);
+            }
+
+            bool hasBackground = m_RawImageBg != null;
+            if (hasBackground)
+            {
+                float backgroundAlpha = m_RawImageBg.color.a;
+                yield return FadeAlpha(m_RawImageBg, backgroundAlpha, 0f, SplashDefine.k_FadeTime);
+            }
+
+            m_CloseRoutine = null;
+            m_IsClosed = true;
+
+            gameObject.SetActive(false);
+        }
+
+        /// <summary>在给定时间内把目标图的透明度调整到指定值。</summary>
+        IEnumerator FadeAlpha(RawImage image, float fromAlpha, float toAlpha, float duration)
+        {
+            bool isImageNull = image == null;
+            if (isImageNull)
+            {
+                yield break;
+            }
+
+            Color color = image.color;
+            color.a = fromAlpha;
+            image.color = color;
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float ratio = Mathf.Clamp01(elapsed / duration);
+                color.a = Mathf.Lerp(fromAlpha, toAlpha, ratio);
+                image.color = color;
+                yield return null;
+            }
+
+            color.a = toAlpha;
+            image.color = color;
+        }
+
+        /// <summary>逐个解码配置里的贴图，缺失或解码失败的位置保留 null。</summary>
+        void InitTextures()
+        {
+            m_LogoTextures.Clear();
+
+            for (int i = 0; i < m_LogoPaths.Length; ++i)
+            {
+                string fileName = m_LogoPaths[i];
+                Texture2D texture = LoadTexture(fileName);
+                bool isTextureNull = texture == null;
+                if (isTextureNull)
+                {
+                    STLogger.LogWarningF("[Splash] 闪屏贴图缺失或无法解码：{0}", fileName);
+                }
+
+                m_LogoTextures.Add(texture);
+            }
+
+            bool hasTexture = m_LogoTextures.Count > 0;
+            if (!hasTexture)
+            {
+                STLogger.LogWarning("[Splash] 没有配置闪屏贴图，启动流程将跳过闪屏");
+            }
+        }
+
+        /// <summary>读取贴图字节并解码成运行时贴图。</summary>
+        static Texture2D LoadTexture(string fileName)
+        {
+            bool isNameEmpty = string.IsNullOrEmpty(fileName);
+            if (isNameEmpty)
+            {
+                return null;
+            }
+
+            string path = ResolveTexturePath(fileName);
+            bool isPathEmpty = string.IsNullOrEmpty(path);
+            if (isPathEmpty)
+            {
+                return null;
+            }
+
+            bool isFileExists = File.Exists(path);
+            if (!isFileExists)
+            {
+                return null;
+            }
+
+            byte[] content = File.ReadAllBytes(path);
+            Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            bool isLoaded = texture.LoadImage(content);
+            if (!isLoaded)
+            {
+                Destroy(texture);
+                return null;
+            }
+
+            return texture;
+        }
+
+        /// <summary>解析贴图路径，编辑器下允许回退到仓库里的源图目录。</summary>
+        static string ResolveTexturePath(string fileName)
+        {
+            string streamingRoot = Application.streamingAssetsPath;
+            string streamingPath = Path.Combine(streamingRoot, SplashDefine.k_TextureDir, fileName);
+            bool isStreamingExists = File.Exists(streamingPath);
+            if (isStreamingExists)
+            {
+                return streamingPath;
+            }
+
+            bool isEditor = Application.isEditor;
+            if (!isEditor)
+            {
+                return streamingPath;
+            }
+
+            string repositoryRoot = Path.Combine(Application.dataPath, "..", "..", "..");
+            string editorPath = Path.GetFullPath(
+                Path.Combine(repositoryRoot, SplashDefine.k_EditorTextureDir, fileName));
+            return editorPath;
+        }
+
+        /// <summary>读取指定索引的停留时长，未配置时使用默认值。</summary>
+        float GetHoldTime(int index)
+        {
+            bool isIndexOutOfRange = index < 0 || index >= m_LogoTimes.Length;
+            if (isIndexOutOfRange)
+            {
+                return SplashDefine.k_DefaultHoldTime;
+            }
+
+            float holdTime = m_LogoTimes[index];
+            bool isHoldTimeInvalid = holdTime <= 0f;
+            if (isHoldTimeInvalid)
+            {
+                return SplashDefine.k_DefaultHoldTime;
+            }
+
+            return holdTime;
+        }
+    }
+}
