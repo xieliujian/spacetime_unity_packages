@@ -37,22 +37,38 @@ namespace ST.Core
         /// <param name="context">本次打包上下文。</param>
         public override void Prepare(ResourceBuildContext context)
         {
-            int atlasSpriteCount = CountAtlasSprites();
+            int slicedSpriteCount;
+            int atlasSpriteCount = CountAtlasSprites(out slicedSpriteCount);
             int reboundCount = RebindPrefabSprites();
             int prefabCount = AssignPrefabBundleNames();
             int atlasCount = AssignAtlasBundleNames();
             string message = string.Format(
-                "UI 准备：图集 sprite {0} 个，重绑 prefab {1} 个，命名 prefab {2} 个，命名图集 {3} 个。",
-                atlasSpriteCount, reboundCount, prefabCount, atlasCount);
+                "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，命名 prefab {3} 个，命名图集 {4} 个。",
+                atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount);
             context.LogInfo(message);
         }
 
-        /// <summary>统计图集里的 sprite 数量，用于日志排查。</summary>
+        /// <summary>统计图集里的 sprite 数量与九宫格数量，用于日志排查。</summary>
+        /// <param name="slicedSpriteCount">带九宫格边框的 sprite 数量。</param>
         /// <returns>sprite 数量。</returns>
-        static int CountAtlasSprites()
+        static int CountAtlasSprites(out int slicedSpriteCount)
         {
             Dictionary<string, Sprite> spriteMap = BuildAtlasSpriteMap();
-            return spriteMap.Count;
+            int borderCount = 0;
+            foreach (KeyValuePair<string, Sprite> pair in spriteMap)
+            {
+                Sprite sprite = pair.Value;
+                Vector4 border = sprite.border;
+                bool hasBorder = border != Vector4.zero;
+                if (hasBorder)
+                {
+                    ++borderCount;
+                }
+            }
+
+            slicedSpriteCount = borderCount;
+            int spriteCount = spriteMap.Count;
+            return spriteCount;
         }
 
         /// <summary>把 prefab 里的散图 sprite 换成同名图集 sprite，源文件由构建流程结束后还原。</summary>
@@ -120,6 +136,8 @@ namespace ST.Core
                     continue;
                 }
 
+                // 强制重导入，确保图集导入规则与 tpsheet 里的九宫格信息生效。
+                AssetDatabase.ImportAsset(pngPath, ImportAssetOptions.ForceUpdate);
                 UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(pngPath);
                 for (int j = 0; j < assets.Length; ++j)
                 {
