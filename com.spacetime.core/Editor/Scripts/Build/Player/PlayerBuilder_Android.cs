@@ -78,6 +78,21 @@ namespace ST.Core
             /// <summary>安全区渲染。</summary>
             public bool renderOutsideSafeArea;
 
+            /// <summary>默认屏幕方向。</summary>
+            public UIOrientation defaultInterfaceOrientation;
+
+            /// <summary>允许竖屏。</summary>
+            public bool allowedAutorotateToPortrait;
+
+            /// <summary>允许倒置竖屏。</summary>
+            public bool allowedAutorotateToPortraitUpsideDown;
+
+            /// <summary>允许右横屏。</summary>
+            public bool allowedAutorotateToLandscapeRight;
+
+            /// <summary>允许左横屏。</summary>
+            public bool allowedAutorotateToLandscapeLeft;
+
             /// <summary>是否导出 Gradle 工程。</summary>
             public bool exportAsGoogleAndroidProject;
 
@@ -202,6 +217,13 @@ namespace ST.Core
             PlayerSettings.graphicsJobs = false;
             PlayerSettings.Android.blitType = AndroidBlitType.Auto;
             PlayerSettings.Android.renderOutsideSafeArea = true;
+
+            // 固定横屏，禁用自动旋转
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeRight = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = false;
 
             // SDK 版本对齐参考工程的 Android 配置
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel22;
@@ -368,6 +390,12 @@ namespace ST.Core
             snapshot.targetSdkVersion = PlayerSettings.Android.targetSdkVersion;
             snapshot.targetArchitectures = PlayerSettings.Android.targetArchitectures;
             snapshot.renderOutsideSafeArea = PlayerSettings.Android.renderOutsideSafeArea;
+            snapshot.defaultInterfaceOrientation = PlayerSettings.defaultInterfaceOrientation;
+            snapshot.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortrait;
+            snapshot.allowedAutorotateToPortraitUpsideDown =
+                PlayerSettings.allowedAutorotateToPortraitUpsideDown;
+            snapshot.allowedAutorotateToLandscapeRight = PlayerSettings.allowedAutorotateToLandscapeRight;
+            snapshot.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeLeft;
             snapshot.exportAsGoogleAndroidProject = EditorUserBuildSettings.exportAsGoogleAndroidProject;
             snapshot.splashShow = PlayerSettings.SplashScreen.show;
             snapshot.splashShowUnityLogo = PlayerSettings.SplashScreen.showUnityLogo;
@@ -394,6 +422,12 @@ namespace ST.Core
             PlayerSettings.Android.targetSdkVersion = snapshot.targetSdkVersion;
             PlayerSettings.Android.targetArchitectures = snapshot.targetArchitectures;
             PlayerSettings.Android.renderOutsideSafeArea = snapshot.renderOutsideSafeArea;
+            PlayerSettings.defaultInterfaceOrientation = snapshot.defaultInterfaceOrientation;
+            PlayerSettings.allowedAutorotateToPortrait = snapshot.allowedAutorotateToPortrait;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown =
+                snapshot.allowedAutorotateToPortraitUpsideDown;
+            PlayerSettings.allowedAutorotateToLandscapeRight = snapshot.allowedAutorotateToLandscapeRight;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = snapshot.allowedAutorotateToLandscapeLeft;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = snapshot.exportAsGoogleAndroidProject;
             PlayerSettings.SplashScreen.show = snapshot.splashShow;
             PlayerSettings.SplashScreen.showUnityLogo = snapshot.splashShowUnityLogo;
