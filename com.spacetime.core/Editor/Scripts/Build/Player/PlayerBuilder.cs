@@ -10,7 +10,7 @@ using UnityEngine;
 namespace ST.Core
 {
     /// <summary>Windows 独立包构建入口，供 Jenkins 通过 -executeMethod 调用。</summary>
-    public static class PlayerBuilder
+    public static partial class PlayerBuilder
     {
         /// <summary>输出路径参数名。</summary>
         const string ARG_OUTPUT = "-BUILD_OUTPUT";
@@ -288,10 +288,18 @@ namespace ST.Core
         /// <returns>去重后的宏数组。</returns>
         static string[] BuildDefines(WinBuildConfig config)
         {
+            string[] result = MergeDefines(config.defineSymbols);
+            return result;
+        }
+
+        /// <summary>合并配置宏与必需的 UI AssetBundle 宏。</summary>
+        /// <param name="configDefines">配置里的宏文本，分号分隔。</param>
+        /// <returns>去重后的宏数组。</returns>
+        static string[] MergeDefines(string configDefines)
+        {
             List<string> defines = new List<string>();
             defines.Add(DEFINE_UI_ASSETBUNDLE);
 
-            string configDefines = config.defineSymbols;
             bool hasConfigDefines = !string.IsNullOrEmpty(configDefines);
             if (hasConfigDefines)
             {
