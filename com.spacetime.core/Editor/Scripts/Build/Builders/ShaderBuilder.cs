@@ -117,7 +117,7 @@ namespace ST.Core
             return usedAssets;
         }
 
-        /// <summary>按 Shader 与 ComputeShader 类型收集目录资产。</summary>
+        /// <summary>按 Shader、ComputeShader 与 Material 类型收集目录资产。</summary>
         /// <param name="directory">AssetDatabase 目录。</param>
         /// <param name="usedAssets">已被占用的资产路径。</param>
         /// <param name="context">本次打包上下文。</param>
@@ -128,6 +128,8 @@ namespace ST.Core
             List<string> assets = new List<string>(CommonDefine.s_ListConst_16);
             CollectAssetsByType("t:Shader", directory, usedAssets, context, assets);
             CollectAssetsByType("t:ComputeShader", directory, usedAssets, context, assets);
+            // 材质随 Shader 一起进包，UI prefab 引用该材质后即可生成对 Shader Bundle 的依赖。
+            CollectAssetsByType("t:Material", directory, usedAssets, context, assets);
             assets.Sort(StringComparer.Ordinal);
             return assets;
         }

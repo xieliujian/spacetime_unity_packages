@@ -24,6 +24,9 @@ namespace ST.Core
         /// <summary>图集产物目录。</summary>
         const string UI_ATLAS_DIR = "Assets/UI/Atlas";
 
+        /// <summary>默认 UI 材质路径，随 Shader Bundle 一起打包。</summary>
+        const string UI_DEFAULT_MATERIAL_PATH = "Packages/com.spacetime.core/Shaders/UI/UIDefault.mat";
+
         /// <summary>图集 Bundle 名中间段。</summary>
         const string ATLAS_BUNDLE_SEGMENT = "atlas/";
 
@@ -39,13 +42,30 @@ namespace ST.Core
         {
             int slicedSpriteCount;
             int atlasSpriteCount = CountAtlasSprites(out slicedSpriteCount);
-            int reboundCount = RebindPrefabSprites();
+            Material defaultUIMaterial = LoadDefaultUIMaterial(context);
+            int reboundCount = RebindPrefabSprites(defaultUIMaterial);
             int prefabCount = AssignPrefabBundleNames();
             int atlasCount = AssignAtlasBundleNames();
             string message = string.Format(
                 "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，命名 prefab {3} 个，命名图集 {4} 个。",
                 atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount);
             context.LogInfo(message);
+        }
+
+        /// <summary>读取默认 UI 材质，缺失时记录警告。</summary>
+        /// <param name="context">本次打包上下文。</param>
+        /// <returns>默认 UI 材质，缺失时为 null。</returns>
+        static Material LoadDefaultUIMaterial(ResourceBuildContext context)
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(UI_DEFAULT_MATERIAL_PATH);
+            bool isMaterialNull = material == null;
+            if (isMaterialNull)
+            {
+                string message = string.Format("UI 默认材质缺失：{0}", UI_DEFAULT_MATERIAL_PATH);
+                context.AddWarning(message);
+            }
+
+            return material;
         }
 
         /// <summary>统计图集里的 sprite 数量与九宫格数量，用于日志排查。</summary>
@@ -71,9 +91,10 @@ namespace ST.Core
             return spriteCount;
         }
 
-        /// <summary>把 prefab 里的散图 sprite 换成同名图集 sprite，源文件由构建流程结束后还原。</summary>
+        /// <summary>把 prefab 里的散图 sprite 换成同名图集 sprite，并挂上默认 UI 材质。</summary>
+        /// <param name="defaultUIMaterial">默认 UI 材质，允许为空。</param>
         /// <returns>发生变更的 prefab 数量。</returns>
-        static int RebindPrefabSprites()
+        static int RebindPrefabSprites(Material defaultUIMaterial)
         {
             Dictionary<string, Sprite> spriteMap = BuildAtlasSpriteMap();
             bool isMapEmpty = spriteMap.Count == 0;
@@ -104,7 +125,7 @@ namespace ST.Core
                     continue;
                 }
 
-                bool isChanged = RebindPrefabSprite(assetPath, spriteMap);
+                bool isChanged = PreparePrefab(assetPath, spriteMap, defaultUIMaterial);
                 if (isChanged)
                 {
                     ++changedCount;
@@ -155,11 +176,13 @@ namespace ST.Core
             return spriteMap;
         }
 
-        /// <summary>替换单个 prefab 里所有 Image 的 sprite。</summary>
+        /// <summary>替换单个 prefab 的图集 sprite，并给默认材质的 Image 挂上共享 UI 材质。</summary>
         /// <param name="assetPath">prefab 资源路径。</param>
         /// <param name="spriteMap">图集 sprite 映射。</param>
+        /// <param name="defaultUIMaterial">默认 UI 材质，允许为空。</param>
         /// <returns>发生变更返回 true。</returns>
-        static bool RebindPrefabSprite(string assetPath, Dictionary<string, Sprite> spriteMap)
+        static bool PreparePrefab(string assetPath, Dictionary<string, Sprite> spriteMap,
+            Material defaultUIMaterial)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(assetPath);
             bool isRootNull = root == null;
@@ -173,28 +196,13 @@ namespace ST.Core
             for (int i = 0; i < images.Length; ++i)
             {
                 Image image = images[i];
-                Sprite currentSprite = image.sprite;
-                bool isSpriteNull = currentSprite == null;
-                if (isSpriteNull)
+                bool isSpriteChanged = RebindImageSprite(image, spriteMap);
+                bool isMaterialChanged = AssignImageMaterial(image, defaultUIMaterial);
+                bool isImageChanged = isSpriteChanged || isMaterialChanged;
+                if (isImageChanged)
                 {
-                    continue;
+                    isChanged = true;
                 }
-
-                Sprite atlasSprite;
-                bool isMapped = spriteMap.TryGetValue(currentSprite.name, out atlasSprite);
-                if (!isMapped)
-                {
-                    continue;
-                }
-
-                bool isSame = currentSprite == atlasSprite;
-                if (isSame)
-                {
-                    continue;
-                }
-
-                image.sprite = atlasSprite;
-                isChanged = true;
             }
 
             if (isChanged)
@@ -204,6 +212,60 @@ namespace ST.Core
 
             PrefabUtility.UnloadPrefabContents(root);
             return isChanged;
+        }
+
+        /// <summary>把 Image 的散图 sprite 换成同名图集 sprite。</summary>
+        /// <param name="image">待处理的 Image。</param>
+        /// <param name="spriteMap">图集 sprite 映射。</param>
+        /// <returns>发生变更返回 true。</returns>
+        static bool RebindImageSprite(Image image, Dictionary<string, Sprite> spriteMap)
+        {
+            Sprite currentSprite = image.sprite;
+            bool isSpriteNull = currentSprite == null;
+            if (isSpriteNull)
+            {
+                return false;
+            }
+
+            Sprite atlasSprite;
+            bool isMapped = spriteMap.TryGetValue(currentSprite.name, out atlasSprite);
+            if (!isMapped)
+            {
+                return false;
+            }
+
+            bool isSame = currentSprite == atlasSprite;
+            if (isSame)
+            {
+                return false;
+            }
+
+            image.sprite = atlasSprite;
+            return true;
+        }
+
+        /// <summary>给使用默认材质的 Image 挂上共享 UI 材质，构建出对 Shader Bundle 的依赖。</summary>
+        /// <param name="image">待处理的 Image。</param>
+        /// <param name="defaultUIMaterial">默认 UI 材质，允许为空。</param>
+        /// <returns>发生变更返回 true。</returns>
+        static bool AssignImageMaterial(Image image, Material defaultUIMaterial)
+        {
+            bool isMaterialNull = defaultUIMaterial == null;
+            if (isMaterialNull)
+            {
+                return false;
+            }
+
+            Material currentMaterial = image.material;
+            Material graphicDefaultMaterial = image.defaultMaterial;
+            bool isDefaultMaterial = currentMaterial == graphicDefaultMaterial;
+            if (!isDefaultMaterial)
+            {
+                return false;
+            }
+
+            image.material = defaultUIMaterial;
+            return true;
         }
 
         /// <summary>给 Assets/UI 下的 prefab 设置 ui/ 前缀的 Bundle 名。</summary>
