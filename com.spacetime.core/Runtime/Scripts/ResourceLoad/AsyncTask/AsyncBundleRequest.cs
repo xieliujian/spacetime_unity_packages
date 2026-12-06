@@ -16,6 +16,8 @@ namespace ST.Core
         AssetBundleCreateRequest m_CreateRequest;
         /// <summary>APK 内路径同步加载得到的包，jar 路径时使用。</summary>
         AssetBundle m_SyncAssetBundle;
+        /// <summary>APK 内包对应的字节流，加载期间必须保持打开。</summary>
+        MemoryStream m_SyncStream;
         /// <summary>是否走 APK 内同步读取。</summary>
         bool m_IsJarPath;
 
@@ -100,10 +102,16 @@ namespace ST.Core
                 return;
             }
 
-            using (MemoryStream stream = new MemoryStream(content))
+            MemoryStream stream = new MemoryStream(content, false);
+            m_SyncAssetBundle = AssetBundle.LoadFromStream(stream);
+            bool isBundleLoaded = m_SyncAssetBundle != null;
+            if (isBundleLoaded)
             {
-                m_SyncAssetBundle = AssetBundle.LoadFromStream(stream);
+                m_SyncStream = stream;
+                return;
             }
+
+            stream.Dispose();
         }
 
         /// <inheritdoc />

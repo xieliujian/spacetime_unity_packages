@@ -33,6 +33,8 @@ namespace ST.Core
         List<Bundle> m_DependList = new List<Bundle>(ResourceDefine.DEPEND_LIST_CAPACITY);
         /// <summary>已加载完成的原生 Unity AssetBundle 对象。</summary>
         AssetBundle m_AssetBundle;
+        /// <summary>APK 内包的字节流，加载期间保持打开，避免原生读取失效。</summary>
+        MemoryStream m_BundleStream;
         /// <summary>本包异步加载完成前挂起的资产/场景请求，完成后统一提交给任务管理器。</summary>
         List<AsyncTask> m_PendingLoadList =
             new List<AsyncTask>(ResourceDefine.PENDING_REQUEST_LIST_CAPACITY);
@@ -160,7 +162,7 @@ namespace ST.Core
         }
 
         /// <summary>按路径加载 AssetBundle，APK 内路径改为读字节后从内存流加载。</summary>
-        static AssetBundle LoadBundleFromFile(string fullpath)
+        AssetBundle LoadBundleFromFile(string fullpath)
         {
             bool isJarPath = ResourceFileReader.isJarPath(fullpath);
             if (!isJarPath)
@@ -176,11 +178,18 @@ namespace ST.Core
                 return null;
             }
 
-            using (MemoryStream stream = new MemoryStream(content))
+            // LoadFromStream 在包使用期间会继续读流，流必须保持打开
+            MemoryStream stream = new MemoryStream(content, false);
+            AssetBundle streamBundle = AssetBundle.LoadFromStream(stream);
+            bool isStreamBundleNull = streamBundle == null;
+            if (isStreamBundleNull)
             {
-                AssetBundle streamBundle = AssetBundle.LoadFromStream(stream);
-                return streamBundle;
+                stream.Dispose();
+                return null;
             }
+
+            m_BundleStream = stream;
+            return streamBundle;
         }
 
         /// <summary>同步加载包后读取其中全部资源。</summary>
