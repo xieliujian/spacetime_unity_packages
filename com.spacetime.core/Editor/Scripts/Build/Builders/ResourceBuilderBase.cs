@@ -53,6 +53,12 @@ namespace ST.Core
             get { return m_Scope; }
         }
 
+        /// <summary>打包前准备资源，默认不做处理。</summary>
+        /// <param name="context">本次打包上下文。</param>
+        public virtual void Prepare(ResourceBuildContext context)
+        {
+        }
+
         /// <summary>判断 Bundle 是否命中任一前缀。</summary>
         /// <param name="bundleName">AssetBundle 逻辑路径。</param>
         public virtual bool IsBundleAccepted(string bundleName)

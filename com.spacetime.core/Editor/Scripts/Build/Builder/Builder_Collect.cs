@@ -15,6 +15,13 @@ namespace ST.Core
 
             for (int i = 0; i < s_Builders.Count; ++i)
             {
+                s_Builders[i].Prepare(context);
+            }
+
+            context.ClearBundleNames();
+
+            for (int i = 0; i < s_Builders.Count; ++i)
+            {
                 ResourceBuilderBase builder = s_Builders[i];
                 builder.Collect(context, s_BuildList);
             }
