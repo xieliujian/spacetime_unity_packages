@@ -22,7 +22,7 @@ namespace ST.Business.GM
             RegisterPanelUIData();
         }
 
-        /// <summary>逐帧统计帧率并检测面板快捷键。</summary>
+        /// <summary>逐帧统计帧率并检测面板快捷键与移动端三指点击。</summary>
         public override void DoUpdate()
         {
             UpdateFps();
@@ -37,7 +37,30 @@ namespace ST.Business.GM
             if (isTogglePressed)
             {
                 ToggleGMBox();
+                return;
             }
+
+            DetectMobileTripleTap();
+        }
+
+        /// <summary>移动端三指同时按下打开 GM 面板，与参考工程 SRDebugger 的默认触发一致。</summary>
+        void DetectMobileTripleTap()
+        {
+            int touchCount = Input.touchCount;
+            bool hasEnoughTouches = touchCount >= 3;
+            if (!hasEnoughTouches)
+            {
+                return;
+            }
+
+            Touch thirdTouch = Input.GetTouch(2);
+            bool isThirdTouchBegan = thirdTouch.phase == TouchPhase.Began;
+            if (!isThirdTouchBegan)
+            {
+                return;
+            }
+
+            ToggleGMBox();
         }
 
         /// <summary>关闭面板并清空运行数据。</summary>
