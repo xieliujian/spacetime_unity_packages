@@ -112,6 +112,34 @@ namespace ST.Core
                 }
             }
         }
+
+        /// <summary>判断文件是否存在，APK 内路径通过原生库取长度判断。</summary>
+        /// <param name="path">磁盘路径或 APK 内 jar 路径。</param>
+        /// <returns>存在时返回 true。</returns>
+        public static bool IsFileExists(string path)
+        {
+            bool isJar = isJarPath(path);
+            if (isJar)
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                string relativePath = ToAssetRelativePath(path);
+                bool isRelativeEmpty = string.IsNullOrEmpty(relativePath);
+                if (isRelativeEmpty)
+                {
+                    return false;
+                }
+
+                int fileLength = LRFileHandler.GetAssetFileLength(relativePath);
+                bool isLengthValid = fileLength > 0;
+                return isLengthValid;
+#else
+                return false;
+#endif
+            }
+
+            bool isFileExists = File.Exists(path);
+            return isFileExists;
+        }
     }
 }
 

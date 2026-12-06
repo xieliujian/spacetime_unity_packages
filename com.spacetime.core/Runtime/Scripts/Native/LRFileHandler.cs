@@ -113,6 +113,26 @@ namespace ST.Core.Native
             return null;
 #endif
         }
+
+        /// <summary>取 APK 内相对路径的文件长度。</summary>
+        /// <param name="relativePath">相对 assets 根目录的路径。</param>
+        /// <returns>文件长度，读取失败或非 Android 平台返回 -1。</returns>
+        public static int GetAssetFileLength(string relativePath)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            bool isPathEmpty = string.IsNullOrEmpty(relativePath);
+            if (isPathEmpty)
+            {
+                return -1;
+            }
+
+            InitAssetManager();
+            int fileLength = LRFile_GetAssetFileLen(relativePath);
+            return fileLength;
+#else
+            return -1;
+#endif
+        }
     }
 }
 

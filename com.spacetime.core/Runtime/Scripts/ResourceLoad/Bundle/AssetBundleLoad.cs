@@ -205,7 +205,7 @@ namespace ST.Core
         /// <param name="dbPath">候选数据库路径。</param>
         static void AddDatabaseIfExists(List<string> dbPaths, string dbPath)
         {
-            bool isExists = File.Exists(dbPath);
+            bool isExists = ResourceFileReader.IsFileExists(dbPath);
             if (!isExists)
             {
                 return;
