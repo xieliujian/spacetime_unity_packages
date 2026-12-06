@@ -196,19 +196,25 @@ namespace ST.Core
         /// <param name="targetArch">目标架构文本，可包含 ARM64 与 ARMv7。</param>
         static void ApplyAndroidPlatformSettings(string targetArch)
         {
+            // 与参考工程一致：导出 Gradle 工程，APK 由 Jenkins 之后用 gradle assembleRelease 生成
             PlayerSettings.gpuSkinning = true;
             PlayerSettings.graphicsJobs = false;
             PlayerSettings.Android.blitType = AndroidBlitType.Auto;
             PlayerSettings.Android.renderOutsideSafeArea = true;
+
+            // SDK 版本对齐参考工程的 Android 配置
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel22;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel30;
             PlayerSettings.Android.targetArchitectures = ResolveArchitectures(targetArch);
+
+            // 正式包使用 IL2CPP + Master，兼容 .NET Standard 2.0
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetIl2CppCompilerConfiguration(
                 BuildTargetGroup.Android, Il2CppCompilerConfiguration.Master);
             PlayerSettings.SetApiCompatibilityLevel(
                 BuildTargetGroup.Android, ApiCompatibilityLevel.NET_Standard_2_0);
 
+            // Gradle 导出模式下不要同时让 Unity 直接出包
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = true;
             EditorUserBuildSettings.buildAppBundle = false;
@@ -220,6 +226,7 @@ namespace ST.Core
         static AndroidArchitecture ResolveArchitectures(string targetArch)
         {
             AndroidArchitecture architectures = AndroidArchitecture.None;
+            // 64 位给真机，32 位用于老设备兼容
             bool isUpperArch = targetArch.IndexOf("ARM64", StringComparison.OrdinalIgnoreCase) >= 0;
             bool isLowerArch = targetArch.IndexOf("ARMv7", StringComparison.OrdinalIgnoreCase) >= 0;
             if (isUpperArch)
