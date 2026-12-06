@@ -78,6 +78,12 @@ namespace ST.Core
 
             /// <summary>全屏模式。</summary>
             public FullScreenMode fullScreenMode;
+
+            /// <summary>是否显示 Unity 内置闪屏。</summary>
+            public bool splashShow;
+
+            /// <summary>是否显示 Unity 标志。</summary>
+            public bool splashShowUnityLogo;
         }
 
         /// <summary>构建 Windows 64 位独立包。</summary>
@@ -120,15 +126,19 @@ namespace ST.Core
                     ApplySettings(config, buildVersion);
                 }
 
+                // Unity 内置闪屏会让 PC 包先闪 Logo，首屏改由游戏自己的闪屏面板承担
+                PlayerSettings.SplashScreen.show = false;
+                PlayerSettings.SplashScreen.showUnityLogo = false;
+
                 string[] defines = hasConfig ? BuildDefines(config) : new[] { DEFINE_UI_ASSETBUNDLE };
                 string bundleIdentifier = PlayerSettings.GetApplicationIdentifier(
                     BuildTargetGroup.Standalone);
                 string defineText = string.Join(";", defines);
                 STLogger.LogInfoF(
                     "[PlayerBuilder] ProductName={0}，CompanyName={1}，BundleIdentifier={2}，"
-                    + "Version={3}，Defines={4}",
+                    + "Version={3}，Defines={4}，Splash={5}",
                     PlayerSettings.productName, PlayerSettings.companyName, bundleIdentifier,
-                    PlayerSettings.bundleVersion, defineText);
+                    PlayerSettings.bundleVersion, defineText, PlayerSettings.SplashScreen.show);
 
                 BuildPlayerOptions options = new BuildPlayerOptions();
                 options.scenes = scenes;
@@ -308,6 +318,8 @@ namespace ST.Core
             snapshot.screenWidth = PlayerSettings.defaultScreenWidth;
             snapshot.screenHeight = PlayerSettings.defaultScreenHeight;
             snapshot.fullScreenMode = PlayerSettings.fullScreenMode;
+            snapshot.splashShow = PlayerSettings.SplashScreen.show;
+            snapshot.splashShowUnityLogo = PlayerSettings.SplashScreen.showUnityLogo;
             return snapshot;
         }
 
@@ -323,6 +335,8 @@ namespace ST.Core
             PlayerSettings.defaultScreenWidth = snapshot.screenWidth;
             PlayerSettings.defaultScreenHeight = snapshot.screenHeight;
             PlayerSettings.fullScreenMode = snapshot.fullScreenMode;
+            PlayerSettings.SplashScreen.show = snapshot.splashShow;
+            PlayerSettings.SplashScreen.showUnityLogo = snapshot.splashShowUnityLogo;
         }
 
         /// <summary>读取 -key value 或 -key=value 形式的参数。</summary>
