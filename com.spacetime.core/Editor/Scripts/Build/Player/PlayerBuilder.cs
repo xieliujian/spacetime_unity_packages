@@ -345,11 +345,13 @@ namespace ST.Core
         /// <summary>把工程 UI/Internal/Splash 下的源图同步到 StreamingAssets 根目录，供闪屏运行时读取。</summary>
         static void SyncSplashTextures()
         {
-            string sourceDir = Path.Combine(Application.dataPath, SplashDefine.k_SourceDirInAssets);
-            bool isSourceExists = Directory.Exists(sourceDir);
-            if (!isSourceExists)
+            RemoveLegacySplashDir();
+
+            string sourceDir = ResolveSplashSourceDir();
+            bool isSourceEmpty = string.IsNullOrEmpty(sourceDir);
+            if (isSourceEmpty)
             {
-                STLogger.LogWarningF("[PlayerBuilder] 闪屏源图目录不存在：{0}", sourceDir);
+                STLogger.LogWarning("[PlayerBuilder] 闪屏源图目录不存在，跳过同步");
                 return;
             }
 
@@ -375,6 +377,43 @@ namespace ST.Core
             }
 
             STLogger.LogInfoF("[PlayerBuilder] 闪屏源图已同步：{0} 张", copiedCount);
+        }
+
+        /// <summary>解析闪屏源图目录，优先用工程内 junction，CI 环境回退到美术工程目录。</summary>
+        static string ResolveSplashSourceDir()
+        {
+            string assetsDir = Path.Combine(Application.dataPath, SplashDefine.k_SourceDirInAssets);
+            bool isAssetsDirExists = Directory.Exists(assetsDir);
+            if (isAssetsDirExists)
+            {
+                STLogger.LogInfoF("[PlayerBuilder] 闪屏源图目录：{0}", assetsDir);
+                return assetsDir;
+            }
+
+            string artDir = Path.GetFullPath(Path.Combine(
+                Application.dataPath, "..", "..", "art", "ui", "Assets", SplashDefine.k_SourceDirInAssets));
+            bool isArtDirExists = Directory.Exists(artDir);
+            if (isArtDirExists)
+            {
+                STLogger.LogInfoF("[PlayerBuilder] 闪屏源图目录（美术工程）：{0}", artDir);
+                return artDir;
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>清理早期放在 StreamingAssets/splash 子目录下的残留贴图，避免旧图被打进包。</summary>
+        static void RemoveLegacySplashDir()
+        {
+            string legacyDir = Path.Combine(Application.dataPath, SplashDefine.k_TargetDirInAssets, "splash");
+            bool isLegacyExists = Directory.Exists(legacyDir);
+            if (!isLegacyExists)
+            {
+                return;
+            }
+
+            Directory.Delete(legacyDir, true);
+            STLogger.LogInfoF("[PlayerBuilder] 已清理旧闪屏目录：{0}", legacyDir);
         }
 
         /// <summary>读取 -key value 或 -key=value 形式的参数。</summary>
