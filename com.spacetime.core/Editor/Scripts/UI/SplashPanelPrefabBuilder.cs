@@ -18,9 +18,6 @@ namespace ST.Core
         /// <summary>预制体输出路径，相对工程根目录。</summary>
         const string PREFAB_PATH = "Assets/Resources/Internal/Splash/SplashPanel.prefab";
 
-        /// <summary>预制体引用的闪屏贴图文件名，按播放顺序排列。</summary>
-        static readonly string[] s_LogoPaths = new string[] { "splash_main.png", "splash_health_tip.png" };
-
         /// <summary>每张贴图的停留时长，索引与贴图一一对应。</summary>
         static readonly float[] s_LogoTimes = new float[] { 2.5f, 3.5f };
 
@@ -68,7 +65,7 @@ namespace ST.Core
             SerializedObject serializedPanel = new SerializedObject(panel);
             serializedPanel.FindProperty("m_RawImageBg").objectReferenceValue = background;
             serializedPanel.FindProperty("m_RawImageLogo").objectReferenceValue = logo;
-            WriteStringArray(serializedPanel.FindProperty("m_LogoPaths"), s_LogoPaths);
+            WriteStringArray(serializedPanel.FindProperty("m_LogoPaths"), SplashDefine.s_TextureFiles);
             WriteFloatArray(serializedPanel.FindProperty("m_LogoTimes"), s_LogoTimes);
             serializedPanel.ApplyModifiedPropertiesWithoutUndo();
 

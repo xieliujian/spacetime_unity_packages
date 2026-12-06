@@ -7,11 +7,18 @@
     {
         // 路径定义
         public const string k_PrefabPath = "Internal/Splash/SplashPanel"; // Resources 下的闪屏预制体路径
-        public const string k_TextureDir = "splash"; // StreamingAssets 下的闪屏贴图目录
-        public const string k_EditorTextureDir = "design/splash"; // 编辑器回退用的源图目录，相对仓库根
+        public const string k_SourceDirInAssets = "UI/Internal/Splash"; // 工程内置的闪屏源图目录，相对 Assets
+        public const string k_TargetDirInAssets = "StreamingAssets"; // 打包时贴图复制到的目录，相对 Assets
 
         // 节奏定义
         public const float k_FadeTime = 0.25f; // 单张图淡入与淡出的时长
         public const float k_DefaultHoldTime = 2f; // 未配置停留时长时使用的默认值
+
+        // 贴图清单
+        public static readonly string[] s_TextureFiles = new string[] // 参与打包的闪屏贴图文件名
+        {
+            "lingren_base_splash_icon.png",
+            "lingren_sdk_logo_cg2.png",
+        };
     }
 }

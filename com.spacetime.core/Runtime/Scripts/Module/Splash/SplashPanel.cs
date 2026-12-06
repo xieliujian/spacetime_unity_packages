@@ -299,15 +299,23 @@ namespace ST.Core.Launch
             return texture;
         }
 
-        /// <summary>解析贴图路径，编辑器下允许回退到仓库里的源图目录。</summary>
+        /// <summary>解析贴图路径，先读 StreamingAssets，再回退资源包根目录与工程内源图目录。</summary>
         static string ResolveTexturePath(string fileName)
         {
             string streamingRoot = Application.streamingAssetsPath;
-            string streamingPath = Path.Combine(streamingRoot, SplashDefine.k_TextureDir, fileName);
+            string streamingPath = Path.Combine(streamingRoot, fileName);
             bool isStreamingExists = File.Exists(streamingPath);
             if (isStreamingExists)
             {
                 return streamingPath;
+            }
+
+            string bundleRoot = FilePath.streamingAssetsPath;
+            string bundlePath = Path.Combine(bundleRoot, fileName);
+            bool isBundleExists = File.Exists(bundlePath);
+            if (isBundleExists)
+            {
+                return bundlePath;
             }
 
             bool isEditor = Application.isEditor;
@@ -316,9 +324,7 @@ namespace ST.Core.Launch
                 return streamingPath;
             }
 
-            string repositoryRoot = Path.Combine(Application.dataPath, "..", "..", "..");
-            string editorPath = Path.GetFullPath(
-                Path.Combine(repositoryRoot, SplashDefine.k_EditorTextureDir, fileName));
+            string editorPath = Path.Combine(Application.dataPath, SplashDefine.k_SourceDirInAssets, fileName);
             return editorPath;
         }
 

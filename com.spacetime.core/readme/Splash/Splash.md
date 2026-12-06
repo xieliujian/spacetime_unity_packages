@@ -21,11 +21,13 @@ Editor/Scripts/UI/
 工程侧资源：
 
 ~~~text
-Assets/Resources/Internal/Splash/SplashPanel.prefab  面板预制体
-design/splash/splash_main.png                        第一张源图
-design/splash/splash_health_tip.png                  第二张源图
-Assets/StreamingAssets/splash/                       构建同步产物，不进版本库
+Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
+Assets/UI/Internal/Splash/lingren_base_splash_icon.png   第一张源图
+Assets/UI/Internal/Splash/lingren_sdk_logo_cg2.png       第二张源图
+Assets/StreamingAssets/                                  构建同步产物，不进版本库
 ~~~
+
+project 工程里的 Assets/UI 是指向 client/art/ui/Assets/UI 的 junction，源图实际存放在美术工程那边，和参考工程一致。
 
 ## 启动流程位置
 
@@ -62,7 +64,7 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 | m_LogoPaths | 贴图文件名数组，按播放顺序 |
 | m_LogoTimes | 每张贴图的停留时长 |
 
-默认配置是 splash_main.png 停留 2.5 秒，接着 splash_health_tip.png 停留 3.5 秒，每张淡入淡出 0.25 秒。
+默认配置是 lingren_base_splash_icon.png 停留 2.5 秒，接着 lingren_sdk_logo_cg2.png 停留 3.5 秒，每张淡入淡出 0.25 秒。
 
 面板实例化后在 Awake 里会把自身 RectTransform 强制铺满父节点，避免预制体挂在根 Canvas 下被驱动成 0 尺寸。
 
@@ -72,14 +74,15 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 
 解析顺序如下。
 
-1. `Application.streamingAssetsPath/splash/<文件名>`
-2. 编辑器下回退到仓库里的 `design/splash/<文件名>`
+1. `Application.streamingAssetsPath/<文件名>`
+2. `FilePath.streamingAssetsPath/<文件名>`，即安装目录或工程目录旁的 BuildRes
+3. 编辑器下回退到 `Assets/UI/Internal/Splash/<文件名>`
 
-第二条只在编辑器生效，用来支持改完源图直接 Play，不必先跑一次打包同步。
+前两条覆盖打包后的正常读取与资源包兜底，第三条只在编辑器生效，用来支持改完源图直接 Play，不必先跑一次打包同步。
 
 ## 构建期同步
 
-PlayerBuilder.BuildWindows 在 BuildPlayer 之前，把 design/splash 下的 png 复制到 Assets/StreamingAssets/splash/，Unity 会把这些文件原样带进 game_Data/StreamingAssets。
+PlayerBuilder.BuildWindows 在 BuildPlayer 之前，把 Assets/UI/Internal/Splash 下清单内的 png 复制到 Assets/StreamingAssets 根目录，Unity 会把这些文件原样带进 game_Data/StreamingAssets。复制清单来自 SplashDefine.s_TextureFiles，和预制体上的 m_LogoPaths 共用同一份配置。
 
 同一次构建还会关闭 Unity 内置闪屏，日志里可以看到 Splash=False。
 
@@ -94,12 +97,12 @@ client/project/Assets/StreamingAssets/ 是产物目录，已加入 .gitignore。
 
 ## 替换与重建
 
-替换贴图时改 design/splash 下的同名 png 即可，文件名要和预制体里的 m_LogoPaths 对应。
+替换贴图时改 Assets/UI/Internal/Splash 下的同名 png 即可，文件名要和预制体里的 m_LogoPaths 对应。
 
 调整张数或时长有两种方式。
 
 - 直接在预制体 Inspector 里改 m_LogoPaths 与 m_LogoTimes。
-- 改 SplashPanelPrefabBuilder 里的两个静态数组，再执行菜单 ST/工具/重建闪屏预制体。
+- 改 SplashDefine.s_TextureFiles 与 SplashPanelPrefabBuilder 的时长数组，再执行菜单 ST/工具/重建闪屏预制体。
 
 批处理重建：
 
@@ -110,7 +113,7 @@ Unity.exe -batchmode -quit ^
   -logFile <日志路径>
 ~~~
 
-已发出的 PC 包也可以直接替换 game_Data/StreamingAssets/splash 下的 png，不需要重新出包。
+已发出的 PC 包也可以直接替换 game_Data/StreamingAssets 下的 png，不需要重新出包。
 
 ## 尚未覆盖
 
