@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using ST.Core.Logging;
+using ST.Core.Native;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -268,11 +269,41 @@ namespace ST.Core.Launch
         /// <summary>读取贴图字节并解码成运行时贴图。</summary>
         static Texture2D LoadTexture(string fileName)
         {
+            byte[] content = LoadTextureContent(fileName);
+            bool isContentEmpty = content == null;
+            if (isContentEmpty)
+            {
+                return null;
+            }
+
+            Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            bool isLoaded = texture.LoadImage(content);
+            if (!isLoaded)
+            {
+                Destroy(texture);
+                return null;
+            }
+
+            return texture;
+        }
+
+        /// <summary>读取贴图字节，Android 走原生库同步读 APK，其余平台读 StreamingAssets 文件。</summary>
+        static byte[] LoadTextureContent(string fileName)
+        {
             bool isNameEmpty = string.IsNullOrEmpty(fileName);
             if (isNameEmpty)
             {
                 return null;
             }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+            byte[] androidContent = LRFileHandler.ReadAllBytes(fileName);
+            bool hasAndroidContent = androidContent != null;
+            if (hasAndroidContent)
+            {
+                return androidContent;
+            }
+#endif
 
             string path = ResolveTexturePath(fileName);
             bool isPathEmpty = string.IsNullOrEmpty(path);
@@ -288,15 +319,7 @@ namespace ST.Core.Launch
             }
 
             byte[] content = File.ReadAllBytes(path);
-            Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            bool isLoaded = texture.LoadImage(content);
-            if (!isLoaded)
-            {
-                Destroy(texture);
-                return null;
-            }
-
-            return texture;
+            return content;
         }
 
         /// <summary>解析贴图路径，先读 StreamingAssets，再用资源包根目录兜底。</summary>
