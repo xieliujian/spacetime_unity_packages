@@ -17,8 +17,8 @@
         // 贴图清单
         public static readonly string[] s_TextureFiles = new string[] // 参与打包的闪屏贴图文件名
         {
-            "lingren_base_splash_icon.png",
             "lingren_sdk_logo_cg2.png",
+            "lingren_base_splash_icon.png",
         };
     }
 }

@@ -19,7 +19,7 @@ namespace ST.Core
         const string PREFAB_PATH = "Assets/Resources/Internal/Splash/SplashPanel.prefab";
 
         /// <summary>每张贴图的停留时长，索引与贴图一一对应。</summary>
-        static readonly float[] s_LogoTimes = new float[] { 2.5f, 3.5f };
+        static readonly float[] s_LogoTimes = new float[] { 3.5f, 2.5f };
 
         /// <summary>菜单入口，重建预制体会覆盖已有文件。</summary>
         [MenuItem("ST/工具/重建闪屏预制体")]
