@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 #if UNITY_ANDROID && !UNITY_EDITOR

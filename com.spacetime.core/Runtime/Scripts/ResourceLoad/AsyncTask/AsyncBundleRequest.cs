@@ -1,8 +1,9 @@
-﻿using UnityEngine;
+﻿using System.IO;
+using UnityEngine;
 
 namespace ST.Core
 {
-    /// <summary>使用 <see cref="FilePathHelper"/> 解析磁盘路径并 <see cref="AssetBundle.LoadFromFileAsync"/> 异步加载包文件。</summary>
+    /// <summary>按路径异步加载 AssetBundle，APK 内的 jar 路径改为读字节后从内存流加载。</summary>
     public class AsyncBundleRequest : AsyncTask
     {
         /// <summary>所属逻辑包，用于判断依赖是否加载完毕。</summary>
@@ -11,19 +12,55 @@ namespace ST.Core
         string m_Path;
         /// <summary>磁盘路径拼接工具。</summary>
         FilePathHelper m_FilePathHelper;
-        /// <summary>Unity 异步文件加载请求句柄。</summary>
+        /// <summary>Unity 异步文件加载请求句柄，磁盘路径时使用。</summary>
         AssetBundleCreateRequest m_CreateRequest;
+        /// <summary>APK 内路径同步加载得到的包，jar 路径时使用。</summary>
+        AssetBundle m_SyncAssetBundle;
+        /// <summary>是否走 APK 内同步读取。</summary>
+        bool m_IsJarPath;
 
         /// <inheritdoc />
         public override float progress
         {
-            get { return m_CreateRequest != null ? m_CreateRequest.progress : 0f; }
+            get
+            {
+                bool hasSyncBundle = m_SyncAssetBundle != null;
+                if (hasSyncBundle)
+                {
+                    return 1f;
+                }
+
+                bool hasRequest = m_CreateRequest != null;
+                if (!hasRequest)
+                {
+                    return 0f;
+                }
+
+                float requestProgress = m_CreateRequest.progress;
+                return requestProgress;
+            }
         }
 
         /// <summary>加载完成后的 <see cref="AssetBundle"/>，未完成时可能为 <c>null</c>。</summary>
         public AssetBundle assetBundle
         {
-            get { return m_CreateRequest != null ? m_CreateRequest.assetBundle : null; }
+            get
+            {
+                bool hasSyncBundle = m_SyncAssetBundle != null;
+                if (hasSyncBundle)
+                {
+                    return m_SyncAssetBundle;
+                }
+
+                bool hasRequest = m_CreateRequest != null;
+                if (!hasRequest)
+                {
+                    return null;
+                }
+
+                AssetBundle requestBundle = m_CreateRequest.assetBundle;
+                return requestBundle;
+            }
         }
 
         /// <param name="bundle">所属逻辑包，用于依赖是否已加载判断。</param>
@@ -48,16 +85,45 @@ namespace ST.Core
         /// <inheritdoc />
         protected override void OnStart()
         {
-            var fullpath = m_FilePathHelper.GetBundleFullPath(m_Path);
-            m_CreateRequest = AssetBundle.LoadFromFileAsync(fullpath);
+            string fullpath = m_FilePathHelper.GetBundleFullPath(m_Path);
+            m_IsJarPath = ResourceFileReader.isJarPath(fullpath);
+            if (!m_IsJarPath)
+            {
+                m_CreateRequest = AssetBundle.LoadFromFileAsync(fullpath);
+                return;
+            }
+
+            byte[] content = ResourceFileReader.ReadAllBytes(fullpath);
+            bool isContentMissing = content == null;
+            if (isContentMissing)
+            {
+                return;
+            }
+
+            using (MemoryStream stream = new MemoryStream(content))
+            {
+                m_SyncAssetBundle = AssetBundle.LoadFromStream(stream);
+            }
         }
 
         /// <inheritdoc />
         protected override ETaskState OnUpdate()
         {
-            bool isdone = m_CreateRequest != null && m_Bundle != null
-                          && m_CreateRequest.isDone && m_Bundle.dependIsLoaded;
-            return isdone ? ETaskState.Completed : ETaskState.Running;
+            bool isDependLoaded = m_Bundle != null && m_Bundle.dependIsLoaded;
+            if (!isDependLoaded)
+            {
+                return ETaskState.Running;
+            }
+
+            if (m_IsJarPath)
+            {
+                // 读取失败也结束任务，调用方拿到 null 后按缺包处理
+                return ETaskState.Completed;
+            }
+
+            bool isRequestDone = m_CreateRequest != null && m_CreateRequest.isDone;
+            return isRequestDone ? ETaskState.Completed : ETaskState.Running;
         }
     }
 }
+

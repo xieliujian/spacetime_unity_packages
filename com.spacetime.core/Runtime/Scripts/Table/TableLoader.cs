@@ -1,4 +1,4 @@
-// Auto Generated - DO NOT EDIT
+﻿// Auto Generated - DO NOT EDIT
 using System.IO;
 using ST.Core;
 

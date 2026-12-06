@@ -1,4 +1,4 @@
-using ST.Core.Logging;
+﻿using ST.Core.Logging;
 using UnityEngine;
 
 namespace ST.Business.GM

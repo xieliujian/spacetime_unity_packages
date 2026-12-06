@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 #if UNITY_ANDROID && !UNITY_EDITOR
 using System.Runtime.InteropServices;
 #endif
