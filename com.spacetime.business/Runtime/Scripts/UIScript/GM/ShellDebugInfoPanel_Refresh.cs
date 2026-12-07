@@ -19,7 +19,7 @@ namespace ST.Business.GM
             long monoHeapBytes = Profiler.GetMonoHeapSizeLong();
             float monoUsedMb = monoUsedBytes / (1024f * 1024f);
             float monoHeapMb = monoHeapBytes / (1024f * 1024f);
-            int gcCount = System.GC.CollectionCount(0);
+            int gcCount = System.GC.CollectionCount(0) + System.GC.CollectionCount(1) + System.GC.CollectionCount(2);
 
             m_ContentBuilder.Clear();
             m_ContentBuilder.AppendFormat("FPS: {0:F1}\n", m_Fps);
