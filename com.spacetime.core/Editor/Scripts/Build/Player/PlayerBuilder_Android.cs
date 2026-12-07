@@ -162,7 +162,6 @@ namespace ST.Core
                 PlayerSettings.SplashScreen.showUnityLogo = false;
 
                 SyncSplashTextures();
-                SyncFmodBanks();
 
                 string configDefines = hasConfig ? config.defineSymbols : string.Empty;
                 string[] defines = MergeDefines(configDefines);

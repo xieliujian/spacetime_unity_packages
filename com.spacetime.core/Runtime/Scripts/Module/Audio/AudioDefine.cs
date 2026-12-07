@@ -1,4 +1,4 @@
-namespace ST.Core
+﻿namespace ST.Core
 {
     /// <summary>音频层，决定播放时的音量倍率。</summary>
     public enum AudioLayer
@@ -23,7 +23,7 @@ namespace ST.Core
     public static class AudioDefine
     {
         // 路径定义
-        public const string k_BankDir = "fmod"; // StreamingAssets 下的银行目录
+        public const string k_BankDir = "audio"; // BuildRes 下的银行目录
         public const string k_UIBank = "UI_01.bank"; // UI 音效银行
         public const string k_UIStringsBank = "UI_01.strings.bank"; // UI 银行字符串表
 

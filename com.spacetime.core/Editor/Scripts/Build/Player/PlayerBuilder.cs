@@ -24,12 +24,6 @@ namespace ST.Core
         /// <summary>玩家包必须启用的 UI AssetBundle 宏。</summary>
         const string DEFINE_UI_ASSETBUNDLE = "UI_ASSETBUNDLE";
 
-        /// <summary>桌面平台 FMOD 银行目录名。</summary>
-        const string FMOD_BANK_DIR_DESKTOP = "Desktop";
-
-        /// <summary>移动平台 FMOD 银行目录名，Android 与 iOS 共用。</summary>
-        const string FMOD_BANK_DIR_MOBILE = "Mobile";
-
         /// <summary>默认输出路径，相对于工程根目录。</summary>
         const string DEFAULT_OUTPUT = "Build/Windows/game.exe";
 
@@ -144,7 +138,6 @@ namespace ST.Core
                 PlayerSettings.SplashScreen.showUnityLogo = false;
 
                 SyncSplashTextures();
-                SyncFmodBanks();
 
                 string[] defines = hasConfig ? BuildDefines(config) : new[] { DEFINE_UI_ASSETBUNDLE };
                 string bundleIdentifier = PlayerSettings.GetApplicationIdentifier(
@@ -402,53 +395,6 @@ namespace ST.Core
             }
 
             STLogger.LogInfoF("[PlayerBuilder] 闪屏源图已同步：{0} 张", copiedCount);
-        }
-
-        /// <summary>把美术工程的 FMOD 银行同步到 StreamingAssets，保证打包后能直接加载。</summary>
-        static void SyncFmodBanks()
-        {
-            string bankDirName = ResolveFmodBankDirName();
-            string repositoryRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", ".."));
-            string sourceDir = Path.Combine(
-                repositoryRoot, "client", "art", "fmod", "default", "Build", bankDirName);
-            bool isSourceExists = Directory.Exists(sourceDir);
-            if (!isSourceExists)
-            {
-                STLogger.LogWarningF("[PlayerBuilder] FMOD 银行目录不存在：{0}", sourceDir);
-                return;
-            }
-
-            string targetDir = Path.Combine(Application.dataPath, "StreamingAssets", "fmod");
-            Directory.CreateDirectory(targetDir);
-
-            string[] bankFiles = Directory.GetFiles(sourceDir, "*.bank");
-            for (int i = 0; i < bankFiles.Length; ++i)
-            {
-                string bankFile = bankFiles[i];
-                string fileName = Path.GetFileName(bankFile);
-                string targetFile = Path.Combine(targetDir, fileName);
-                File.Copy(bankFile, targetFile, true);
-            }
-
-            STLogger.LogInfoF("[PlayerBuilder] FMOD 银行已同步：{0} 个，来源 {1}",
-                bankFiles.Length, bankDirName);
-        }
-
-        /// <summary>按当前构建目标选择 FMOD 银行目录。</summary>
-        /// <returns>桌面平台返回 Desktop，移动平台返回 Mobile。</returns>
-        static string ResolveFmodBankDirName()
-        {
-            BuildTarget activeTarget = EditorUserBuildSettings.activeBuildTarget;
-            bool isStandaloneTarget = (activeTarget == BuildTarget.StandaloneWindows64) ||
-                                      (activeTarget == BuildTarget.StandaloneWindows) ||
-                                      (activeTarget == BuildTarget.StandaloneOSX);
-            string dirName = FMOD_BANK_DIR_MOBILE;
-            if (isStandaloneTarget)
-            {
-                dirName = FMOD_BANK_DIR_DESKTOP;
-            }
-
-            return dirName;
         }
 
         /// <summary>解析闪屏源图目录，优先用工程内 junction，CI 环境回退到美术工程目录。</summary>
