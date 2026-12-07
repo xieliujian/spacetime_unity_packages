@@ -1,4 +1,5 @@
 ﻿using ST.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -76,9 +77,9 @@ namespace ST.Business.Login
             }
 
             string serverName = m_ServerInfo.name;
-            Text nameText = LoginUIUtility.CreateText("Name", transform, serverName, 27,
+            TextMeshProUGUI nameText = LoginUIUtility.CreateText("Name", transform, serverName, 27,
                 LoginUITheme.MODAL_TEXT_COLOR, TextAnchor.MiddleLeft);
-            nameText.fontStyle = FontStyle.Bold;
+            nameText.fontStyle = FontStyles.Bold;
             RectTransform nameRect = nameText.rectTransform;
             nameRect.anchorMin = new Vector2(0f, 0f);
             nameRect.anchorMax = new Vector2(1f, 1f);

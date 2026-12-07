@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using ST.Core.Logging;
 using ST.Core.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,7 +20,7 @@ namespace ST.Business.Login
         Font m_Font; // 版本号字体
 
         RawImage m_Background; // 背景图
-        Text m_VersionText; // 版本号
+        TextMeshProUGUI m_VersionText; // 版本号
         CanvasGroup m_CanvasGroup; // 根节点透明度
         Coroutine m_FadeRoutine; // 淡入协程
         Coroutine m_ZoomRoutine; // 背景缩放协程

@@ -4,6 +4,8 @@ using ST.Core.Logging;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using TMPro;
+using UnityEngine.TextCore.LowLevel;
 
 namespace ST.Business.Login
 {
@@ -14,6 +16,7 @@ namespace ST.Business.Login
     public static class LoginUIUtility
     {
         static Font s_Font; // 缓存登录界面字体
+        static TMP_FontAsset s_TmpFont; // 缓存运行时生成的 TMP 字体
         static Sprite s_CircleSprite; // 缓存圆形 Sprite
         static Sprite s_WhiteSprite; // 缓存纯白 Sprite
         static Sprite s_VerticalFadeSprite; // 缓存纵向渐变 Sprite
@@ -122,37 +125,37 @@ namespace ST.Business.Login
             return image;
         }
 
-        /// <summary>创建文本控件。</summary>
+        /// <summary>创建 TMP 文本控件。</summary>
         /// <param name="name">节点名称。</param>
         /// <param name="parent">父节点。</param>
         /// <param name="content">文本内容。</param>
         /// <param name="fontSize">字号。</param>
         /// <param name="color">文本颜色。</param>
         /// <param name="anchor">对齐方式。</param>
-        /// <returns>创建出的 Text。</returns>
-        public static Text CreateText(string name, Transform parent, string content, int fontSize, Color color,
-            TextAnchor anchor)
+        /// <returns>创建出的 TMP 文本。</returns>
+        public static TextMeshProUGUI CreateText(string name, Transform parent, string content, int fontSize,
+            Color color, TextAnchor anchor)
         {
             RectTransform rect = CreateRect(name, parent);
-            Text text = rect.gameObject.AddComponent<Text>();
-            text.font = GetFont();
+            TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = GetTmpFont();
             text.fontSize = fontSize;
             text.color = color;
-            text.alignment = anchor;
+            text.alignment = ConvertAlignment(anchor);
             text.text = content;
-            text.supportRichText = false;
+            text.richText = false;
             text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-
+            text.enableWordWrapping = true;
+            text.overflowMode = TextOverflowModes.Truncate;
+            text.enableAutoSizing = false;
             return text;
         }
 
-        /// <summary>给文本添加描边，提升亮背景上的可读性。</summary>
+        /// <summary>给 TMP 文本设置描边，提升亮背景上的可读性。</summary>
         /// <param name="text">目标文本。</param>
         /// <param name="color">描边颜色。</param>
         /// <param name="distance">描边距离。</param>
-        public static void AddOutline(Text text, Color color, float distance)
+        public static void AddOutline(TextMeshProUGUI text, Color color, float distance)
         {
             bool isTextNull = text == null;
             if (isTextNull)
@@ -160,10 +163,10 @@ namespace ST.Business.Login
                 return;
             }
 
-            Outline outline = text.gameObject.AddComponent<Outline>();
-            outline.effectColor = color;
-            outline.effectDistance = new Vector2(distance, -distance);
+            text.outlineColor = color;
+            text.outlineWidth = Mathf.Clamp(distance * 0.035f, 0.05f, 0.4f);
         }
+
         /// <summary>创建带背景的文本按钮。</summary>
         /// <param name="name">节点名称。</param>
         /// <param name="parent">父节点。</param>
@@ -192,7 +195,8 @@ namespace ST.Business.Login
             colors.fadeDuration = 0.08f;
             button.colors = colors;
 
-            Text text = CreateText("Label", background.transform, label, fontSize, textColor, TextAnchor.MiddleCenter);
+            TextMeshProUGUI text = CreateText("Label", background.transform, label, fontSize, textColor,
+                TextAnchor.MiddleCenter);
             Stretch(text.rectTransform);
 
             bool hasClick = onClick != null;
@@ -222,7 +226,7 @@ namespace ST.Business.Login
             button.targetGraphic = hitArea;
             button.transition = Selectable.Transition.None;
 
-            Text text = CreateText("Label", hitArea.transform, label, LoginUITheme.SMALL_FONT_SIZE,
+            TextMeshProUGUI text = CreateText("Label", hitArea.transform, label, LoginUITheme.SMALL_FONT_SIZE,
                 LoginUITheme.LINK_COLOR, TextAnchor.MiddleCenter);
             Stretch(text.rectTransform);
 
@@ -234,88 +238,6 @@ namespace ST.Business.Login
 
             return button;
         }
-        /// <summary>创建带勾选标记的 Toggle。</summary>
-        /// <param name="name">节点名称。</param>
-        /// <param name="parent">父节点。</param>
-        /// <param name="isOn">初始勾选状态。</param>
-        /// <param name="onValueChanged">值变化回调。</param>
-        /// <returns>创建出的 Toggle。</returns>
-        public static Toggle CreateToggle(string name, Transform parent, bool isOn, UnityAction<bool> onValueChanged)
-        {
-            Sprite roundedSprite = GetRoundedSprite(6);
-            Color backgroundColor = new Color(1f, 1f, 1f, 0.16f);
-            Image background = CreateImage(name, parent, backgroundColor, roundedSprite, Image.Type.Sliced);
-            background.raycastTarget = true;
-
-            Toggle toggle = background.gameObject.AddComponent<Toggle>();
-            toggle.targetGraphic = background;
-            toggle.transition = Selectable.Transition.None;
-
-            Text checkText = CreateText("Check", background.transform, "✓", 24, LoginUITheme.CHECK_COLOR,
-                TextAnchor.MiddleCenter);
-            Stretch(checkText.rectTransform);
-            checkText.fontStyle = FontStyle.Bold;
-
-            toggle.graphic = checkText;
-            toggle.isOn = isOn;
-
-            bool hasCallback = onValueChanged != null;
-            if (hasCallback)
-            {
-                toggle.onValueChanged.AddListener(onValueChanged);
-            }
-
-            return toggle;
-        }
-
-        /// <summary>创建账号输入框。</summary>
-        /// <param name="name">节点名称。</param>
-        /// <param name="parent">父节点。</param>
-        /// <param name="content">初始内容。</param>
-        /// <param name="placeholderText">占位文本。</param>
-        /// <param name="onEndEdit">结束编辑回调。</param>
-        /// <returns>创建出的 InputField。</returns>
-        public static InputField CreateInputField(string name, Transform parent, string content, string placeholderText,
-            UnityAction<string> onEndEdit)
-        {
-            Sprite roundedSprite = GetRoundedSprite(14);
-            Image background = CreateImage(name, parent, LoginUITheme.FIELD_COLOR, roundedSprite, Image.Type.Sliced);
-            background.raycastTarget = true;
-
-            InputField inputField = background.gameObject.AddComponent<InputField>();
-            inputField.targetGraphic = background;
-            inputField.transition = Selectable.Transition.None;
-            inputField.lineType = InputField.LineType.SingleLine;
-            inputField.contentType = InputField.ContentType.Standard;
-
-            Text text = CreateText("Text", background.transform, content, LoginUITheme.NORMAL_FONT_SIZE,
-                LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
-            Stretch(text.rectTransform);
-            text.rectTransform.offsetMin = new Vector2(22f, 0f);
-            text.rectTransform.offsetMax = new Vector2(-22f, 0f);
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-
-            Text placeholder = CreateText("Placeholder", background.transform, placeholderText,
-                LoginUITheme.NORMAL_FONT_SIZE, LoginUITheme.TEXT_MUTED, TextAnchor.MiddleCenter);
-            Stretch(placeholder.rectTransform);
-            placeholder.fontStyle = FontStyle.Italic;
-
-            inputField.textComponent = text;
-            inputField.placeholder = placeholder;
-            inputField.text = content;
-            inputField.characterLimit = 32;
-
-            bool hasCallback = onEndEdit != null;
-            if (hasCallback)
-            {
-                inputField.onEndEdit.AddListener(onEndEdit);
-            }
-
-            return inputField;
-        }
-
         /// <summary>创建纵向排布容器。</summary>
         /// <param name="name">节点名称。</param>
         /// <param name="parent">父节点。</param>
@@ -384,10 +306,80 @@ namespace ST.Business.Login
         public static void SetFont(Font font)
         {
             bool hasFont = font != null;
+            if (!hasFont)
+            {
+                return;
+            }
+
+            bool isChanged = !ReferenceEquals(s_Font, font);
+            s_Font = font;
+            if (isChanged)
+            {
+                s_TmpFont = null;
+            }
+        }
+
+        /// <summary>获取运行时生成的 TMP 字体，首次使用时创建动态 SDF 图集。</summary>
+        /// <returns>可用于 TMP 文本的字体资产。</returns>
+        public static TMP_FontAsset GetTmpFont()
+        {
+            bool hasFont = s_TmpFont != null;
             if (hasFont)
             {
-                s_Font = font;
+                return s_TmpFont;
             }
+
+            Font font = GetFont();
+            bool isFontNull = font == null;
+            if (isFontNull)
+            {
+                return null;
+            }
+
+            s_TmpFont = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA,
+                1024, 1024, AtlasPopulationMode.Dynamic, true);
+            s_TmpFont.name = "fzhjtTmpRuntime";
+            return s_TmpFont;
+        }
+
+        /// <summary>把 UGUI 文本锚点转换为 TMP 对齐方式。</summary>
+        /// <param name="anchor">UGUI 文本锚点。</param>
+        /// <returns>TMP 对齐方式。</returns>
+        static TextAlignmentOptions ConvertAlignment(TextAnchor anchor)
+        {
+            TextAlignmentOptions alignment = TextAlignmentOptions.Center;
+            switch (anchor)
+            {
+                case TextAnchor.UpperLeft:
+                    alignment = TextAlignmentOptions.TopLeft;
+                    break;
+                case TextAnchor.UpperCenter:
+                    alignment = TextAlignmentOptions.Top;
+                    break;
+                case TextAnchor.UpperRight:
+                    alignment = TextAlignmentOptions.TopRight;
+                    break;
+                case TextAnchor.MiddleLeft:
+                    alignment = TextAlignmentOptions.Left;
+                    break;
+                case TextAnchor.MiddleCenter:
+                    alignment = TextAlignmentOptions.Center;
+                    break;
+                case TextAnchor.MiddleRight:
+                    alignment = TextAlignmentOptions.Right;
+                    break;
+                case TextAnchor.LowerLeft:
+                    alignment = TextAlignmentOptions.BottomLeft;
+                    break;
+                case TextAnchor.LowerCenter:
+                    alignment = TextAlignmentOptions.Bottom;
+                    break;
+                case TextAnchor.LowerRight:
+                    alignment = TextAlignmentOptions.BottomRight;
+                    break;
+            }
+
+            return alignment;
         }
 
         /// <summary>读取登录界面字体。</summary>

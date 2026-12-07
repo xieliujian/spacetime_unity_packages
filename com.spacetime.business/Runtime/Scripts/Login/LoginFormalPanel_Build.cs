@@ -2,6 +2,7 @@
 using ST.Core.Logging;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace ST.Business.Login
 {
@@ -74,7 +75,7 @@ namespace ST.Business.Login
 
             m_TitleText = LoginUIUtility.CreateText("Title", transform, m_Module.gameTitle,
                 LoginUITheme.TITLE_FONT_SIZE, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleLeft);
-            m_TitleText.fontStyle = FontStyle.Bold;
+            m_TitleText.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(m_TitleText, LoginUITheme.TEXT_OUTLINE, 2.5f);
             RectTransform titleRect = m_TitleText.rectTransform;
             titleRect.anchorMin = new Vector2(0f, 1f);
@@ -160,9 +161,9 @@ namespace ST.Business.Login
                 iconRect.sizeDelta = new Vector2(54f, 54f);
             }
 
-            Text labelText = LoginUIUtility.CreateText("Label", entry, label,
+            TextMeshProUGUI labelText = LoginUIUtility.CreateText("Label", entry, label,
                 LoginUITheme.FUNCTION_LABEL_FONT_SIZE, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
-            labelText.fontStyle = FontStyle.Bold;
+            labelText.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(labelText, LoginUITheme.TEXT_OUTLINE, 2f);
             RectTransform labelRect = labelText.rectTransform;
             labelRect.anchorMin = new Vector2(0f, 0f);
@@ -210,27 +211,27 @@ namespace ST.Business.Login
             backgroundRect.anchoredPosition = Vector2.zero;
             backgroundRect.sizeDelta = new Vector2(465f, 64f);
 
-            InputField inputField = background.gameObject.AddComponent<InputField>();
+            TMP_InputField inputField = background.gameObject.AddComponent<TMP_InputField>();
             inputField.targetGraphic = background;
             inputField.transition = Selectable.Transition.None;
-            inputField.lineType = InputField.LineType.SingleLine;
-            inputField.contentType = InputField.ContentType.Standard;
+            inputField.lineType = TMP_InputField.LineType.SingleLine;
+            inputField.contentType = TMP_InputField.ContentType.Standard;
 
-            Text text = LoginUIUtility.CreateText("Text", background.transform, m_Module.account,
+            TextMeshProUGUI text = LoginUIUtility.CreateText("Text", background.transform, m_Module.account,
                 LoginUITheme.NORMAL_FONT_SIZE, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
-            text.fontStyle = FontStyle.Bold;
+            text.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(text, LoginUITheme.TEXT_OUTLINE, 2f);
             text.rectTransform.anchorMin = Vector2.zero;
             text.rectTransform.anchorMax = Vector2.one;
             text.rectTransform.offsetMin = new Vector2(24f, 0f);
             text.rectTransform.offsetMax = new Vector2(-24f, 0f);
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.overflowMode = TextOverflowModes.Overflow;
 
-            Text placeholder = LoginUIUtility.CreateText("Placeholder", background.transform, "请输入账号",
+            TextMeshProUGUI placeholder = LoginUIUtility.CreateText("Placeholder", background.transform, "请输入账号",
                 LoginUITheme.SMALL_FONT_SIZE, new Color(1f, 1f, 1f, 0.65f), TextAnchor.MiddleCenter);
             LoginUIUtility.Stretch(placeholder.rectTransform);
 
+            inputField.textViewport = backgroundRect;
             inputField.textComponent = text;
             inputField.placeholder = placeholder;
             inputField.text = m_Module.account;
@@ -273,7 +274,7 @@ namespace ST.Business.Login
 
             m_ServerNameText = LoginUIUtility.CreateText("ServerName", background.transform,
                 "主干测试1服", LoginUITheme.NORMAL_FONT_SIZE, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleLeft);
-            m_ServerNameText.fontStyle = FontStyle.Bold;
+            m_ServerNameText.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(m_ServerNameText, LoginUITheme.TEXT_OUTLINE, 2f);
             RectTransform nameRect = m_ServerNameText.rectTransform;
             nameRect.anchorMin = new Vector2(0f, 0f);
@@ -306,7 +307,7 @@ namespace ST.Business.Login
             }
             else
             {
-                Text swapText = LoginUIUtility.CreateText("Swap", background.transform, "⇅", 32,
+                TextMeshProUGUI swapText = LoginUIUtility.CreateText("Swap", background.transform, "⇅", 32,
                     LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
                 LoginUIUtility.AddOutline(swapText, LoginUITheme.TEXT_OUTLINE, 2f);
                 RectTransform swapRect = swapText.rectTransform;
@@ -342,7 +343,7 @@ namespace ST.Business.Login
 
             m_EnterButtonText = LoginUIUtility.CreateText("Label", hitArea.transform, "开 始 游 戏",
                 LoginUITheme.BUTTON_FONT_SIZE, LoginUITheme.START_TEXT_COLOR, TextAnchor.MiddleCenter);
-            m_EnterButtonText.fontStyle = FontStyle.Bold;
+            m_EnterButtonText.fontStyle = FontStyles.Bold;
             LoginUIUtility.Stretch(m_EnterButtonText.rectTransform);
             LoginUIUtility.AddOutline(m_EnterButtonText, LoginUITheme.START_OUTLINE_COLOR, 4f);
 
@@ -403,9 +404,9 @@ namespace ST.Business.Login
             toggle.graphic = checkImage;
             m_AgreementToggle = toggle;
 
-            Text prefix = LoginUIUtility.CreateText("Prefix", agreement, "我已阅读并同意", 26,
+            TextMeshProUGUI prefix = LoginUIUtility.CreateText("Prefix", agreement, "我已阅读并同意", 26,
                 LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleLeft);
-            prefix.fontStyle = FontStyle.Bold;
+            prefix.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(prefix, LoginUITheme.TEXT_OUTLINE, 2f);
             RectTransform prefixRect = prefix.rectTransform;
             prefixRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -418,7 +419,7 @@ namespace ST.Business.Login
                 OnClickProtocol);
             StyleAgreementLink(m_ProtocolButton, -20f, 190f);
 
-            Text conjunction = LoginUIUtility.CreateText("Conjunction", agreement, "和", 26,
+            TextMeshProUGUI conjunction = LoginUIUtility.CreateText("Conjunction", agreement, "和", 26,
                 LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
             LoginUIUtility.AddOutline(conjunction, LoginUITheme.TEXT_OUTLINE, 2f);
             RectTransform conjunctionRect = conjunction.rectTransform;
@@ -446,12 +447,12 @@ namespace ST.Business.Login
             rect.anchoredPosition = new Vector2(x, 0f);
             rect.sizeDelta = new Vector2(width, 48f);
 
-            Text label = button.GetComponentInChildren<Text>();
+            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
             bool hasLabel = label != null;
             if (hasLabel)
             {
                 label.fontSize = 26;
-                label.fontStyle = FontStyle.Bold;
+                label.fontStyle = FontStyles.Bold;
                 label.color = LoginUITheme.LINK_COLOR;
                 LoginUIUtility.AddOutline(label, LoginUITheme.TEXT_OUTLINE, 2f);
             }
@@ -473,7 +474,7 @@ namespace ST.Business.Login
 
             m_VersionText = LoginUIUtility.CreateText("VersionText", transform, m_Module.versionText,
                 26, LoginUITheme.TEXT_PRIMARY, TextAnchor.LowerLeft);
-            m_VersionText.fontStyle = FontStyle.Bold;
+            m_VersionText.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(m_VersionText, LoginUITheme.TEXT_OUTLINE, 2f);
             RectTransform versionRect = m_VersionText.rectTransform;
             versionRect.anchorMin = new Vector2(0f, 0f);
@@ -519,7 +520,7 @@ namespace ST.Business.Login
             m_ToastCanvasGroup = toast.gameObject.AddComponent<CanvasGroup>();
             m_ToastText = LoginUIUtility.CreateText("Text", toast.transform, string.Empty,
                 26, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
-            m_ToastText.fontStyle = FontStyle.Bold;
+            m_ToastText.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(m_ToastText, LoginUITheme.TEXT_OUTLINE, 2f);
             LoginUIUtility.Stretch(m_ToastText.rectTransform);
             m_ToastRoot.gameObject.SetActive(false);

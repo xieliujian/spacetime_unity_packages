@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using ST.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,8 +13,8 @@ namespace ST.Business.Login
     {
         LoginModule m_Module; // 登录模块
         RectTransform m_PanelRect; // 弹窗主体
-        Text m_TitleText; // 标题
-        Text m_MessageText; // 消息内容
+        TextMeshProUGUI m_TitleText; // 标题
+        TextMeshProUGUI m_MessageText; // 消息内容
         RectTransform m_ServerListRoot; // 区服列表容器
         ScrollRect m_ScrollRect; // 内容滚动区
         RectTransform m_ActionRoot; // 底部按钮容器
@@ -135,7 +136,7 @@ namespace ST.Business.Login
 
             m_TitleText = LoginUIUtility.CreateText("Title", panel.transform, string.Empty, 36,
                 LoginUITheme.MODAL_TEXT_COLOR, TextAnchor.MiddleCenter);
-            m_TitleText.fontStyle = FontStyle.Bold;
+            m_TitleText.fontStyle = FontStyles.Bold;
             RectTransform titleRect = m_TitleText.rectTransform;
             titleRect.anchorMin = new Vector2(0f, 1f);
             titleRect.anchorMax = new Vector2(1f, 1f);
@@ -232,11 +233,11 @@ namespace ST.Business.Login
         /// <param name="button">目标按钮。</param>
         void StyleModalButton(Button button)
         {
-            Text label = button.GetComponentInChildren<Text>();
+            TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
             bool hasLabel = label != null;
             if (hasLabel)
             {
-                label.fontStyle = FontStyle.Bold;
+                label.fontStyle = FontStyles.Bold;
                 LoginUIUtility.AddOutline(label, new Color(1f, 0.96f, 0.84f, 0.75f), 1.5f);
             }
         }
