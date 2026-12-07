@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using ST.Core;
+using ST.Core.Logging;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,6 +21,8 @@ namespace ST.Business.Login
         TextMeshProUGUI m_MessageText; // 消息内容
         [SerializeField]
         RectTransform m_ServerListRoot; // 区服列表容器
+        [SerializeField]
+        LoginServerRow m_ServerRowTemplate; // 区服行静态模板
         [SerializeField]
         ScrollRect m_ScrollRect; // 内容滚动区
         [SerializeField]
@@ -323,17 +326,18 @@ namespace ST.Business.Login
         /// <summary>刷新区服行。</summary>
         void RefreshServerRows()
         {
-            int childCount = m_ServerListRoot.childCount;
-            for (int i = childCount - 1; i >= 0; --i)
-            {
-                Transform child = m_ServerListRoot.GetChild(i);
-                child.gameObject.SetActive(false);
-                Object.Destroy(child.gameObject);
-            }
+            ClearServerRows();
 
             bool hasModule = m_Module != null;
+            bool hasTemplate = m_ServerRowTemplate != null;
             if (!hasModule)
             {
+                return;
+            }
+
+            if (!hasTemplate)
+            {
+                STLogger.LogError("[Login] LoginModalView 缺少 ServerRowTemplate，无法生成区服列表。");
                 return;
             }
 
@@ -345,10 +349,9 @@ namespace ST.Business.Login
                 LoginServerInfo server = servers[i];
                 bool isSelected = (server.id == selectedServerID);
 
-                GameObject rowObject = new GameObject("ServerRow", typeof(RectTransform), typeof(LoginServerRow));
-                int layer = m_ServerListRoot.gameObject.layer;
-                rowObject.layer = layer;
-                rowObject.transform.SetParent(m_ServerListRoot, false);
+                GameObject rowObject = Object.Instantiate(m_ServerRowTemplate.gameObject, m_ServerListRoot);
+                rowObject.name = "ServerRow";
+                rowObject.SetActive(true);
                 LoginServerRow row = rowObject.GetComponent<LoginServerRow>();
                 row.Initialize(m_Module, server, isSelected, OnServerSelected, m_StatusGreen, m_StatusYellow,
                     m_StatusGrey, m_StatusRed);
@@ -358,6 +361,24 @@ namespace ST.Business.Login
             RectTransform listRect = m_ServerListRoot;
             LayoutRebuilder.ForceRebuildLayoutImmediate(listRect);
             m_ScrollRect.verticalNormalizedPosition = 1f;
+        }
+
+        /// <summary>清空已生成的区服行，保留静态模板。</summary>
+        void ClearServerRows()
+        {
+            int childCount = m_ServerListRoot.childCount;
+            for (int i = childCount - 1; i >= 0; --i)
+            {
+                Transform child = m_ServerListRoot.GetChild(i);
+                bool isTemplate = (m_ServerRowTemplate != null && child == m_ServerRowTemplate.transform);
+                if (isTemplate)
+                {
+                    continue;
+                }
+
+                child.gameObject.SetActive(false);
+                Object.Destroy(child.gameObject);
+            }
         }
 
         /// <summary>区服选择完成。</summary>

@@ -227,7 +227,7 @@ namespace ST.Business.Login
         /// <returns>创建出的 Button。</returns>
         public static Button CreateLinkButton(string name, Transform parent, string label, Run onClick)
         {
-            Image hitArea = CreateImage(name, parent, new Color(1f, 1f, 1f, 0.01f),
+            Image hitArea = CreateImage(name, parent, new Color(1f, 1f, 1f, 0f),
                 GetWhiteSprite(), Image.Type.Simple);
             hitArea.raycastTarget = true;
 

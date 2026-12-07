@@ -52,6 +52,7 @@ namespace ST.Business.Login
             if (hasStaticLayout)
             {
                 WireCallbacks();
+                InitializeModal();
                 return;
             }
 
@@ -125,6 +126,19 @@ namespace ST.Business.Login
             {
                 m_AgreementToggle.onValueChanged.AddListener(OnAgreementChanged);
             }
+        }
+
+        /// <summary>静态预制体已摆好弹窗时，把登录模块与状态图标传入弹窗。</summary>
+        void InitializeModal()
+        {
+            bool hasModal = m_Modal != null;
+            if (!hasModal)
+            {
+                STLogger.LogError("[Login] LoginFormalPanel 预制体缺少 Modal 节点。");
+                return;
+            }
+
+            m_Modal.Initialize(m_Module, m_StatusGreen, m_StatusYellow, m_StatusGrey, m_StatusRed);
         }
 
         /// <summary>创建左上角游戏 Logo。</summary>
@@ -397,7 +411,7 @@ namespace ST.Business.Login
         /// <param name="parent">父节点。</param>
         void BuildEnterButton(Transform parent)
         {
-            Image hitArea = LoginUIUtility.CreateImage("EnterButton", parent, new Color(1f, 1f, 1f, 0.01f),
+            Image hitArea = LoginUIUtility.CreateImage("EnterButton", parent, new Color(1f, 1f, 1f, 0f),
                 null, Image.Type.Simple);
             hitArea.raycastTarget = true;
             RectTransform enterRect = hitArea.rectTransform;
@@ -454,8 +468,8 @@ namespace ST.Business.Login
             toggleRect.anchorMin = new Vector2(0.5f, 0.5f);
             toggleRect.anchorMax = new Vector2(0.5f, 0.5f);
             toggleRect.pivot = new Vector2(0.5f, 0.5f);
-            toggleRect.anchoredPosition = new Vector2(-360f, 0f);
-            toggleRect.sizeDelta = new Vector2(44f, 44f);
+            toggleRect.anchoredPosition = new Vector2(-368f, 0f);
+            toggleRect.sizeDelta = new Vector2(42f, 42f);
 
             Toggle toggle = checkbox.gameObject.AddComponent<Toggle>();
             toggle.targetGraphic = checkbox;
@@ -483,12 +497,12 @@ namespace ST.Business.Login
             prefixRect.anchorMin = new Vector2(0.5f, 0.5f);
             prefixRect.anchorMax = new Vector2(0.5f, 0.5f);
             prefixRect.pivot = new Vector2(0.5f, 0.5f);
-            prefixRect.anchoredPosition = new Vector2(-230f, 0f);
-            prefixRect.sizeDelta = new Vector2(210f, 48f);
+            prefixRect.anchoredPosition = new Vector2(-232f, 0f);
+            prefixRect.sizeDelta = new Vector2(220f, 48f);
 
             m_ProtocolButton = LoginUIUtility.CreateLinkButton("Protocol", agreement, "《游戏用户协议》",
                 OnClickProtocol);
-            StyleAgreementLink(m_ProtocolButton, -20f, 190f);
+            StyleAgreementLink(m_ProtocolButton, -8f, 228f);
 
             TextMeshProUGUI conjunction = LoginUIUtility.CreateText("Conjunction", agreement, "和", 26,
                 LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
@@ -497,12 +511,12 @@ namespace ST.Business.Login
             conjunctionRect.anchorMin = new Vector2(0.5f, 0.5f);
             conjunctionRect.anchorMax = new Vector2(0.5f, 0.5f);
             conjunctionRect.pivot = new Vector2(0.5f, 0.5f);
-            conjunctionRect.anchoredPosition = new Vector2(85f, 0f);
-            conjunctionRect.sizeDelta = new Vector2(30f, 48f);
+            conjunctionRect.anchoredPosition = new Vector2(120f, 0f);
+            conjunctionRect.sizeDelta = new Vector2(28f, 48f);
 
             m_PrivacyButton = LoginUIUtility.CreateLinkButton("Privacy", agreement, "《隐私保护指引》",
                 OnClickPrivacy);
-            StyleAgreementLink(m_PrivacyButton, 195f, 190f);
+            StyleAgreementLink(m_PrivacyButton, 250f, 228f);
         }
 
         /// <summary>统一协议链接尺寸与文字描边。</summary>

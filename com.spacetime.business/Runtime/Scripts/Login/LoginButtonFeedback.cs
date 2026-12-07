@@ -61,6 +61,23 @@ namespace ST.Business.Login
             ApplyScale(scale);
         }
 
+        /// <summary>静态预制体未调用 Initialize 时，用自身矩形作为缩放目标。</summary>
+        void Awake()
+        {
+            bool isTargetNull = m_Target == null;
+            if (!isTargetNull)
+            {
+                return;
+            }
+
+            m_Target = transform as RectTransform;
+            bool hasTarget = m_Target != null;
+            if (hasTarget)
+            {
+                m_NormalScale = m_Target.localScale;
+            }
+        }
+
         /// <summary>禁用时恢复初始尺寸。</summary>
         void OnDisable()
         {
