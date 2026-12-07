@@ -463,8 +463,12 @@ namespace TMPro
 
             set { if (m_outlineColor.Compare(value)) return; SetOutlineColor(value); m_havePropertiesChanged = true; m_outlineColor = value; SetVerticesDirty(); }
         }
+        #region SP 描边颜色可序列化
+        // 原实现：//[SerializeField] protected Color32 m_outlineColor = Color.black;
+        // SP 修改：描边颜色改为可序列化，默认色改为白色以适配新皮肤。
         [SerializeField]
         protected Color32 m_outlineColor = Color.white;
+        #endregion
 
 
         /// <summary>
@@ -762,8 +766,11 @@ namespace TMPro
         [SerializeField]
         protected bool m_enableWordWrapping = false;
         protected bool m_isCharacterWrappingEnabled = false;
+        #region SP 断行状态可序列化
+        // SP 修改：把 m_isNonBreakingSpace 暴露给序列化，便于界面预设保存。
         [SerializeField]
         protected bool m_isNonBreakingSpace = false;
+        #endregion
         protected bool m_isIgnoringAlignment;
 
         /// <summary>
@@ -1958,7 +1965,10 @@ namespace TMPro
         /// </summary>
         protected void ParseInputText()
         {
+            #region SP 关闭性能标记
+            // SP 修改：去掉 ProfilerMarker 调用，减少 Player 内的标记开销。
             //k_ParseTextMarker.Begin();
+            #endregion
 
             switch (m_inputSource)
             {
@@ -1975,7 +1985,10 @@ namespace TMPro
 
             SetArraySizes(m_TextProcessingArray);
 
+            #region SP 关闭性能标记
+            // SP 修改：去掉 ProfilerMarker 调用，减少 Player 内的标记开销。
             //k_ParseTextMarker.End();
+            #endregion
         }
 
 
@@ -3492,11 +3505,13 @@ namespace TMPro
             {
                 int c = tagDefinition[readIndex];
 
-                if (c == '>' || c == '=' || c == ' '
                 #region LR Modified
+                // 原实现：if (c == '>' || c == '=' || c == ' ')
+                // 新增：NO-BREAK SPACE（0x00A0）同样视为标签结束符。
+                if (c == '>' || c == '=' || c == ' '
                                 || c == ' '///NO-BREAK SPACE Code 0x00A0
-                #endregion
                 )
+                #endregion
                     return hashCode;
 
                 hashCode = ((hashCode << 5) + hashCode) ^ (int)TMP_TextUtilities.ToUpperASCIIFast((uint)c);
@@ -3522,11 +3537,13 @@ namespace TMPro
             {
                 uint c = tagDefinition[readIndex];
 
-                if (c == '>' || c == '=' || c == ' '
                 #region LR Modified
+                // 原实现：if (c == '>' || c == '=' || c == ' ')
+                // 新增：NO-BREAK SPACE（0x00A0）同样视为标签结束符。
+                if (c == '>' || c == '=' || c == ' '
                                 || c == ' '///NO-BREAK SPACE Code 0x00A0
-                #endregion
                 )
+                #endregion
                     return hashCode;
 
                 hashCode = ((hashCode << 5) + hashCode) ^ (int)TMP_TextUtilities.ToUpperASCIIFast((uint)c);
@@ -4892,7 +4909,7 @@ namespace TMPro
 
                         isLastCharacterCJK = false;
                     }
-                    #region LR LR Modified
+                    #region LR Modified
                     // else if (isFirstWordOfLine)
                     else if (isFirstWordOfLine || saveWordWrappingLR)
                     #endregion
@@ -5168,7 +5185,10 @@ namespace TMPro
 
         protected void InsertNewLine(int i, float baseScale, float currentElementScale, float currentEmScale, float glyphAdjustment, float boldSpacingAdjustment, float characterSpacingAdjustment, float width, float lineGap, ref bool isMaxVisibleDescenderSet, ref float maxVisibleDescender)
         {
+            #region SP 关闭性能标记
+            // SP 修改：去掉 ProfilerMarker 调用，减少 Player 内的标记开销。
             //k_InsertNewLineMarker.Begin();
+            #endregion
 
             // Adjust line spacing if necessary
             float baselineAdjustmentDelta = m_maxLineAscender - m_startOfLineAscender;
@@ -5243,7 +5263,10 @@ namespace TMPro
             m_maxLineDescender = k_LargePositiveFloat;
 
             m_xAdvance = 0 + tag_Indent;
+            #region SP 关闭性能标记
+            // SP 修改：去掉 ProfilerMarker 调用，减少 Player 内的标记开销。
             //k_InsertNewLineMarker.End();
+            #endregion
         }
 
 
@@ -5656,7 +5679,11 @@ namespace TMPro
         /// </summary>
         /// <param name="i"></param>
         /// <param name="index_X4"></param>
+        #region SP 字符顶点增加描边颜色参数
+        // 原实现：protected virtual void FillCharacterVertexBuffers(int i, int index_X4)
+        // SP 修改：增加两个描边颜色参数，写入 uvs3 与 uvs4 通道。
         protected virtual void FillCharacterVertexBuffers(int i, int index_X4, Vector2 outlineColor1, Vector2 outlineColor2)
+        #endregion
         {
             int materialIndex = m_textInfo.characterInfo[i].materialReferenceIndex;
             index_X4 = m_textInfo.meshInfo[materialIndex].vertexCount;
@@ -5691,6 +5718,8 @@ namespace TMPro
 
 
             // Setup UVS4
+            #region SP 写入描边颜色到 uvs3 与 uvs4
+            // 原实现：uvs4 四行赋值被注释，这里改为写入两端描边颜色。
             m_textInfo.meshInfo[0].uvs3[0 + index_X4] = outlineColor1;
             m_textInfo.meshInfo[0].uvs3[1 + index_X4] = outlineColor1;
             m_textInfo.meshInfo[0].uvs3[2 + index_X4] = outlineColor1;
@@ -5702,6 +5731,7 @@ namespace TMPro
             m_textInfo.meshInfo[0].uvs4[1 + index_X4] = outlineColor2;
             m_textInfo.meshInfo[0].uvs4[2 + index_X4] = outlineColor2;
             m_textInfo.meshInfo[0].uvs4[3 + index_X4] = outlineColor2;
+            #endregion
 
 
             // setup Vertex Colors
@@ -6964,11 +6994,13 @@ namespace TMPro
                 }
                 else if (c == ',')
                 {
-                    if (i + 1 < endIndex && (chars[i + 1] == ' '
                     #region LR Modified
+                    // 原实现：if (i + 1 < endIndex && chars[i + 1] == ' ')
+                    // 新增：NO-BREAK SPACE（0x00A0）同样视为分隔符。
+                    if (i + 1 < endIndex && (chars[i + 1] == ' '
                                 || chars[i+1] == ' ')///NO-BREAK SPACE Code 0x00A0
-                    #endregion
                     )
+                    #endregion
                         lastIndex = i + 1;
                     else
                         lastIndex = i;
@@ -7076,11 +7108,13 @@ namespace TMPro
                         {
                             // Check for termination of numerical value.
                             
-                            if (unicode == 'p' || unicode == 'e' || unicode == '%' || unicode == ' '
                             #region LR Modified
+                            // 原实现：if (unicode == 'p' || unicode == 'e' || unicode == '%' || unicode == ' ')
+                            // 新增：NO-BREAK SPACE（0x00A0）同样视为数值结束符。
+                            if (unicode == 'p' || unicode == 'e' || unicode == '%' || unicode == ' '
                                 || unicode == ' '///NO-BREAK SPACE Code 0x00A0
-                            #endregion
                             )
+                            #endregion
                             {
 
                                 attributeFlag = 2;
@@ -7115,11 +7149,13 @@ namespace TMPro
                         }
                         else if (tagValueType == TagValueType.ColorValue)
                         {
-                            if (unicode != ' '
                             #region LR Modified
+                            // 原实现：if (unicode != ' ')
+                            // 参考工程写法：追加 NO-BREAK SPACE 分支，保持与参考工程一致。
+                            if (unicode != ' '
                                 || unicode != ' '///NO-BREAK SPACE Code 0x00A0
-                            #endregion
                             )
+                            #endregion
                             {
                                 m_xmlAttribute[attributeIndex].valueLength += 1;
                             }
@@ -7167,11 +7203,13 @@ namespace TMPro
                     attributeFlag = 1;
 
                 // Compute HashCode for the name of the attribute
-                if (attributeFlag == 0 && (unicode == ' '
                 #region LR Modified
+                // 原实现：if (attributeFlag == 0 && unicode == ' ')
+                // 新增：NO-BREAK SPACE（0x00A0）同样视为属性分隔符。
+                if (attributeFlag == 0 && (unicode == ' '
                                 || unicode == ' ')///NO-BREAK SPACE Code 0x00A0
-                #endregion
                 )
+                #endregion
                 {
                     if (isTagSet) return false;
 
@@ -7192,11 +7230,13 @@ namespace TMPro
                 if (attributeFlag == 0)
                     m_xmlAttribute[attributeIndex].nameHashCode = (m_xmlAttribute[attributeIndex].nameHashCode << 3) - m_xmlAttribute[attributeIndex].nameHashCode + unicode;
 
-                if (attributeFlag == 2 && (unicode == ' '
                 #region LR Modified
+                // 原实现：if (attributeFlag == 2 && unicode == ' ')
+                // 新增：NO-BREAK SPACE（0x00A0）同样视为属性结束符。
+                if (attributeFlag == 2 && (unicode == ' '
                                 || unicode == ' ')///NO-BREAK SPACE Code 0x00A0
-                #endregion
                 )
+                #endregion
                     attributeFlag = 0;
 
             }

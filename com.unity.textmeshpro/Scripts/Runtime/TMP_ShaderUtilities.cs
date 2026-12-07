@@ -98,7 +98,10 @@ namespace TMPro
 
         public static string ShaderTag_ZTestMode = "unity_GUIZTestMode";
         public static string ShaderTag_CullMode = "_CullMode";
+        #region SP 新增 ZTest 属性名
+        // SP 修改：参考工程的 TMP 材质面板需要读取 _ZTest 属性。
         public static string ShaderTag_ZTest = "_ZTest";
+        #endregion
 
         private static float m_clamp = 1.0f;
         public static bool isInitialized = false;

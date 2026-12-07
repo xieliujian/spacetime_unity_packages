@@ -585,7 +585,10 @@ namespace TMPro
             #endif
 
             if (m_SoftKeyboard != null)
+                #region SP 软键盘文本转换
+                // SP 修改：在输入框文本与原生键盘文本之间做转换。
                 m_SoftKeyboard.text = GetTouchKeyboardText();
+                #endregion
 
             if (m_StringPosition > m_Text.Length)
                 m_StringPosition = m_StringSelectPosition = m_Text.Length;
@@ -1391,7 +1394,10 @@ namespace TMPro
         void UpdateStringPositionFromKeyboard()
         {
             // TODO: Might want to add null check here.
+            #region SP 软键盘文本转换
+            // SP 修改：在输入框文本与原生键盘文本之间做转换。
             var selectionRange = ConvertFromTouchKeyboardSelection(m_SoftKeyboard.selection);
+            #endregion
 
             //if (selectionRange.start == 0 && selectionRange.length == 0)
             //    return;
@@ -1553,7 +1559,10 @@ namespace TMPro
                 if (m_SoftKeyboard != null)
                 {
                     if (!m_ReadOnly)
+                        #region SP 软键盘文本转换
+                        // SP 修改：在输入框文本与原生键盘文本之间做转换。
                         text = ConvertFromTouchKeyboardText(m_SoftKeyboard.text);
+                        #endregion
 
                     if (m_SoftKeyboard.status == TouchScreenKeyboard.Status.LostFocus)
                         SendTouchScreenKeyboardStatusChanged();
@@ -1577,13 +1586,19 @@ namespace TMPro
                 return;
             }
 
+            #region SP 软键盘文本转换
+            // SP 修改：在输入框文本与原生键盘文本之间做转换。
             string val = ConvertFromTouchKeyboardText(m_SoftKeyboard.text);
+            #endregion
 
             if (m_Text != val)
             {
                 if (m_ReadOnly)
                 {
+                    #region SP 软键盘文本转换
+                    // SP 修改：在输入框文本与原生键盘文本之间做转换。
                     m_SoftKeyboard.text = GetTouchKeyboardText();
+                    #endregion
                 }
                 else
                 {
@@ -1603,7 +1618,10 @@ namespace TMPro
 
                         if (lineType == LineType.MultiLineSubmit && c == '\n')
                         {
+                            #region SP 软键盘文本转换
+                            // SP 修改：在输入框文本与原生键盘文本之间做转换。
                             m_SoftKeyboard.text = GetTouchKeyboardText();
+                            #endregion
 
                             OnSubmit(null);
                             OnDeselect(null);
@@ -1622,13 +1640,19 @@ namespace TMPro
                     // Set keyboard text before updating label, as we might have changed it with validation
                     // and update label will take the old value from keyboard if we don't change it here
                     if (m_Text != val)
+                        #region SP 软键盘文本转换
+                        // SP 修改：在输入框文本与原生键盘文本之间做转换。
                         m_SoftKeyboard.text = GetTouchKeyboardText();
+                        #endregion
 
                     SendOnValueChangedAndUpdateLabel();
                 }
             }
+            #region SP 支持轮询原生键盘选区
+            // SP 修改：除了 Android 隐藏输入框的场景，原生键盘能取选区时也同步选区。
             else if ((m_HideMobileInput && Application.platform == RuntimePlatform.Android)
                 || (shouldSyncTouchKeyboardSelection && m_SoftKeyboard.canGetSelection))
+            #endregion
             {
                 UpdateStringPositionFromKeyboard();
             }
@@ -1962,7 +1986,10 @@ namespace TMPro
                         if (ctrlOnly)
                         {
                             if (inputType != InputType.Password)
+                                #region SP 软键盘文本转换
+                                // SP 修改：在输入框文本与原生键盘文本之间做转换。
                                 clipboard = GetClipboardText(GetSelectedString());
+                                #endregion
                             else
                                 clipboard = "";
                             return EditState.Continue;
@@ -1987,7 +2014,10 @@ namespace TMPro
                         if (ctrlOnly)
                         {
                             if (inputType != InputType.Password)
+                                #region SP 软键盘文本转换
+                                // SP 修改：在输入框文本与原生键盘文本之间做转换。
                                 clipboard = GetClipboardText(GetSelectedString());
+                                #endregion
                             else
                                 clipboard = "";
                             Delete();
@@ -3180,7 +3210,10 @@ namespace TMPro
             // if in-place editing is allowed
             if (m_SoftKeyboard != null && InPlaceEditing())
             {
+                #region SP 软键盘文本转换
+                // SP 修改：在输入框文本与原生键盘文本之间做转换。
                 m_SoftKeyboard.text = GetTouchKeyboardText();
+                #endregion
             }
         }
 
@@ -3680,7 +3713,10 @@ namespace TMPro
 
             if (m_SoftKeyboard != null)
             {
+                #region SP 软键盘文本转换
+                // SP 修改：在输入框文本与原生键盘文本之间做转换。
                 int selectionStart = ConvertToTouchKeyboardSelection(new RangeInt(m_StringPosition, 0)).start;
+                #endregion
                 int softKeyboardStringLength = m_SoftKeyboard.text == null ? 0 : m_SoftKeyboard.text.Length;
 
                 if (selectionStart < 0)
@@ -3782,7 +3818,10 @@ namespace TMPro
             {
                 int stringPosition = m_CaretPosition < m_CaretSelectPosition ? textInfo.characterInfo[m_CaretPosition].index : textInfo.characterInfo[m_CaretSelectPosition].index;
                 int length = m_CaretPosition < m_CaretSelectPosition ? stringSelectPositionInternal - stringPosition : stringPositionInternal - stringPosition;
+                #region SP 软键盘文本转换
+                // SP 修改：在输入框文本与原生键盘文本之间做转换。
                 m_SoftKeyboard.selection = ConvertToTouchKeyboardSelection(new RangeInt(stringPosition, length));
+                #endregion
             }
 
             // Adjust text RectTranform position to make sure it is visible in viewport.
@@ -4106,7 +4145,10 @@ namespace TMPro
                 if (m_SoftKeyboard != null && !m_SoftKeyboard.active)
                 {
                     m_SoftKeyboard.active = true;
+                    #region SP 软键盘文本转换
+                    // SP 修改：在输入框文本与原生键盘文本之间做转换。
                     m_SoftKeyboard.text = GetTouchKeyboardText();
+                    #endregion
                 }
             }
 
@@ -4131,8 +4173,11 @@ namespace TMPro
                 if (shouldHideSoftKeyboard == false && m_ReadOnly == false)
                 {
                     m_SoftKeyboard = (inputType == InputType.Password) ?
+                        #region SP 软键盘初始文本转换
+                        // SP 修改：打开原生键盘时用转换后的文本作为初始值。
                         TouchScreenKeyboard.Open(GetTouchKeyboardText(), keyboardType, false, multiLine, true, false, "", characterLimit) :
                         TouchScreenKeyboard.Open(GetTouchKeyboardText(), keyboardType, inputType == InputType.AutoCorrect, multiLine, false, false, "", characterLimit);
+                        #endregion
 
                     OnFocus();
 
@@ -4141,8 +4186,11 @@ namespace TMPro
                     if (m_SoftKeyboard != null)
                     {
                         int length = stringPositionInternal < stringSelectPositionInternal ? stringSelectPositionInternal - stringPositionInternal : stringPositionInternal - stringSelectPositionInternal;
+                        #region SP 软键盘选区转换
+                        // SP 修改：原生键盘的选区按转换后的文本下标计算。
                         int start = stringPositionInternal < stringSelectPositionInternal ? stringPositionInternal : stringSelectPositionInternal;
                         m_SoftKeyboard.selection = ConvertToTouchKeyboardSelection(new RangeInt(start, length));
+                        #endregion
                     }
                     //}
                 }

@@ -174,6 +174,8 @@ namespace TMPro
 
                 return m_AtlasTexture;
             }
+            #region SP 允许替换图集纹理
+            // SP 修改：参考工程的字体工具需要运行时替换第 0 张图集纹理。
             set
             {
                 if (m_AtlasTextures != null && m_AtlasTextures.Length >= 1)
@@ -181,6 +183,7 @@ namespace TMPro
                     m_AtlasTextures[0] = value;
                 }
             }
+            #endregion
         }
         internal Texture2D m_AtlasTexture;
 
@@ -633,16 +636,16 @@ namespace TMPro
             #endregion
 
             // Create new instance of the glyph lookup dictionary or clear the existing one.
+            #region LR Modfiy 字典按容量预分配
+            // 原实现：if (m_GlyphLookupDictionary == null) m_GlyphLookupDictionary = new Dictionary<uint, Glyph>();
+            // SP 修改：按字形数量预分配字典容量，减少扩容。
             if (m_GlyphLookupDictionary == null)
             {
-                #region LR Modfiy
-                //Old Code
-                //m_GlyphLookupDictionary = new Dictionary<uint, Glyph>();
                 m_GlyphLookupDictionary = new Dictionary<uint, Glyph>(glyphCount);
-                #endregion
             }
             else
                 m_GlyphLookupDictionary.Clear();
+            #endregion
 
             // Initialize or clear list of glyph indexes.
             #region LR Modfiy
@@ -1552,7 +1555,10 @@ namespace TMPro
             // Resize the Atlas Texture to the appropriate size
             if (m_AtlasTextures[m_AtlasTextureIndex].width == 0 || m_AtlasTextures[m_AtlasTextureIndex].height == 0)
             {
+                #region SP 替换 Texture2D.Resize
+                // 原实现：m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
                 m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
+                #endregion
                 FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
             }
 
@@ -1774,7 +1780,10 @@ namespace TMPro
             if (m_AtlasTextures[m_AtlasTextureIndex].width == 0 || m_AtlasTextures[m_AtlasTextureIndex].height == 0)
             {
                 //Debug.Log("Setting initial size of atlas texture used by font asset [" + this.name + "].");
+                #region SP 替换 Texture2D.Resize
+                // 原实现：m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
                 m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
+                #endregion
                 FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
             }
 
@@ -2118,7 +2127,10 @@ namespace TMPro
             // Resize the Atlas Texture to the appropriate size
             if (m_AtlasTextures[m_AtlasTextureIndex].width == 0 || m_AtlasTextures[m_AtlasTextureIndex].height == 0)
             {
+                #region SP 替换 Texture2D.Resize
+                // 原实现：m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
                 m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
+                #endregion
                 FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
             }
 
@@ -2488,7 +2500,10 @@ namespace TMPro
             if (m_AtlasTextures[m_AtlasTextureIndex].width == 0 || m_AtlasTextures[m_AtlasTextureIndex].height == 0)
             {
                 //Debug.Log("Setting initial size of atlas texture used by font asset [" + this.name + "].");
+                #region SP 替换 Texture2D.Resize
+                // 原实现：m_AtlasTextures[m_AtlasTextureIndex].Resize(m_AtlasWidth, m_AtlasHeight);
                 m_AtlasTextures[m_AtlasTextureIndex].Reinitialize(m_AtlasWidth, m_AtlasHeight);
+                #endregion
                 FontEngine.ResetAtlasTexture(m_AtlasTextures[m_AtlasTextureIndex]);
             }
 
@@ -2890,11 +2905,17 @@ namespace TMPro
 
             if (setAtlasSizeToZero)
             {
+                #region SP 替换 Texture2D.Resize
+                // 原实现：texture.Resize(0, 0, TextureFormat.Alpha8, false);
                 texture.Reinitialize(0, 0, TextureFormat.Alpha8, false);
+                #endregion
             }
             else if (texture.width != m_AtlasWidth || texture.height != m_AtlasHeight)
             {
+                #region SP 替换 Texture2D.Resize
+                // 原实现：texture.Resize(m_AtlasWidth, m_AtlasHeight, TextureFormat.Alpha8, false);
                 texture.Reinitialize(m_AtlasWidth, m_AtlasHeight, TextureFormat.Alpha8, false);
+                #endregion
             }
 
             // Clear texture atlas

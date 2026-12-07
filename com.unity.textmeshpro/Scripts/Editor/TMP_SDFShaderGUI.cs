@@ -449,11 +449,14 @@ namespace TMPro.EditorUtilities
                 DoPopup("_CullMode", "Cull Mode", s_CullingTypeLabels);
             }
 
+            #region SP 材质面板显示 ZTest
+            // SP 修改：材质含 _ZTest 属性时，在面板中提供 ZTest 调节项。
             if (m_Material.HasProperty(ShaderUtilities.ShaderTag_ZTest))
             {
                 EditorGUILayout.Space();
                 DoFloat("_ZTest", "ZTest");
             }
+            #endregion
 
             EditorGUILayout.Space();
 

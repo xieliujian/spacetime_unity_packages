@@ -116,7 +116,10 @@ namespace TMPro
         public static bool warningsDisabled
         {
             get { return instance.m_warningsDisabled; }
+            #region SP 允许运行时关闭 TMP 警告
+            // SP 修改：对外暴露 setter，项目可按需关闭 TMP 警告输出。
             set { instance.m_warningsDisabled = value; }
+            #endregion
         }
         [SerializeField]
         private bool m_warningsDisabled;

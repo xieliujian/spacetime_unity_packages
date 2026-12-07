@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -399,9 +399,12 @@ namespace TMPro
 
         private Rect m_ClipRect;
         private bool m_ValidRect;
+        #region SP 兼容旧 UI 自动缩放字段
+        // SP 修改：参考工程旧 UI 代码会直接读写这三个字段，这里补齐以保持调用代码不变。
         public int resizeTextMinSize;
         public int resizeTextMaxSize;
         public bool resizeTextForBestFit;
+        #endregion
 
         /// <summary>
         /// Internal function to allow delay of culling until the text geometry has been updated.

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,7 +33,10 @@ namespace TMPro.EditorUtilities
 
         static readonly GUIContent k_ColorModeLabel = new GUIContent("Color Mode", "The type of gradient to use.");
         static readonly GUIContent k_BaseColorLabel = new GUIContent("Vertex Color", "The base color of the text vertices.");
+        #region SP 描边颜色属性
+        // SP 修改：TMP 面板增加描边颜色属性与标签，便于直接调色。
         static readonly GUIContent k_OutlineColorLabel = new GUIContent("Outline Color", "The outline color of the text vertices.");
+        #endregion
         static readonly GUIContent k_ColorPresetLabel = new GUIContent("Color Preset", "A Color Preset which override the local color settings.");
         static readonly GUIContent k_ColorGradientLabel = new GUIContent("Color Gradient", "The gradient color applied over the Vertex Color. Can be locally set or driven by a Gradient Asset.");
         static readonly GUIContent k_CorenerColorsLabel = new GUIContent("Colors", "The color composition of the gradient.");
@@ -112,7 +115,10 @@ namespace TMPro.EditorUtilities
         protected SerializedProperty m_FontStyleProp;
 
         protected SerializedProperty m_FontColorProp;
+        #region SP 描边颜色属性
+        // SP 修改：序列化字段引用，供面板绘制使用。
         protected SerializedProperty m_OutlineColorProp;
+        #endregion
         protected SerializedProperty m_EnableVertexGradientProp;
         protected SerializedProperty m_FontColorGradientProp;
         protected SerializedProperty m_FontColorGradientPresetProp;
@@ -203,7 +209,10 @@ namespace TMPro.EditorUtilities
 
             // Colors & Gradient
             m_FontColorProp = serializedObject.FindProperty("m_fontColor");
+            #region SP 描边颜色属性
+            // SP 修改：绑定 m_outlineColor 序列化字段。
             m_OutlineColorProp = serializedObject.FindProperty("m_outlineColor");
+            #endregion
             m_EnableVertexGradientProp = serializedObject.FindProperty("m_enableVertexGradient");
             m_FontColorGradientProp = serializedObject.FindProperty("m_fontColorGradient");
             m_FontColorGradientPresetProp = serializedObject.FindProperty("m_fontColorGradientPreset");
@@ -342,7 +351,10 @@ namespace TMPro.EditorUtilities
 
             // LEFT HANDLE
             Vector3 oldLeft = (m_HandlePoints[0] + m_HandlePoints[1]) * 0.5f;
+            #region SP 适配 FreeMoveHandle 重载
+            // 原实现：Handles.FreeMoveHandle(point, Quaternion.identity, size, Vector3.zero, Handles.DotHandleCap);
             var fmh_342_63_638468043806953767 = Quaternion.identity; Vector3 newLeft = Handles.FreeMoveHandle(oldLeft, HandleUtility.GetHandleSize(m_RectTransform.position) * 0.05f, Vector3.zero, Handles.DotHandleCap);
+            #endregion
             bool hasChanged = false;
             if (oldLeft != newLeft)
             {
@@ -357,7 +369,10 @@ namespace TMPro.EditorUtilities
 
             // TOP HANDLE
             Vector3 oldTop = (m_HandlePoints[1] + m_HandlePoints[2]) * 0.5f;
+            #region SP 适配 FreeMoveHandle 重载
+            // 原实现：Handles.FreeMoveHandle(point, Quaternion.identity, size, Vector3.zero, Handles.DotHandleCap);
             var fmh_357_61_638468043806976880 = Quaternion.identity; Vector3 newTop = Handles.FreeMoveHandle(oldTop, HandleUtility.GetHandleSize(m_RectTransform.position) * 0.05f, Vector3.zero, Handles.DotHandleCap);
+            #endregion
             if (oldTop != newTop)
             {
                 oldTop = matrix.MultiplyPoint(oldTop);
@@ -371,7 +386,10 @@ namespace TMPro.EditorUtilities
 
             // RIGHT HANDLE
             Vector3 oldRight = (m_HandlePoints[2] + m_HandlePoints[3]) * 0.5f;
+            #region SP 适配 FreeMoveHandle 重载
+            // 原实现：Handles.FreeMoveHandle(point, Quaternion.identity, size, Vector3.zero, Handles.DotHandleCap);
             var fmh_371_65_638468043806980566 = Quaternion.identity; Vector3 newRight = Handles.FreeMoveHandle(oldRight, HandleUtility.GetHandleSize(m_RectTransform.position) * 0.05f, Vector3.zero, Handles.DotHandleCap);
+            #endregion
             if (oldRight != newRight)
             {
                 oldRight = matrix.MultiplyPoint(oldRight);
@@ -385,7 +403,10 @@ namespace TMPro.EditorUtilities
 
             // BOTTOM HANDLE
             Vector3 oldBottom = (m_HandlePoints[3] + m_HandlePoints[0]) * 0.5f;
+            #region SP 适配 FreeMoveHandle 重载
+            // 原实现：Handles.FreeMoveHandle(point, Quaternion.identity, size, Vector3.zero, Handles.DotHandleCap);
             var fmh_385_67_638468043806983770 = Quaternion.identity; Vector3 newBottom = Handles.FreeMoveHandle(oldBottom, HandleUtility.GetHandleSize(m_RectTransform.position) * 0.05f, Vector3.zero, Handles.DotHandleCap);
+            #endregion
             if (oldBottom != newBottom)
             {
                 oldBottom = matrix.MultiplyPoint(oldBottom);
@@ -797,12 +818,15 @@ namespace TMPro.EditorUtilities
                 m_HavePropertiesChanged = true;
             }
             
+            #region SP 描边颜色属性
+            // SP 修改：在颜色区域绘制描边颜色，修改后标记属性变化。
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(m_OutlineColorProp, k_OutlineColorLabel);
             if (EditorGUI.EndChangeCheck())
             {
                 m_HavePropertiesChanged = true;
             }
+            #endregion
 
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(m_EnableVertexGradientProp, k_ColorGradientLabel);

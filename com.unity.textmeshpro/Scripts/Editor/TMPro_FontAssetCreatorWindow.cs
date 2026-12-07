@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
@@ -1467,7 +1467,10 @@ namespace TMPro.EditorUtilities
 
                 if (tex.width != m_AtlasWidth || tex.height != m_AtlasHeight)
                 {
+                    #region SP 替换 Texture2D.Resize
+                    // 原实现：tex.Resize(m_AtlasWidth, m_AtlasHeight);
                     tex.Reinitialize(m_AtlasWidth, m_AtlasHeight);
+                    #endregion
                     tex.Apply(false);
                 }
 
@@ -1658,7 +1661,10 @@ namespace TMPro.EditorUtilities
 
                 if (tex.width != m_AtlasWidth || tex.height != m_AtlasHeight)
                 {
+                    #region SP 替换 Texture2D.Resize
+                    // 原实现：tex.Resize(m_AtlasWidth, m_AtlasHeight);
                     tex.Reinitialize(m_AtlasWidth, m_AtlasHeight);
+                    #endregion
                     tex.Apply(false);
                 }
 

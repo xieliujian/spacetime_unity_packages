@@ -185,6 +185,8 @@ namespace TMPro
 
         public static void ShowPackageImporterWindow()
         {
+            #region SP 关闭 TMP 资源导入窗口
+            // SP 修改：TMP 资源由工程统一管理，不再弹出官方导入窗口。
             return;  
             /*
             if (m_ImporterWindow == null)
@@ -194,6 +196,7 @@ namespace TMPro
                 m_ImporterWindow.Focus();
             }
             */
+            #endregion
         }
 
         void OnEnable()

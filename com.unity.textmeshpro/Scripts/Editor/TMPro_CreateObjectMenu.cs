@@ -87,7 +87,10 @@ namespace TMPro.EditorUtilities
             // Override text color and font size
             TextMeshProUGUI textComponent = go.GetComponent<TextMeshProUGUI>();
 
+            #region SP 新建文本默认不接收射线
+            // SP 修改：界面脚本自己接管点击，新建的 TMP 文本不再拦截射线。
             textComponent.raycastTarget = false;
+            #endregion
 
             if (textComponent.m_isWaitingOnResourceLoad == false)
             {

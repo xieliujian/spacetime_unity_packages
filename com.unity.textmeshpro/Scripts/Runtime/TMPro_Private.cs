@@ -1,10 +1,13 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.TextCore;
+#region SP 引用 UGUI 命名空间
+// SP 修改：绘制描边通道时需要访问 UGUI 的 Canvas 相关类型。
 using UnityEngine.UI;
+#endregion
 using Object = UnityEngine.Object;
 
 
@@ -46,26 +49,26 @@ namespace TMPro
 
         #region LR Modified
         // Profiler Marker declarations
-        //private static ProfilerMarker //k_GenerateTextMarker = new ProfilerMarker("TMP Layout Text");
-        //private static ProfilerMarker //k_SetArraySizesMarker = new ProfilerMarker("TMP.SetArraySizes");
-        //private static ProfilerMarker //k_GenerateTextPhaseIMarker = new ProfilerMarker("TMP GenerateText - Phase I");
-        //private static ProfilerMarker //k_ParseMarkupTextMarker = new ProfilerMarker("TMP Parse Markup Text");
-        //private static ProfilerMarker //k_CharacterLookupMarker = new ProfilerMarker("TMP Lookup Character & Glyph Data");
-        //private static ProfilerMarker //k_HandleGPOSFeaturesMarker = new ProfilerMarker("TMP Handle GPOS Features");
-        //private static ProfilerMarker //k_CalculateVerticesPositionMarker = new ProfilerMarker("TMP Calculate Vertices Position");
-        //private static ProfilerMarker //k_ComputeTextMetricsMarker = new ProfilerMarker("TMP Compute Text Metrics");
-        //private static ProfilerMarker //k_HandleVisibleCharacterMarker = new ProfilerMarker("TMP Handle Visible Character");
-        //private static ProfilerMarker //k_HandleWhiteSpacesMarker = new ProfilerMarker("TMP Handle White Space & Control Character");
-        //private static ProfilerMarker //k_HandleHorizontalLineBreakingMarker = new ProfilerMarker("TMP Handle Horizontal Line Breaking");
-        //private static ProfilerMarker //k_HandleVerticalLineBreakingMarker = new ProfilerMarker("TMP Handle Vertical Line Breaking");
-        //private static ProfilerMarker //k_SaveGlyphVertexDataMarker = new ProfilerMarker("TMP Save Glyph Vertex Data");
-        //private static ProfilerMarker //k_ComputeCharacterAdvanceMarker = new ProfilerMarker("TMP Compute Character Advance");
-        //private static ProfilerMarker //k_HandleCarriageReturnMarker = new ProfilerMarker("TMP Handle Carriage Return");
-        //private static ProfilerMarker //k_HandleLineTerminationMarker = new ProfilerMarker("TMP Handle Line Termination");
-        //private static ProfilerMarker //k_SavePageInfoMarker = new ProfilerMarker("TMP Save Text Extent & Page Info");
-        //private static ProfilerMarker //k_SaveProcessingStatesMarker = new ProfilerMarker("TMP Save Processing States");
-        //private static ProfilerMarker //k_GenerateTextPhaseIIMarker = new ProfilerMarker("TMP GenerateText - Phase II");
-        //private static ProfilerMarker //k_GenerateTextPhaseIIIMarker = new ProfilerMarker("TMP GenerateText - Phase III");
+        private static ProfilerMarker k_GenerateTextMarker = new ProfilerMarker("TMP Layout Text");
+        private static ProfilerMarker k_SetArraySizesMarker = new ProfilerMarker("TMP.SetArraySizes");
+        private static ProfilerMarker k_GenerateTextPhaseIMarker = new ProfilerMarker("TMP GenerateText - Phase I");
+        private static ProfilerMarker k_ParseMarkupTextMarker = new ProfilerMarker("TMP Parse Markup Text");
+        private static ProfilerMarker k_CharacterLookupMarker = new ProfilerMarker("TMP Lookup Character & Glyph Data");
+        private static ProfilerMarker k_HandleGPOSFeaturesMarker = new ProfilerMarker("TMP Handle GPOS Features");
+        private static ProfilerMarker k_CalculateVerticesPositionMarker = new ProfilerMarker("TMP Calculate Vertices Position");
+        private static ProfilerMarker k_ComputeTextMetricsMarker = new ProfilerMarker("TMP Compute Text Metrics");
+        private static ProfilerMarker k_HandleVisibleCharacterMarker = new ProfilerMarker("TMP Handle Visible Character");
+        private static ProfilerMarker k_HandleWhiteSpacesMarker = new ProfilerMarker("TMP Handle White Space & Control Character");
+        private static ProfilerMarker k_HandleHorizontalLineBreakingMarker = new ProfilerMarker("TMP Handle Horizontal Line Breaking");
+        private static ProfilerMarker k_HandleVerticalLineBreakingMarker = new ProfilerMarker("TMP Handle Vertical Line Breaking");
+        private static ProfilerMarker k_SaveGlyphVertexDataMarker = new ProfilerMarker("TMP Save Glyph Vertex Data");
+        private static ProfilerMarker k_ComputeCharacterAdvanceMarker = new ProfilerMarker("TMP Compute Character Advance");
+        private static ProfilerMarker k_HandleCarriageReturnMarker = new ProfilerMarker("TMP Handle Carriage Return");
+        private static ProfilerMarker k_HandleLineTerminationMarker = new ProfilerMarker("TMP Handle Line Termination");
+        private static ProfilerMarker k_SavePageInfoMarker = new ProfilerMarker("TMP Save Text Extent & Page Info");
+        private static ProfilerMarker k_SaveProcessingStatesMarker = new ProfilerMarker("TMP Save Processing States");
+        private static ProfilerMarker k_GenerateTextPhaseIIMarker = new ProfilerMarker("TMP GenerateText - Phase II");
+        private static ProfilerMarker k_GenerateTextPhaseIIIMarker = new ProfilerMarker("TMP GenerateText - Phase III");
         #endregion
 
         protected override void Awake()
@@ -543,7 +546,11 @@ namespace TMPro
                     m_fontAsset.ReadFontAssetDefinition();
 
                 // If font atlas texture doesn't match the assigned material font atlas, switch back to default material specified in the Font Asset.
+                #region LR Modified
+                // 原实现：额外比较 m_fontAsset.atlasTexture 与材质 _MainTex 的 InstanceID。
+                // 改为只判空，避免动态图集重建后实例 ID 变化导致误判回退默认材质。
                 if (m_sharedMaterial == null || m_sharedMaterial.GetTexture(ShaderUtilities.ID_MainTex) == null)
+                #endregion
                 {
                     if (m_fontAsset.material == null)
                         Debug.LogWarning("The Font Atlas Texture of the Font Asset " + m_fontAsset.name + " assigned to " + gameObject.name + " is missing.", this);
@@ -992,7 +999,7 @@ namespace TMPro
         // This function parses through the Char[] to determine how many characters will be visible. It then makes sure the arrays are large enough for all those characters.
         internal override int SetArraySizes(UnicodeChar[] unicodeChars)
         {
-            //k_SetArraySizesMarker.Begin();
+            k_SetArraySizesMarker.Begin();
 
             int spriteCount = 0;
 
@@ -1015,14 +1022,15 @@ namespace TMPro
             m_materialReferenceIndexLookup.Clear();
             MaterialReference.AddMaterialReference(m_currentMaterial, m_currentFontAsset, ref m_materialReferences, m_materialReferenceIndexLookup);
 
-            // Set allocations for the text object's TextInfo
+            #region LR Modified 按段位复用 characterInfo
+            // 原实现：数组为空时直接 new，长度不足时调用 TMP_TextInfo.Resize。
+            // SP 修改：规则对象池开启时改走 RuleResize，并在容量过大时主动收缩。
             if (m_textInfo == null)
             {
                 m_textInfo = new TMP_TextInfo(m_InternalTextProcessingArraySize);
-            }                
+            }
             else if (m_textInfo.characterInfo.Length < m_InternalTextProcessingArraySize)
             {
-                #region LR Modified
                 if (TMP_Config.IsOpenRulePool())
                 {
                     TMP_TextInfo.RuleResize(ref m_textInfo.characterInfo, m_InternalTextProcessingArraySize, false);
@@ -1031,12 +1039,10 @@ namespace TMPro
                 {
                     TMP_TextInfo.Resize(ref m_textInfo.characterInfo, m_InternalTextProcessingArraySize, false);
                 }
-                #endregion
             }
-            else if(m_textInfo.characterInfo.Length > 400 &
+            else if (m_textInfo.characterInfo.Length > 400 &
                 m_textInfo.characterInfo.Length > m_InternalTextProcessingArraySize * 2)
             {
-                #region LR Modified
                 if (TMP_Config.IsOpenRulePool())
                 {
                     TMP_TextInfo.RuleResize(ref m_textInfo.characterInfo, m_InternalTextProcessingArraySize, false);
@@ -1045,9 +1051,8 @@ namespace TMPro
                 {
                     TMP_TextInfo.Resize(ref m_textInfo.characterInfo, m_InternalTextProcessingArraySize, false);
                 }
-                #endregion
             }
-                
+            #endregion
 
             m_textElementType = TMP_TextElementType.Character;
 
@@ -1371,7 +1376,7 @@ namespace TMPro
             {
                 m_isCalculatingPreferredValues = false;
 
-                //k_SetArraySizesMarker.End();
+                k_SetArraySizesMarker.End();
                 return m_totalCharacterCount;
             }
 
@@ -1461,7 +1466,7 @@ namespace TMPro
                 //m_subTextObjects[i].gameObject.SetActive(false);
             }
 
-            //k_SetArraySizesMarker.End();
+            k_SetArraySizesMarker.End();
             return m_totalCharacterCount;
         }
 
@@ -1645,14 +1650,14 @@ namespace TMPro
         /// </summary>
         protected virtual void GenerateTextMesh()
         {
-            //k_GenerateTextMarker.Begin();
+            k_GenerateTextMarker.Begin();
 
             // Early exit if no font asset was assigned. This should not be needed since LiberationSans SDF will be assigned by default.
             if (m_fontAsset == null || m_fontAsset.characterLookupTable == null)
             {
                 Debug.LogWarning("Can't Generate Mesh! No Font Asset has been assigned to Object ID: " + this.GetInstanceID());
                 m_IsAutoSizePointSizeSet = true;
-                //k_GenerateTextMarker.End();
+                k_GenerateTextMarker.End();
                 return;
             }
 
@@ -1680,7 +1685,7 @@ namespace TMPro
                 // Event indicating the text has been regenerated.
                 TMPro_EventManager.ON_TEXT_CHANGED(this);
                 m_IsAutoSizePointSizeSet = true;
-                //k_GenerateTextMarker.End();
+                k_GenerateTextMarker.End();
                 return;
             }
 
@@ -1852,7 +1857,7 @@ namespace TMPro
             int spriteCount = 0;
             #endregion
 
-            //k_GenerateTextPhaseIMarker.Begin();
+            k_GenerateTextPhaseIMarker.Begin();
 
             // Parse through Character buffer to read HTML tags and begin creating mesh.
             for (int i = 0; i < m_TextProcessingArray.Length && m_TextProcessingArray[i].unicode != 0; i++)
@@ -1870,7 +1875,7 @@ namespace TMPro
                 #region Parse Rich Text Tag
                 if (m_isRichText && charCode == 60)  // '<'
                 {
-                    //k_ParseMarkupTextMarker.Begin();
+                    k_ParseMarkupTextMarker.Begin();
 
                     m_isParsingText = true;
                     m_textElementType = TMP_TextElementType.Character;
@@ -1884,11 +1889,11 @@ namespace TMPro
                         // Continue to next character or handle the sprite element
                         if (m_textElementType == TMP_TextElementType.Character)
                         {
-                            //k_ParseMarkupTextMarker.End();
+                            k_ParseMarkupTextMarker.End();
                             continue;
                         }
                     }
-                    //k_ParseMarkupTextMarker.End();
+                    k_ParseMarkupTextMarker.End();
                 }
                 else
                 {
@@ -1988,7 +1993,7 @@ namespace TMPro
 
                 // Look up Character Data from Dictionary and cache it.
                 #region Look up Character Data
-                //k_CharacterLookupMarker.Begin();
+                k_CharacterLookupMarker.Begin();
 
                 float baselineOffset = 0;
                 float elementAscentLine = 0;
@@ -2002,7 +2007,7 @@ namespace TMPro
                     TMP_SpriteCharacter sprite = m_currentSpriteAsset.spriteCharacterTable[m_spriteIndex];
                     if (sprite == null)
                     {
-                        //k_CharacterLookupMarker.End();
+                        k_CharacterLookupMarker.End();
                         continue;
                     }
 
@@ -2050,7 +2055,7 @@ namespace TMPro
                     m_cached_TextElement = m_textInfo.characterInfo[m_characterCount].textElement;
                     if (m_cached_TextElement == null)
                     {
-                        //k_CharacterLookupMarker.End();
+                        k_CharacterLookupMarker.End();
                         continue;
                     }
 
@@ -2085,7 +2090,7 @@ namespace TMPro
 
                     padding = m_currentMaterialIndex == 0 ? m_padding : m_subTextObjects[m_currentMaterialIndex].padding;
                 }
-                //k_CharacterLookupMarker.End();
+                k_CharacterLookupMarker.End();
                 #endregion
 
 
@@ -2119,7 +2124,7 @@ namespace TMPro
                 m_GlyphHorizontalAdvanceAdjustment = 0;
                 if (m_enableKerning)
                 {
-                    //k_HandleGPOSFeaturesMarker.Begin();
+                    k_HandleGPOSFeaturesMarker.Begin();
 
                     TMP_GlyphPairAdjustmentRecord adjustmentPair;
                     uint baseGlyphIndex = m_cached_TextElement.m_GlyphIndex;
@@ -2149,7 +2154,7 @@ namespace TMPro
                     }
 
                     m_GlyphHorizontalAdvanceAdjustment = glyphAdjustments.xAdvance;
-                    //k_HandleGPOSFeaturesMarker.End();
+                    k_HandleGPOSFeaturesMarker.End();
                 }
                 #endregion
 
@@ -2216,7 +2221,7 @@ namespace TMPro
 
                 // Determine the position of the vertices of the Character or Sprite.
                 #region Calculate Vertices Position
-                //k_CalculateVerticesPositionMarker.Begin();
+                k_CalculateVerticesPositionMarker.Begin();
                 Vector3 top_left;
                 top_left.x = m_xAdvance + ((currentGlyphMetrics.horizontalBearingX - padding - style_padding + glyphAdjustments.m_XPlacement) * currentElementScale * (1 - m_charWidthAdjDelta));
                 top_left.y = baselineOffset + (currentGlyphMetrics.horizontalBearingY + padding + glyphAdjustments.m_YPlacement) * currentElementScale - m_lineOffset + m_baselineOffset;
@@ -2237,7 +2242,7 @@ namespace TMPro
                 bottom_right.y = bottom_left.y;
                 bottom_right.z = 0;
 
-                //k_CalculateVerticesPositionMarker.End();
+                k_CalculateVerticesPositionMarker.End();
                 #endregion
 
 
@@ -2296,7 +2301,7 @@ namespace TMPro
 
                 // Compute text metrics
                 #region Compute Ascender & Descender values
-                //k_ComputeTextMetricsMarker.Begin();
+                k_ComputeTextMetricsMarker.Begin();
                 // Element Ascender in line space
                 float elementAscender = m_textElementType == TMP_TextElementType.Character
                     ? elementAscentLine * currentElementScale / smallCapsMultiplier + m_baselineOffset
@@ -2359,7 +2364,7 @@ namespace TMPro
                     if (isFirstCharacterOfLine || isWhiteSpace == false)
                         m_PageAscender = m_PageAscender > elementAscender ? m_PageAscender : elementAscender;
                 }
-                //k_ComputeTextMetricsMarker.End();
+                k_ComputeTextMetricsMarker.End();
                 #endregion
 
 
@@ -2372,7 +2377,7 @@ namespace TMPro
                 #region Handle Visible Characters
                 if (charCode == 9 || (isWhiteSpace == false && charCode != 0x200B && charCode != 0xAD && charCode != 0x03) || (charCode == 0xAD && isSoftHyphenIgnored == false) || m_textElementType == TMP_TextElementType.Sprite)
                 {
-                    //k_HandleVisibleCharacterMarker.Begin();
+                    k_HandleVisibleCharacterMarker.Begin();
 
                     m_textInfo.characterInfo[m_characterCount].isVisible = true;
 
@@ -2433,7 +2438,7 @@ namespace TMPro
                     #region Current Line Vertical Bounds Check
                     if (textHeight > marginHeight + 0.0001f)
                     {
-                        //k_HandleVerticalLineBreakingMarker.Begin();
+                        k_HandleVerticalLineBreakingMarker.Begin();
 
                         // Set isTextOverflowing and firstOverflowCharacterIndex
                         if (m_firstOverflowCharacterIndex == -1)
@@ -2451,10 +2456,10 @@ namespace TMPro
                                 m_lineSpacingDelta = Mathf.Max(m_lineSpacingDelta + adjustmentDelta / baseScale, m_lineSpacingMax);
 
                                 //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Line Spacing. Delta of [" + m_lineSpacingDelta.ToString("f3") + "].");
-                                //k_HandleVerticalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
-                                //k_GenerateTextPhaseIMarker.End();
-                                //k_GenerateTextMarker.End();
+                                k_HandleVerticalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
+                                k_GenerateTextPhaseIMarker.End();
+                                k_GenerateTextMarker.End();
                                 return;
                             }
                             #endregion
@@ -2471,10 +2476,10 @@ namespace TMPro
                                 m_fontSize = Mathf.Max((int)(m_fontSize * 20 + 0.5f) / 20f, m_fontSizeMin);
 
                                 //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Point Size from [" + m_maxFontSize.ToString("f3") + "] to [" + m_fontSize.ToString("f3") + "] with delta of [" + sizeDelta.ToString("f3") + "].");
-                                //k_HandleVerticalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
-                                //k_GenerateTextPhaseIMarker.End();
-                                //k_GenerateTextMarker.End();
+                                k_HandleVerticalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
+                                k_GenerateTextPhaseIMarker.End();
+                                k_GenerateTextMarker.End();
                                 return;
                             }
                             #endregion Text Auto-Sizing
@@ -2494,8 +2499,8 @@ namespace TMPro
 
                                 characterToSubstitute.index = testedCharacterCount;
                                 characterToSubstitute.unicode = 0x03;
-                                //k_HandleVerticalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
+                                k_HandleVerticalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
                                 continue;
 
                             case TextOverflowModes.Ellipsis:
@@ -2506,8 +2511,8 @@ namespace TMPro
                                     characterToSubstitute.index = 0;
                                     characterToSubstitute.unicode = 0x03;
                                     m_firstCharacterOfLine = 0;
-                                    //k_HandleVerticalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
+                                    k_HandleVerticalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
                                     continue;
                                 }
 
@@ -2520,8 +2525,8 @@ namespace TMPro
                                 characterToSubstitute.unicode = 0x2026;
 
                                 restoreCount += 1;
-                                //k_HandleVerticalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
+                                k_HandleVerticalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
                                 continue;
 
                             case TextOverflowModes.Linked:
@@ -2540,8 +2545,8 @@ namespace TMPro
                                 // Truncate remaining text
                                 characterToSubstitute.index = testedCharacterCount;
                                 characterToSubstitute.unicode = 0x03;
-                                //k_HandleVerticalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
+                                k_HandleVerticalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
                                 continue;
 
                             case TextOverflowModes.Page:
@@ -2552,8 +2557,8 @@ namespace TMPro
                                     m_characterCount = 0;
                                     characterToSubstitute.index = 0;
                                     characterToSubstitute.unicode = 0x03;
-                                    //k_HandleVerticalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
+                                    k_HandleVerticalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
                                     continue;
                                 }
                                 else if (m_maxLineAscender - m_maxLineDescender > marginHeight + 0.0001f)
@@ -2564,8 +2569,8 @@ namespace TMPro
 
                                     characterToSubstitute.index = testedCharacterCount;
                                     characterToSubstitute.unicode = 0x03;
-                                    //k_HandleVerticalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
+                                    k_HandleVerticalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
                                     continue;
                                 }
 
@@ -2586,12 +2591,12 @@ namespace TMPro
                                 m_pageNumber += 1;
 
                                 // Should consider saving page data here
-                                //k_HandleVerticalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
+                                k_HandleVerticalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
                                 continue;
                         }
 
-                        //k_HandleVerticalLineBreakingMarker.End();
+                        k_HandleVerticalLineBreakingMarker.End();
                     }
                     #endregion
 
@@ -2600,7 +2605,7 @@ namespace TMPro
                     #region Current Line Horizontal Bounds Check
                     if (textWidth > widthOfTextArea * (isJustifiedOrFlush ? 1.05f : 1.0f))
                     {
-                        //k_HandleHorizontalLineBreakingMarker.Begin();
+                        k_HandleHorizontalLineBreakingMarker.Begin();
 
                         // Handle Line Breaking (if still possible)
                         if (m_enableWordWrapping && m_characterCount != m_firstCharacterOfLine)
@@ -2636,8 +2641,8 @@ namespace TMPro
 
                                     i -= 1;
                                     m_characterCount -= 1;
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
                                     continue;
                                 }
                             }
@@ -2648,8 +2653,8 @@ namespace TMPro
                             if (m_textInfo.characterInfo[m_characterCount].character == 0xAD)
                             {
                                 isSoftHyphenIgnored = true;
-                                //k_HandleHorizontalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
+                                k_HandleHorizontalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
                                 continue;
                             }
                             #endregion
@@ -2672,10 +2677,10 @@ namespace TMPro
                                     m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
-                                    //k_GenerateTextPhaseIMarker.End();
-                                    //k_GenerateTextMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
+                                    k_GenerateTextPhaseIMarker.End();
+                                    k_GenerateTextMarker.End();
                                     return;
                                 }
                                 #endregion
@@ -2691,10 +2696,10 @@ namespace TMPro
                                     m_fontSize = Mathf.Max((int)(m_fontSize * 20 + 0.5f) / 20f, m_fontSizeMin);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Point Size from [" + m_maxFontSize.ToString("f3") + "] to [" + m_fontSize.ToString("f3") + "] with delta of [" + sizeDelta.ToString("f3") + "].");
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
-                                    //k_GenerateTextPhaseIMarker.End();
-                                    //k_GenerateTextMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
+                                    k_GenerateTextPhaseIMarker.End();
+                                    k_GenerateTextMarker.End();
                                     return;
                                 }
                                 #endregion Text Auto-Sizing
@@ -2718,8 +2723,8 @@ namespace TMPro
 
                                         i -= 1;
                                         m_characterCount -= 1;
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
                                         continue;
                                     }
                                 }
@@ -2728,7 +2733,7 @@ namespace TMPro
                             // Determine if new line of text would exceed the vertical bounds of text container
                             if (newTextHeight > marginHeight + 0.0001f)
                             {
-                                //k_HandleVerticalLineBreakingMarker.Begin();
+                                k_HandleVerticalLineBreakingMarker.Begin();
 
                                 // Set isTextOverflowing and firstOverflowCharacterIndex
                                 if (m_firstOverflowCharacterIndex == -1)
@@ -2746,11 +2751,11 @@ namespace TMPro
                                         m_lineSpacingDelta = Mathf.Max(m_lineSpacingDelta + adjustmentDelta / baseScale, m_lineSpacingMax);
 
                                         //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Line Spacing. Delta of [" + m_lineSpacingDelta.ToString("f3") + "].");
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
-                                        //k_GenerateTextPhaseIMarker.End();
-                                        //k_GenerateTextMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
+                                        k_GenerateTextPhaseIMarker.End();
+                                        k_GenerateTextMarker.End();
                                         return;
                                     }
                                     #endregion
@@ -2770,11 +2775,11 @@ namespace TMPro
                                         m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
 
                                         //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
-                                        //k_GenerateTextPhaseIMarker.End();
-                                        //k_GenerateTextMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
+                                        k_GenerateTextPhaseIMarker.End();
+                                        k_GenerateTextMarker.End();
                                         return;
                                     }
                                     #endregion
@@ -2790,11 +2795,11 @@ namespace TMPro
                                         m_fontSize = Mathf.Max((int)(m_fontSize * 20 + 0.5f) / 20f, m_fontSizeMin);
 
                                         //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Point Size from [" + m_maxFontSize.ToString("f3") + "] to [" + m_fontSize.ToString("f3") + "] with delta of [" + sizeDelta.ToString("f3") + "].");
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
-                                        //k_GenerateTextPhaseIMarker.End();
-                                        //k_GenerateTextMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
+                                        k_GenerateTextPhaseIMarker.End();
+                                        k_GenerateTextMarker.End();
                                         return;
                                     }
                                     #endregion Text Auto-Sizing
@@ -2809,9 +2814,9 @@ namespace TMPro
                                         InsertNewLine(i, baseScale, currentElementScale, currentEmScale, m_GlyphHorizontalAdvanceAdjustment, boldSpacingAdjustment, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
                                         isStartOfNewLine = true;
                                         isFirstWordOfLine = true;
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
                                         continue;
 
                                     case TextOverflowModes.Truncate:
@@ -2819,9 +2824,9 @@ namespace TMPro
 
                                         characterToSubstitute.index = testedCharacterCount;
                                         characterToSubstitute.unicode = 0x03;
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
                                         continue;
 
                                     case TextOverflowModes.Ellipsis:
@@ -2832,9 +2837,9 @@ namespace TMPro
                                             characterToSubstitute.index = 0;
                                             characterToSubstitute.unicode = 0x03;
                                             m_firstCharacterOfLine = 0;
-                                            //k_HandleVerticalLineBreakingMarker.End();
-                                            //k_HandleHorizontalLineBreakingMarker.End();
-                                            //k_HandleVisibleCharacterMarker.End();
+                                            k_HandleVerticalLineBreakingMarker.End();
+                                            k_HandleHorizontalLineBreakingMarker.End();
+                                            k_HandleVisibleCharacterMarker.End();
                                             continue;
                                         }
 
@@ -2847,9 +2852,9 @@ namespace TMPro
                                         characterToSubstitute.unicode = 0x2026;
 
                                         restoreCount += 1;
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
                                         continue;
 
                                     case TextOverflowModes.Linked:
@@ -2866,9 +2871,9 @@ namespace TMPro
                                         // Truncate remaining text
                                         characterToSubstitute.index = m_characterCount;
                                         characterToSubstitute.unicode = 0x03;
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
                                         continue;
 
                                     case TextOverflowModes.Page:
@@ -2885,9 +2890,9 @@ namespace TMPro
 
                                         isStartOfNewLine = true;
                                         isFirstWordOfLine = true;
-                                        //k_HandleVerticalLineBreakingMarker.End();
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
+                                        k_HandleVerticalLineBreakingMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
                                         continue;
                                 }
                             }
@@ -2922,8 +2927,8 @@ namespace TMPro
                                 InsertNewLine(i, baseScale, currentElementScale, currentEmScale, m_GlyphHorizontalAdvanceAdjustment, boldSpacingAdjustment, characterSpacingAdjustment, widthOfTextArea, lineGap, ref isMaxVisibleDescenderSet, ref maxVisibleDescender);
                                 isStartOfNewLine = true;
                                 isFirstWordOfLine = true;
-                                //k_HandleHorizontalLineBreakingMarker.End();
-                                //k_HandleVisibleCharacterMarker.End();
+                                k_HandleHorizontalLineBreakingMarker.End();
+                                k_HandleVisibleCharacterMarker.End();
                                 continue;
                             }
                         }
@@ -2946,10 +2951,10 @@ namespace TMPro
                                     m_charWidthAdjDelta = Mathf.Min(m_charWidthAdjDelta, m_charWidthMaxAdj / 100);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Character Width by " + (m_charWidthAdjDelta * 100) + "%");
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
-                                    //k_GenerateTextPhaseIMarker.End();
-                                    //k_GenerateTextMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
+                                    k_GenerateTextPhaseIMarker.End();
+                                    k_GenerateTextMarker.End();
                                     return;
                                 }
                                 #endregion
@@ -2969,10 +2974,10 @@ namespace TMPro
                                     m_fontSize = Mathf.Max((int)(m_fontSize * 20 + 0.5f) / 20f, m_fontSizeMin);
 
                                     //Debug.Log("[" + m_AutoSizeIterationCount + "] Reducing Point Size from [" + m_maxFontSize.ToString("f3") + "] to [" + m_fontSize.ToString("f3") + "] with delta of [" + sizeDelta.ToString("f3") + "].");
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
-                                    //k_GenerateTextPhaseIMarker.End();
-                                    //k_GenerateTextMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
+                                    k_GenerateTextPhaseIMarker.End();
+                                    k_GenerateTextMarker.End();
                                     return;
                                 }
                                 #endregion
@@ -2993,8 +2998,8 @@ namespace TMPro
 
                                     characterToSubstitute.index = testedCharacterCount;
                                     characterToSubstitute.unicode = 0x03;
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
                                     continue;
 
                                 case TextOverflowModes.Ellipsis:
@@ -3005,8 +3010,8 @@ namespace TMPro
                                         characterToSubstitute.index = 0;
                                         characterToSubstitute.unicode = 0x03;
                                         m_firstCharacterOfLine = 0;
-                                        //k_HandleHorizontalLineBreakingMarker.End();
-                                        //k_HandleVisibleCharacterMarker.End();
+                                        k_HandleHorizontalLineBreakingMarker.End();
+                                        k_HandleVisibleCharacterMarker.End();
                                         continue;
                                     }
 
@@ -3019,8 +3024,8 @@ namespace TMPro
                                     characterToSubstitute.unicode = 0x2026;
 
                                     restoreCount += 1;
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
                                     continue;
 
                                 case TextOverflowModes.Linked:
@@ -3039,14 +3044,14 @@ namespace TMPro
                                     // Truncate text the overflows the vertical bounds
                                     characterToSubstitute.index = m_characterCount;
                                     characterToSubstitute.unicode = 0x03;
-                                    //k_HandleHorizontalLineBreakingMarker.End();
-                                    //k_HandleVisibleCharacterMarker.End();
+                                    k_HandleHorizontalLineBreakingMarker.End();
+                                    k_HandleVisibleCharacterMarker.End();
                                     continue;
                             }
 
                         }
 
-                        //k_HandleHorizontalLineBreakingMarker.End();
+                        k_HandleHorizontalLineBreakingMarker.End();
                     }
                     #endregion
 
@@ -3077,7 +3082,7 @@ namespace TMPro
 
                         #endregion
 
-                        //k_SaveGlyphVertexDataMarker.Begin();
+                        k_SaveGlyphVertexDataMarker.Begin();
                         // Store Character & Sprite Vertex Information
                         if (m_textElementType == TMP_TextElementType.Character)
                         {
@@ -3088,7 +3093,7 @@ namespace TMPro
                         {
                             SaveSpriteVertexInfo(vertexColor);
                         }
-                        //k_SaveGlyphVertexDataMarker.End();
+                        k_SaveGlyphVertexDataMarker.End();
 
                         if (isStartOfNewLine)
                         {
@@ -3102,11 +3107,11 @@ namespace TMPro
                         m_textInfo.lineInfo[m_lineNumber].marginRight = marginRight;
                     }
 
-                    //k_HandleVisibleCharacterMarker.End();
+                    k_HandleVisibleCharacterMarker.End();
                 }
                 else
                 {
-                    //k_HandleWhiteSpacesMarker.Begin();
+                    k_HandleWhiteSpacesMarker.Begin();
 
                     // Special handling for text overflow linked mode
                     #region Check Vertical Bounds
@@ -3137,7 +3142,7 @@ namespace TMPro
                             // Truncate remaining text
                             characterToSubstitute.index = testedCharacterCount;
                             characterToSubstitute.unicode = 0x03;
-                            //k_HandleWhiteSpacesMarker.End();
+                            k_HandleWhiteSpacesMarker.End();
                             continue;
                         }
                     }
@@ -3153,7 +3158,7 @@ namespace TMPro
                     if (charCode == 0xA0)
                         m_textInfo.lineInfo[m_lineNumber].controlCharacterCount += 1;
 
-                    //k_HandleWhiteSpacesMarker.End();
+                    k_HandleWhiteSpacesMarker.End();
                 }
                 #endregion Handle Visible Characters
 
@@ -3201,7 +3206,7 @@ namespace TMPro
 
                 // Handle xAdvance & Tabulation Stops. Tab stops at every 25% of Font Size.
                 #region XAdvance, Tabulation & Stops
-                //k_ComputeCharacterAdvanceMarker.Begin();
+                k_ComputeCharacterAdvanceMarker.Begin();
                 if (charCode == 9)
                 {
                     float tabSize = m_currentFontAsset.m_FaceInfo.tabWidth * m_currentFontAsset.tabSize * currentElementScale;
@@ -3235,7 +3240,7 @@ namespace TMPro
 
                 // Store xAdvance information
                 m_textInfo.characterInfo[m_characterCount].xAdvance = m_xAdvance;
-                //k_ComputeCharacterAdvanceMarker.End();
+                k_ComputeCharacterAdvanceMarker.End();
                 #endregion Tabulation & Stops
 
 
@@ -3243,9 +3248,9 @@ namespace TMPro
                 #region Carriage Return
                 if (charCode == 13)
                 {
-                    //k_HandleCarriageReturnMarker.Begin();
+                    k_HandleCarriageReturnMarker.Begin();
                     m_xAdvance = 0 + tag_Indent;
-                    //k_HandleCarriageReturnMarker.End();
+                    k_HandleCarriageReturnMarker.End();
                 }
                 #endregion Carriage Return
 
@@ -3254,7 +3259,7 @@ namespace TMPro
                 #region Check for Line Feed and Last Character
                 if (charCode == 10 || charCode == 11 || charCode == 0x03 || charCode == 0x2028 || charCode == 0x2029 || (charCode == 0x2D && isInjectingCharacter) || m_characterCount == totalCharacterCount - 1)
                 {
-                    //k_HandleLineTerminationMarker.Begin();
+                    k_HandleLineTerminationMarker.Begin();
 
                     // Adjust current line spacing (if necessary) before inserting new line
                     float baselineAdjustmentDelta = m_maxLineAscender - m_startOfLineAscender;
@@ -3367,7 +3372,7 @@ namespace TMPro
 
                         m_characterCount += 1;
 
-                        //k_HandleLineTerminationMarker.End();
+                        k_HandleLineTerminationMarker.End();
 
                         continue;
                     }
@@ -3376,14 +3381,14 @@ namespace TMPro
                     if (charCode == 0x03)
                         i = m_TextProcessingArray.Length;
 
-                    //k_HandleLineTerminationMarker.End();
+                    k_HandleLineTerminationMarker.End();
                 }
                 #endregion Check for Linefeed or Last Character
 
 
                 // Store Rectangle positions for each Character.
                 #region Save CharacterInfo for the current character.
-                //k_SavePageInfoMarker.Begin();
+                k_SavePageInfoMarker.Begin();
                 // Determine the bounds of the Mesh.
                 if (m_textInfo.characterInfo[m_characterCount].isVisible)
                 {
@@ -3420,7 +3425,7 @@ namespace TMPro
                     else if (m_characterCount == totalCharacterCount - 1)
                         m_textInfo.pageInfo[m_pageNumber].lastCharacterIndex = m_characterCount;
                 }
-                //k_SavePageInfoMarker.End();
+                k_SavePageInfoMarker.End();
                 #endregion Saving CharacterInfo
 
 
@@ -3428,7 +3433,7 @@ namespace TMPro
                 #region Save Word Wrapping State
                 if (m_enableWordWrapping || m_overflowMode == TextOverflowModes.Truncate || m_overflowMode == TextOverflowModes.Ellipsis || m_overflowMode == TextOverflowModes.Linked)
                 {
-                    //k_SaveProcessingStatesMarker.Begin();
+                    k_SaveProcessingStatesMarker.Begin();
 
                     if ((isWhiteSpace || charCode == 0x200B || charCode == 0x2D || charCode == 0xAD) && (!m_isNonBreakingSpace || ignoreNonBreakingSpace) && charCode != 0xA0 && charCode != 0x2007 && charCode != 0x2011 && charCode != 0x202F && charCode != 0x2060)
                     {
@@ -3526,7 +3531,7 @@ namespace TMPro
                     }
                     #endregion
 
-                    //k_SaveProcessingStatesMarker.End();
+                    k_SaveProcessingStatesMarker.End();
                 }
                 #endregion Save Word Wrapping State
 
@@ -3551,8 +3556,8 @@ namespace TMPro
                 m_fontSize = Mathf.Min((int)(m_fontSize * 20 + 0.5f) / 20f, m_fontSizeMax);
 
                 //Debug.Log("[" + m_AutoSizeIterationCount + "] Increasing Point Size from [" + m_minFontSize.ToString("f3") + "] to [" + m_fontSize.ToString("f3") + "] with delta of [" + sizeDelta.ToString("f3") + "].");
-                //k_GenerateTextPhaseIMarker.End();
-                //k_GenerateTextMarker.End();
+                k_GenerateTextPhaseIMarker.End();
+                k_GenerateTextMarker.End();
                 return;
             }
             #endregion End Auto-sizing Check
@@ -3569,16 +3574,16 @@ namespace TMPro
 
                 // Event indicating the text has been regenerated.
                 TMPro_EventManager.ON_TEXT_CHANGED(this);
-                //k_GenerateTextPhaseIMarker.End();
-                //k_GenerateTextMarker.End();
+                k_GenerateTextPhaseIMarker.End();
+                k_GenerateTextMarker.End();
                 return;
             }
 
             // End Sampling of Phase I
-            //k_GenerateTextPhaseIMarker.End();
+            k_GenerateTextPhaseIMarker.End();
 
             // *** PHASE II of Text Generation ***
-            //k_GenerateTextPhaseIIMarker.Begin();
+            k_GenerateTextPhaseIIMarker.Begin();
             int last_vert_index = m_materialReferences[m_Underline.materialIndex].referenceCount * 4;
 
             // Partial clear of the vertices array to mark unused vertices as degenerate.
@@ -3970,7 +3975,10 @@ namespace TMPro
                     // Fill Vertex Buffers for the various types of element
                     if (elementType == TMP_TextElementType.Character)
                     {
+                        #region SP 补描边颜色参数
+                        // SP 修改：基类接口新增两个描边颜色参数，这里传入零值保持原有显示。
                         FillCharacterVertexBuffers(i, vert_index_X4, Vector2.zero, Vector2.zero);
+                        #endregion
                     }
                     else if (elementType == TMP_TextElementType.Sprite)
                     {
@@ -4414,10 +4422,10 @@ namespace TMPro
             m_textInfo.pageCount = m_pageNumber + 1;
 
             // End Sampling of Phase II
-            //k_GenerateTextPhaseIIMarker.End();
+            k_GenerateTextPhaseIIMarker.End();
 
             // Phase III - Update Mesh Vertex Data
-            //k_GenerateTextPhaseIIIMarker.Begin();
+            k_GenerateTextPhaseIIIMarker.Begin();
 
             if (m_renderMode == TextRenderFlags.Render && IsActive())
             {
@@ -4477,8 +4485,8 @@ namespace TMPro
             // }
 
             // End Sampling
-            //k_GenerateTextPhaseIIIMarker.End();
-            //k_GenerateTextMarker.End();
+            k_GenerateTextPhaseIIIMarker.End();
+            k_GenerateTextMarker.End();
         }
 
 

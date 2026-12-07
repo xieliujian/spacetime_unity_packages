@@ -282,8 +282,11 @@ namespace TMPro
 
             Array.Resize(ref this.uvs0, size_X4);
             Array.Resize(ref this.uvs2, size_X4);
+            #region SP 额外保留 uvs3 与 uvs4
+            // SP 修改：uvs4 存放 SDF 缩放数据，uvs3 为预留通道，随顶点数一起扩容。
             Array.Resize(ref this.uvs3, size_X4);
             Array.Resize(ref this.uvs4, size_X4);
+            #endregion
 
             Array.Resize(ref this.colors32, size_X4);
 
@@ -365,8 +368,11 @@ namespace TMPro
 
             Array.Resize(ref this.uvs0, size_X4);
             Array.Resize(ref this.uvs2, size_X4);
+            #region SP 额外保留 uvs3 与 uvs4
+            // SP 修改：uvs4 存放 SDF 缩放数据，uvs3 为预留通道，随顶点数一起扩容。
             Array.Resize(ref this.uvs3, size_X4);
             Array.Resize(ref this.uvs4, size_X4);
+            #endregion
 
             Array.Resize(ref this.colors32, size_X4);
 

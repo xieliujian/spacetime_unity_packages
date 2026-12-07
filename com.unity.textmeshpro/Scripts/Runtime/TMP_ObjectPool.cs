@@ -1,6 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
+﻿#region SP 对象池调试统计所需的命名空间
+// SP 修改：分段对象池的统计与日志使用 Exception 与 StringBuilder。
+using System;
 using System.Text;
+#endregion
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
