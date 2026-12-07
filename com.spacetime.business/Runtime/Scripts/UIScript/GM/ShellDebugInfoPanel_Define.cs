@@ -14,9 +14,9 @@ namespace ST.Business.GM
         [SerializeField]
         Text m_ContentText;
 
-        /// <summary>打开 GM 面板的按钮。</summary>
+        /// <summary>覆盖整个面板的隐藏按钮，点击后打开 GM 面板。</summary>
         [SerializeField]
-        Button m_GmButton;
+        Button m_OpenButton;
 
         /// <summary>复用的文本拼接缓冲。</summary>
         readonly StringBuilder m_ContentBuilder = new StringBuilder(256);

@@ -5,13 +5,13 @@ namespace ST.Business.GM
     /// <summary>调试信息面板生命周期部分，处理按钮监听与性能采样。</summary>
     public partial class ShellDebugInfoPanel
     {
-        /// <summary>初始化 GM 按钮监听。</summary>
+        /// <summary>初始化隐藏按钮监听。</summary>
         void Awake()
         {
-            bool hasGmButton = m_GmButton != null;
-            if (hasGmButton)
+            bool hasOpenButton = m_OpenButton != null;
+            if (hasOpenButton)
             {
-                m_GmButton.onClick.AddListener(OnClickGm);
+                m_OpenButton.onClick.AddListener(OnClickGm);
             }
         }
 
@@ -21,13 +21,13 @@ namespace ST.Business.GM
             RefreshContent();
         }
 
-        /// <summary>销毁时移除 GM 按钮监听。</summary>
+        /// <summary>销毁时移除隐藏按钮监听。</summary>
         void OnDestroy()
         {
-            bool hasGmButton = m_GmButton != null;
-            if (hasGmButton)
+            bool hasOpenButton = m_OpenButton != null;
+            if (hasOpenButton)
             {
-                m_GmButton.onClick.RemoveListener(OnClickGm);
+                m_OpenButton.onClick.RemoveListener(OnClickGm);
             }
         }
 
