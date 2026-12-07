@@ -12,12 +12,6 @@ namespace ST.Core
     /// </summary>
     public static class ResourceFileReader
     {
-        /// <summary>APK 内资源路径前缀。</summary>
-        const string JAR_PREFIX = "jar:";
-
-        /// <summary>APK 内 assets 目录标记。</summary>
-        const string ASSETS_MARKER = "!/assets";
-
         /// <summary>判断路径是否为 APK 内的 jar 路径。</summary>
         /// <param name="path">待判断的路径。</param>
         /// <returns>是 jar 路径时返回 true。</returns>
@@ -29,7 +23,7 @@ namespace ST.Core
                 return false;
             }
 
-            bool isJar = path.StartsWith(JAR_PREFIX, StringComparison.Ordinal);
+            bool isJar = path.StartsWith(FileDefine.k_AndroidJarPrefix, StringComparison.Ordinal);
             return isJar;
         }
 
@@ -44,14 +38,15 @@ namespace ST.Core
                 return string.Empty;
             }
 
-            int markerIndex = jarPath.IndexOf(ASSETS_MARKER, StringComparison.Ordinal);
+            int markerIndex = jarPath.IndexOf(
+                FileDefine.k_AndroidAssetsMarker, StringComparison.Ordinal);
             bool isMarkerMissing = markerIndex < 0;
             if (isMarkerMissing)
             {
                 return string.Empty;
             }
 
-            int startIndex = markerIndex + ASSETS_MARKER.Length;
+            int startIndex = markerIndex + FileDefine.k_AndroidAssetsMarker.Length;
             string relativePath = jarPath.Substring(startIndex);
             relativePath = relativePath.TrimStart('/', '\\');
             relativePath = relativePath.Replace('\\', '/');

@@ -20,6 +20,11 @@
         public const string k_MainAssetPackFileName = "split_MainAssetPack.apk"; // Android 分包主资源包文件名
         public const string k_AccessLogFileName = "FileLog.txt"; // 资源访问日志文件名
 
+        // 平台路径定义
+        public const string k_AndroidAssetUriPrefix = "file:///android_asset/"; // Android APK 内 assets 的 URI 前缀
+        public const string k_AndroidJarPrefix = "jar:"; // Android StreamingAssets 原始 URI 前缀
+        public const string k_AndroidAssetsMarker = "!/assets"; // jar 路径中 assets 目录的标记
+
         // 日志定义
         public const int k_AccessLogFlushCount = 20; // 资源访问日志缓存达到该条数时刷新
         public const string k_IgnoreLogKeyword = "The referenced script on this Behaviour"; // 命中后丢弃的日志关键字
