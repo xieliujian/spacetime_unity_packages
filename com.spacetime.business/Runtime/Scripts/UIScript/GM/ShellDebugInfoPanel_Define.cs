@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +13,7 @@ namespace ST.Business.GM
 
         /// <summary>调试信息文本。</summary>
         [SerializeField]
-        Text m_ContentText;
+        TextMeshProUGUI m_ContentText;
 
         /// <summary>覆盖整个面板的隐藏按钮，点击后打开 GM 面板。</summary>
         [SerializeField]

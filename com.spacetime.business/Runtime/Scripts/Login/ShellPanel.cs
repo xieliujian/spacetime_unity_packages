@@ -19,8 +19,12 @@ namespace ST.Business.Login
         [SerializeField]
         Font m_Font; // 版本号字体
 
-        RawImage m_Background; // 背景图
-        TextMeshProUGUI m_VersionText; // 版本号
+        [SerializeField]
+        RawImage m_Background; // 背景图，预制体里已铺满全屏
+
+        [SerializeField]
+        TextMeshProUGUI m_VersionText; // 版本号，预制体里已放好
+
         CanvasGroup m_CanvasGroup; // 根节点透明度
         Coroutine m_FadeRoutine; // 淡入协程
         Coroutine m_ZoomRoutine; // 背景缩放协程
@@ -112,7 +116,7 @@ namespace ST.Business.Login
             m_ZoomRoutine = null;
         }
 
-        /// <summary>创建全屏背景与版本号。</summary>
+        /// <summary>检查预制体上已经摆好的背景与版本号引用，预制体不再运行时创建界面。</summary>
         void BuildUI()
         {
             Canvas panelCanvas = canvas;
@@ -129,58 +133,13 @@ namespace ST.Business.Login
                 m_CanvasGroup = gameObject.AddComponent<CanvasGroup>();
             }
 
-            bool hasTexture = m_BackgroundTexture != null;
-            if (hasTexture)
+            bool hasBackground = m_Background != null;
+            bool hasVersionText = m_VersionText != null;
+            bool isPrefabIncomplete = !hasBackground || !hasVersionText;
+            if (isPrefabIncomplete)
             {
-                m_Background = CreateRawImage(m_BackgroundTexture);
-                AspectRatioFitter fitter = m_Background.gameObject.AddComponent<AspectRatioFitter>();
-                fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fitter.aspectRatio = m_BackgroundTexture.width / (float)m_BackgroundTexture.height;
+                STLogger.LogError("[Login] ShellPanelNew 预制体缺少 Background 或 VersionText 节点。");
             }
-            else
-            {
-                STLogger.LogWarning("[Login] ShellPanelNew 预制体没有配置登录背景贴图。");
-                CreateFallbackBackground();
-            }
-
-            Image fade = LoginUIUtility.CreateImage("BottomFade", transform,
-                new Color(0f, 0f, 0f, 1f), LoginUIUtility.GetVerticalFadeSprite(), Image.Type.Simple);
-            RectTransform fadeRect = fade.rectTransform;
-            fadeRect.anchorMin = new Vector2(0f, 0f);
-            fadeRect.anchorMax = new Vector2(1f, 0.42f);
-            fadeRect.offsetMin = Vector2.zero;
-            fadeRect.offsetMax = Vector2.zero;
-
-            m_VersionText = LoginUIUtility.CreateText("VersionText", transform, string.Empty,
-                LoginUITheme.NORMAL_FONT_SIZE, LoginUITheme.TEXT_SECONDARY, TextAnchor.LowerLeft);
-            RectTransform versionRect = m_VersionText.rectTransform;
-            versionRect.anchorMin = new Vector2(0f, 0f);
-            versionRect.anchorMax = new Vector2(0f, 0f);
-            versionRect.pivot = new Vector2(0f, 0f);
-            versionRect.anchoredPosition = new Vector2(40f, 30f);
-            versionRect.sizeDelta = new Vector2(420f, 36f);
-        }
-
-        /// <summary>创建铺满根节点的 RawImage。</summary>
-        /// <param name="texture">背景贴图。</param>
-        /// <returns>背景 RawImage。</returns>
-        RawImage CreateRawImage(Texture2D texture)
-        {
-            RectTransform rect = LoginUIUtility.CreateRect("Background", transform);
-            LoginUIUtility.Stretch(rect);
-            RawImage rawImage = rect.gameObject.AddComponent<RawImage>();
-            rawImage.texture = texture;
-            rawImage.color = Color.white;
-            rawImage.raycastTarget = false;
-            return rawImage;
-        }
-
-        /// <summary>背景缺失时创建深蓝纯色背景。</summary>
-        void CreateFallbackBackground()
-        {
-            Image background = LoginUIUtility.CreateImage("Background", transform,
-                new Color(0.06f, 0.12f, 0.22f, 1f), LoginUIUtility.GetWhiteSprite(), Image.Type.Simple);
-            LoginUIUtility.Stretch(background.rectTransform);
         }
 
         /// <summary>根节点淡入。</summary>
