@@ -12,20 +12,33 @@ namespace ST.Business.Login
     public class LoginModalView : MonoBehaviour
     {
         LoginModule m_Module; // 登录模块
+        [SerializeField]
         RectTransform m_PanelRect; // 弹窗主体
+        [SerializeField]
         TextMeshProUGUI m_TitleText; // 标题
+        [SerializeField]
         TextMeshProUGUI m_MessageText; // 消息内容
+        [SerializeField]
         RectTransform m_ServerListRoot; // 区服列表容器
+        [SerializeField]
         ScrollRect m_ScrollRect; // 内容滚动区
+        [SerializeField]
         RectTransform m_ActionRoot; // 底部按钮容器
+        [SerializeField]
         Button m_LinkButton; // 打开网页按钮
+        [SerializeField]
         Button m_CancelButton; // 取消按钮
+        [SerializeField]
         Button m_ConfirmButton; // 确定按钮
         Run m_ConfirmAction; // 确认回调
         string m_LinkUrl; // 当前链接
+        [SerializeField]
         Sprite m_StatusGreen; // 流畅状态图标
+        [SerializeField]
         Sprite m_StatusYellow; // 繁忙状态图标
+        [SerializeField]
         Sprite m_StatusGrey; // 维护状态图标
+        [SerializeField]
         Sprite m_StatusRed; // 爆满状态图标
         readonly List<LoginServerInfo> m_TempServers = new List<LoginServerInfo>(8); // 区服列表临时容器
 

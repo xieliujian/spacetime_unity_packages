@@ -11,10 +11,15 @@ namespace ST.Business.Login
         LoginModule m_Module; // 登录模块
         LoginServerInfo m_ServerInfo; // 当前区服数据
         Run m_OnSelected; // 选择完成回调
+        [SerializeField]
         Sprite m_StatusGreen; // 流畅图标
+        [SerializeField]
         Sprite m_StatusYellow; // 繁忙图标
+        [SerializeField]
         Sprite m_StatusGrey; // 维护图标
+        [SerializeField]
         Sprite m_StatusRed; // 爆满图标
+        [SerializeField]
         Image m_Background; // 行底色
 
         /// <summary>创建区服行并绑定点击事件。</summary>
