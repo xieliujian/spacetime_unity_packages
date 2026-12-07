@@ -1,0 +1,33 @@
+﻿using System.Text;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ST.Business.GM
+{
+    /// <summary>调试信息面板成员定义，集中存放显示字段与采样状态。</summary>
+    public partial class ShellDebugInfoPanel
+    {
+        /// <summary>性能信息刷新间隔。</summary>
+        const float REFRESH_INTERVAL = 0.5f;
+
+        /// <summary>调试信息文本。</summary>
+        [SerializeField]
+        Text m_ContentText;
+
+        /// <summary>打开 GM 面板的按钮。</summary>
+        [SerializeField]
+        Button m_GmButton;
+
+        /// <summary>复用的文本拼接缓冲。</summary>
+        readonly StringBuilder m_ContentBuilder = new StringBuilder(256);
+
+        /// <summary>当前帧率。</summary>
+        float m_Fps;
+
+        /// <summary>帧率采样计时。</summary>
+        float m_FpsTimer;
+
+        /// <summary>帧率采样帧数。</summary>
+        int m_FpsFrameCount;
+    }
+}
