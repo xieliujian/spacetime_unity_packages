@@ -25,6 +25,13 @@ namespace ST.Business.Login
                 panelCanvas.overrideSorting = true;
             }
 
+            GraphicRaycaster raycaster = gameObject.GetComponent<GraphicRaycaster>();
+            bool hasRaycaster = raycaster != null;
+            if (!hasRaycaster)
+            {
+                gameObject.AddComponent<GraphicRaycaster>();
+            }
+
             LoginUIUtility.SetFont(m_Font);
 
             m_CanvasGroup = gameObject.GetComponent<CanvasGroup>();
