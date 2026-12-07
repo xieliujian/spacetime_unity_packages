@@ -20,5 +20,8 @@
         AnimationClip,
         AudioClip,
         ScriptableObject,
+
+        /// <summary>映射为 <see cref="TextAsset"/>。</summary>
+        TextAsset,
     }
 }

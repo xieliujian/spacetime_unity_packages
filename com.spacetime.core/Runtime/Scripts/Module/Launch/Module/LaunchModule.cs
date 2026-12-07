@@ -8,6 +8,12 @@ namespace ST.Core.Launch
     /// </summary>
     public sealed partial class LaunchModule : ILogicModule
     {
+        /// <summary>创建启动模块并登记全局实例。</summary>
+        public LaunchModule()
+        {
+            s_Instance = this;
+        }
+
         /// <summary>逻辑模块初始化入口；节点树在 Launch 时才创建，这里不做事先准备。</summary>
         public override void DoInit()
         {

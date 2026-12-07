@@ -169,6 +169,9 @@ namespace ST.Core
                 case ResourceType.Bytes:
                     nativeType = typeof(byte[]);
                     break;
+                case ResourceType.TextAsset:
+                    nativeType = typeof(UnityEngine.TextAsset);
+                    break;
             }
 
             return nativeType;

@@ -1,0 +1,53 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using ST.Core.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ST.Business.Login
+{
+    /// <summary>登录表单成员定义部分，集中存放界面引用、协程与临时数据。</summary>
+    public partial class LoginFormalPanel : AbstractPanel
+    {
+        LoginModule m_Module; // 登录模块
+
+        [SerializeField]
+        Font m_Font; // 登录界面字体
+
+        CanvasGroup m_CanvasGroup; // 面板根透明度
+        CanvasGroup m_ContentCanvasGroup; // 登录主内容透明度
+        Text m_TitleText; // 游戏标题
+        Text m_SubtitleText; // 标题副文本
+        InputField m_AccountInput; // 账号输入框
+        Image m_AccountBackground; // 账号输入框背景
+        Button m_ServerButton; // 区服选择按钮
+        Image m_ServerStateIcon; // 区服状态点
+        Text m_ServerNameText; // 区服名称
+        Text m_ServerStateText; // 区服状态文本
+        Button m_EnterButton; // 开始游戏按钮
+        Text m_EnterButtonText; // 开始游戏按钮文本
+        CanvasGroup m_EnterCanvasGroup; // 开始游戏按钮透明度
+        Toggle m_AgreementToggle; // 用户协议勾选
+        Button m_ProtocolButton; // 用户协议链接
+        Button m_PrivacyButton; // 隐私指引链接
+        Button m_NoticeButton; // 公告按钮
+        Button m_AccountButton; // 账号按钮
+        Button m_RepairButton; // 修复按钮
+        Button m_AdultButton; // 适龄提示按钮
+        Text m_VersionText; // 版本号
+        Text m_LegalText; // 底部健康游戏提示
+        Text m_IsbnText; // 出版物号
+        RectTransform m_ToastRoot; // 浮动提示根节点
+        Text m_ToastText; // 浮动提示文本
+        CanvasGroup m_ToastCanvasGroup; // 浮动提示透明度
+        LoginModalView m_Modal; // 通用弹窗
+
+        readonly List<LoginServerInfo> m_TempServers = new List<LoginServerInfo>(8); // 刷新区服时的临时列表
+
+        Coroutine m_ToastRoutine; // 浮动提示协程
+        Coroutine m_PreviewRoutine; // 演示登录协程
+        Coroutine m_FadeRoutine; // 淡入协程
+        bool m_IsSubscribed; // 是否已订阅模块事件
+        bool m_IsClosed; // 面板是否已关闭
+    }
+}

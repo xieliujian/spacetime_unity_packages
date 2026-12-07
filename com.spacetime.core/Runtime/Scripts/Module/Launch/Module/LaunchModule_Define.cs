@@ -1,4 +1,5 @@
-﻿using ST.Core.Logging;
+﻿using ST.Core;
+using ST.Core.Logging;
 
 namespace ST.Core.Launch
 {
@@ -7,6 +8,12 @@ namespace ST.Core.Launch
     /// </summary>
     public sealed partial class LaunchModule
     {
+        /// <summary>最近创建的启动模块实例。</summary>
+        static LaunchModule s_Instance;
+
+        /// <summary>打开登录界面事件。</summary>
+        readonly RunEvent m_OpenLoginPanelEvent = new RunEvent();
+
         /// <summary>标准启动根顺序节点；Launch 之前为 null。</summary>
         LaunchNode m_RootNode;
 
@@ -18,6 +25,24 @@ namespace ST.Core.Launch
 
         /// <summary>根节点失败是否已经写入日志，避免每帧重复记录。</summary>
         bool m_IsFailureLogged;
+
+        /// <summary>最近创建的启动模块实例；未创建时为 null。</summary>
+        public static LaunchModule S
+        {
+            get
+            {
+                return s_Instance;
+            }
+        }
+
+        /// <summary>打开登录界面事件。</summary>
+        public RunEvent openLoginPanelEvent
+        {
+            get
+            {
+                return m_OpenLoginPanelEvent;
+            }
+        }
 
         /// <summary>对外暴露的当前状态，供调用方轮询启动进度。</summary>
         public LaunchNodeState state
