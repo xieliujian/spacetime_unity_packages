@@ -24,16 +24,18 @@ namespace ST.Business.Login
         /// <param name="args">打开参数。</param>
         protected override void OnOpen(object[] args)
         {
+            bool hasModule = m_Module != null;
+            if (!hasModule)
+            {
+                STLogger.LogError("[Login] LoginFormalPanel 打开失败：LoginModule 尚未创建。");
+                return;
+            }
+
             m_IsClosed = false;
             SubscribeEvents();
             RefreshAll();
             StartFadeIn();
-
-            bool hasModule = m_Module != null;
-            if (hasModule)
-            {
-                m_Module.NotifyLoginPanelOpened();
-            }
+            m_Module.NotifyLoginPanelOpened();
         }
 
         /// <summary>面板关闭时取消事件订阅并停止协程。</summary>
