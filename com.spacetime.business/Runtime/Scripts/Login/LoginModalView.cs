@@ -30,6 +30,12 @@ namespace ST.Business.Login
         Button m_CancelButton; // 取消按钮
         [SerializeField]
         Button m_ConfirmButton; // 确定按钮
+
+        [SerializeField]
+        Button m_OverlayButton; // 遮罩按钮
+
+        [SerializeField]
+        Button m_CloseButton; // 关闭按钮
         Run m_ConfirmAction; // 确认回调
         string m_LinkUrl; // 当前链接
         [SerializeField]
@@ -118,6 +124,13 @@ namespace ST.Business.Login
         /// <summary>创建遮罩、米色主体、滚动区与按钮。</summary>
         void BuildUI()
         {
+            bool hasStaticLayout = m_PanelRect != null;
+            if (hasStaticLayout)
+            {
+                WireCallbacks();
+                return;
+            }
+
             RectTransform rect = transform as RectTransform;
             LoginUIUtility.Stretch(rect);
 
@@ -129,6 +142,7 @@ namespace ST.Business.Login
             overlayButton.targetGraphic = overlay;
             overlayButton.transition = Selectable.Transition.None;
             overlayButton.onClick.AddListener(Hide);
+            m_OverlayButton = overlayButton;
 
             Sprite panelSprite = LoginUIUtility.GetRoundedSprite(24);
             Image panel = LoginUIUtility.CreateImage("Panel", transform, LoginUITheme.MODAL_BG_COLOR, panelSprite,
@@ -165,6 +179,7 @@ namespace ST.Business.Login
             closeRect.pivot = new Vector2(1f, 1f);
             closeRect.anchoredPosition = new Vector2(-18f, -14f);
             closeRect.sizeDelta = new Vector2(54f, 54f);
+            m_CloseButton = closeButton;
 
             RectTransform viewport = LoginUIUtility.CreateRect("Viewport", panel.transform);
             RectMask2D mask = viewport.gameObject.AddComponent<RectMask2D>();
@@ -240,6 +255,40 @@ namespace ST.Business.Login
             StyleModalButton(m_CancelButton);
             StyleModalButton(m_ConfirmButton);
             m_ScrollRect.content = m_MessageText.rectTransform;
+        }
+
+        /// <summary>静态预制体已摆好结构时，只补遮罩、关闭与底部按钮的回调。</summary>
+        void WireCallbacks()
+        {
+            bool hasOverlay = m_OverlayButton != null;
+            if (hasOverlay)
+            {
+                m_OverlayButton.onClick.AddListener(Hide);
+            }
+
+            bool hasClose = m_CloseButton != null;
+            if (hasClose)
+            {
+                m_CloseButton.onClick.AddListener(Hide);
+            }
+
+            bool hasLink = m_LinkButton != null;
+            if (hasLink)
+            {
+                m_LinkButton.onClick.AddListener(OnClickLink);
+            }
+
+            bool hasCancel = m_CancelButton != null;
+            if (hasCancel)
+            {
+                m_CancelButton.onClick.AddListener(Hide);
+            }
+
+            bool hasConfirm = m_ConfirmButton != null;
+            if (hasConfirm)
+            {
+                m_ConfirmButton.onClick.AddListener(OnClickConfirm);
+            }
         }
 
         /// <summary>给弹窗按钮文字加粗并加描边。</summary>
