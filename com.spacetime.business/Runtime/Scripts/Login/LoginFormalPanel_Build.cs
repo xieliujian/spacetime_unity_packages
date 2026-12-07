@@ -307,7 +307,7 @@ namespace ST.Business.Login
             }
             else
             {
-                TextMeshProUGUI swapText = LoginUIUtility.CreateText("Swap", background.transform, "⇅", 32,
+                TextMeshProUGUI swapText = LoginUIUtility.CreateText("Swap", background.transform, "↑↓", 26,
                     LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
                 LoginUIUtility.AddOutline(swapText, LoginUITheme.TEXT_OUTLINE, 2f);
                 RectTransform swapRect = swapText.rectTransform;

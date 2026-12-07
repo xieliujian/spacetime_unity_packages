@@ -17,6 +17,7 @@ namespace ST.Business.Login
     {
         static Font s_Font; // 缓存登录界面字体
         static TMP_FontAsset s_TmpFont; // 缓存运行时生成的 TMP 字体
+        static readonly List<OutlineMaterialEntry> s_OutlineMaterials = new List<OutlineMaterialEntry>(4); // 描边材质缓存
         static Sprite s_CircleSprite; // 缓存圆形 Sprite
         static Sprite s_WhiteSprite; // 缓存纯白 Sprite
         static Sprite s_VerticalFadeSprite; // 缓存纵向渐变 Sprite
@@ -151,10 +152,10 @@ namespace ST.Business.Login
             return text;
         }
 
-        /// <summary>给 TMP 文本设置描边，提升亮背景上的可读性。</summary>
+        /// <summary>给 TMP 文本设置描边，按颜色与宽度复用材质，避免共享材质被全局覆盖。</summary>
         /// <param name="text">目标文本。</param>
         /// <param name="color">描边颜色。</param>
-        /// <param name="distance">描边距离。</param>
+        /// <param name="distance">描边距离，按像素换算成 SDF 描边宽度。</param>
         public static void AddOutline(TextMeshProUGUI text, Color color, float distance)
         {
             bool isTextNull = text == null;
@@ -163,8 +164,16 @@ namespace ST.Business.Login
                 return;
             }
 
-            text.outlineColor = color;
-            text.outlineWidth = Mathf.Clamp(distance * 0.035f, 0.05f, 0.4f);
+            float width = Mathf.Clamp(distance * 0.035f, 0.05f, 0.4f);
+            Material outlineMaterial = GetOutlineMaterial(color, width);
+            bool hasMaterial = outlineMaterial != null;
+            if (!hasMaterial)
+            {
+                return;
+            }
+
+            text.extraPadding = true;
+            text.fontSharedMaterial = outlineMaterial;
         }
 
         /// <summary>创建带背景的文本按钮。</summary>
@@ -316,6 +325,7 @@ namespace ST.Business.Login
             if (isChanged)
             {
                 s_TmpFont = null;
+                s_OutlineMaterials.Clear();
             }
         }
 
@@ -333,13 +343,86 @@ namespace ST.Business.Login
             bool isFontNull = font == null;
             if (isFontNull)
             {
+                TMP_FontAsset missingFontAsset = GetDefaultTmpFont("登录界面源字体为空");
+                return missingFontAsset;
+            }
+
+            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA,
+                2048, 2048, AtlasPopulationMode.Dynamic, true);
+            bool isAssetNull = fontAsset == null;
+            if (isAssetNull)
+            {
+                TMP_FontAsset fallbackAsset = GetDefaultTmpFont("TMP_FontAsset.CreateFontAsset 返回空");
+                return fallbackAsset;
+            }
+
+            fontAsset.name = "fzhjtTmpRuntime";
+            s_TmpFont = fontAsset;
+            return s_TmpFont;
+        }
+
+        /// <summary>动态字体创建失败时回退到 TMP 默认字体，保证文字仍然可见。</summary>
+        /// <param name="reason">失败原因，写入日志便于排查。</param>
+        /// <returns>TMP 默认字体，未导入 TMP 资源时可能为空。</returns>
+        static TMP_FontAsset GetDefaultTmpFont(string reason)
+        {
+            TMP_FontAsset defaultFont = TMP_Settings.defaultFontAsset;
+            bool isDefaultNull = defaultFont == null;
+            if (isDefaultNull)
+            {
+                STLogger.LogErrorF("登录界面 TMP 字体不可用：{0}，且未找到 TMP 默认字体。", reason);
                 return null;
             }
 
-            s_TmpFont = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA,
-                1024, 1024, AtlasPopulationMode.Dynamic, true);
-            s_TmpFont.name = "fzhjtTmpRuntime";
+            STLogger.LogWarningF("登录界面 TMP 字体不可用：{0}，改用 TMP 默认字体。", reason);
+            s_TmpFont = defaultFont;
             return s_TmpFont;
+        }
+
+        /// <summary>按颜色与宽度获取描边材质，相同组合只创建一次，保持 TMP 批处理。</summary>
+        /// <param name="color">描边颜色。</param>
+        /// <param name="width">SDF 描边宽度。</param>
+        /// <returns>可用于 TMP 文本的描边材质。</returns>
+        static Material GetOutlineMaterial(Color color, float width)
+        {
+            for (int i = 0; i < s_OutlineMaterials.Count; ++i)
+            {
+                OutlineMaterialEntry entry = s_OutlineMaterials[i];
+                bool isColorMatched = entry.color == color;
+                bool isWidthMatched = Mathf.Abs(entry.width - width) < 0.001f;
+                if (isColorMatched && isWidthMatched)
+                {
+                    return entry.material;
+                }
+            }
+
+            TMP_FontAsset fontAsset = GetTmpFont();
+            bool isFontNull = fontAsset == null;
+            if (isFontNull)
+            {
+                return null;
+            }
+
+            Material baseMaterial = fontAsset.material;
+            bool isBaseNull = baseMaterial == null;
+            if (isBaseNull)
+            {
+                return null;
+            }
+
+            Material outlineMaterial = new Material(baseMaterial);
+            outlineMaterial.name = "fzhjtTmpRuntime Outline";
+            outlineMaterial.EnableKeyword("OUTLINE_ON");
+            outlineMaterial.SetColor(ShaderUtilities.ID_OutlineColor, color);
+            outlineMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, width);
+            outlineMaterial.SetFloat(ShaderUtilities.ID_OutlineSoftness, 0f);
+
+            OutlineMaterialEntry newEntry = new OutlineMaterialEntry();
+            newEntry.color = color;
+            newEntry.width = width;
+            newEntry.material = outlineMaterial;
+            s_OutlineMaterials.Add(newEntry);
+            return outlineMaterial;
         }
 
         /// <summary>把 UGUI 文本锚点转换为 TMP 对齐方式。</summary>
@@ -549,6 +632,14 @@ namespace ST.Business.Login
                 new Vector2(0.5f, 0.5f), 100f);
             s_VerticalFadeSprite.name = "LoginVerticalFade";
             return s_VerticalFadeSprite;
+        }
+
+        /// <summary>描边材质缓存条目，按颜色与宽度复用同一份材质。</summary>
+        struct OutlineMaterialEntry
+        {
+            public Color color; // 描边颜色
+            public float width; // SDF 描边宽度
+            public Material material; // 生成的描边材质
         }
     }
 }
