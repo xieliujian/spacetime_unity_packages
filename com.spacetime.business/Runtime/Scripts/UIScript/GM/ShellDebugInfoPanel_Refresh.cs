@@ -24,8 +24,8 @@ namespace ST.Business.GM
             m_ContentBuilder.Clear();
             m_ContentBuilder.AppendFormat("FPS: {0:F1}\n", m_Fps);
             m_ContentBuilder.AppendFormat("GC: {0}\n", gcCount);
-            m_ContentBuilder.AppendFormat("MO: {0:F1} / {1:F1} MB\n", monoUsedMb, monoHeapMb);
-            m_ContentBuilder.AppendFormat("SC: {0} x {1}\n", Screen.width, Screen.height);
+            m_ContentBuilder.AppendFormat("MO: {0:F1}/{1:F1}M\n", monoUsedMb, monoHeapMb);
+            m_ContentBuilder.AppendFormat("SC: {0}x{1}\n", Screen.width, Screen.height);
             m_ContentBuilder.AppendFormat("PL: {0}\n", Application.platform);
             m_ContentBuilder.AppendFormat("VER: {0}", Application.version);
 
