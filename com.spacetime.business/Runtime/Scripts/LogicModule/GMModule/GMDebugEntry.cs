@@ -16,6 +16,9 @@ namespace ST.Business.GM
         /// <summary>按钮与屏幕边缘的间距。</summary>
         const float BUTTON_MARGIN = 24f;
 
+        /// <summary>ShellDebugInfo 预制体路径。</summary>
+        const string SHELL_DEBUG_INFO_PATH = "Internal/LaunchShell/ShellDebugInfo";
+
         /// <summary>按钮背景颜色。</summary>
         static readonly Color s_ButtonColor = new Color(0.42f, 0.44f, 0.46f, 0.96f);
 
@@ -25,9 +28,17 @@ namespace ST.Business.GM
         /// <summary>常驻入口画布根节点。</summary>
         RectTransform m_CanvasRoot;
 
-        /// <summary>创建画布与 GM 按钮。</summary>
+        /// <summary>优先加载 ShellDebugInfo 面板，缺失时回退到内置 GM 按钮。</summary>
         void Awake()
         {
+            GameObject panelPrefab = Resources.Load<GameObject>(SHELL_DEBUG_INFO_PATH);
+            bool hasPanelPrefab = panelPrefab != null;
+            if (hasPanelPrefab)
+            {
+                Instantiate(panelPrefab, transform, false);
+                return;
+            }
+
             CreateCanvas();
             CreateButton();
         }
