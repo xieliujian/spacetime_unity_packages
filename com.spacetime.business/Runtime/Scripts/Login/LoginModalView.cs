@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace ST.Business.Login
 {
     /// <summary>
-    /// 登录界面通用弹窗，支持文本消息、区服列表与二次确认。
+    /// 登录界面通用弹窗，按参考工程使用米色面板、深棕文字和双列区服列表。
     /// </summary>
     public class LoginModalView : MonoBehaviour
     {
@@ -22,13 +22,26 @@ namespace ST.Business.Login
         Button m_ConfirmButton; // 确定按钮
         Run m_ConfirmAction; // 确认回调
         string m_LinkUrl; // 当前链接
+        Sprite m_StatusGreen; // 流畅状态图标
+        Sprite m_StatusYellow; // 繁忙状态图标
+        Sprite m_StatusGrey; // 维护状态图标
+        Sprite m_StatusRed; // 爆满状态图标
         readonly List<LoginServerInfo> m_TempServers = new List<LoginServerInfo>(8); // 区服列表临时容器
 
-        /// <summary>绑定登录模块并创建弹窗结构。</summary>
+        /// <summary>绑定登录模块与状态图标并创建弹窗结构。</summary>
         /// <param name="module">登录模块。</param>
-        public void Initialize(LoginModule module)
+        /// <param name="statusGreen">流畅图标。</param>
+        /// <param name="statusYellow">繁忙图标。</param>
+        /// <param name="statusGrey">维护图标。</param>
+        /// <param name="statusRed">爆满图标。</param>
+        public void Initialize(LoginModule module, Sprite statusGreen, Sprite statusYellow, Sprite statusGrey,
+            Sprite statusRed)
         {
             m_Module = module;
+            m_StatusGreen = statusGreen;
+            m_StatusYellow = statusYellow;
+            m_StatusGrey = statusGrey;
+            m_StatusRed = statusRed;
             BuildUI();
             Hide();
         }
@@ -88,7 +101,7 @@ namespace ST.Business.Login
             gameObject.SetActive(false);
         }
 
-        /// <summary>创建遮罩、主体、滚动区与按钮。</summary>
+        /// <summary>创建遮罩、米色主体、滚动区与按钮。</summary>
         void BuildUI()
         {
             RectTransform rect = transform as RectTransform;
@@ -103,46 +116,49 @@ namespace ST.Business.Login
             overlayButton.transition = Selectable.Transition.None;
             overlayButton.onClick.AddListener(Hide);
 
-            Sprite panelSprite = LoginUIUtility.GetRoundedSprite(22);
-            Image panel = LoginUIUtility.CreateImage("Panel", transform, LoginUITheme.PANEL_COLOR, panelSprite,
+            Sprite panelSprite = LoginUIUtility.GetRoundedSprite(24);
+            Image panel = LoginUIUtility.CreateImage("Panel", transform, LoginUITheme.MODAL_BG_COLOR, panelSprite,
                 Image.Type.Sliced);
             panel.raycastTarget = true;
+            Outline panelOutline = panel.gameObject.AddComponent<Outline>();
+            panelOutline.effectColor = LoginUITheme.MODAL_OUTLINE_COLOR;
+            panelOutline.effectDistance = new Vector2(3f, -3f);
             m_PanelRect = panel.rectTransform;
             m_PanelRect.anchorMin = new Vector2(0.5f, 0.5f);
             m_PanelRect.anchorMax = new Vector2(0.5f, 0.5f);
             m_PanelRect.pivot = new Vector2(0.5f, 0.5f);
             m_PanelRect.anchoredPosition = Vector2.zero;
-            m_PanelRect.sizeDelta = new Vector2(800f, 660f);
+            m_PanelRect.sizeDelta = new Vector2(1000f, 760f);
             Button panelButton = panel.gameObject.AddComponent<Button>();
             panelButton.targetGraphic = panel;
             panelButton.transition = Selectable.Transition.None;
 
-            m_TitleText = LoginUIUtility.CreateText("Title", panel.transform, string.Empty,
-                LoginUITheme.MODAL_TITLE_FONT_SIZE, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
+            m_TitleText = LoginUIUtility.CreateText("Title", panel.transform, string.Empty, 36,
+                LoginUITheme.MODAL_TEXT_COLOR, TextAnchor.MiddleCenter);
+            m_TitleText.fontStyle = FontStyle.Bold;
             RectTransform titleRect = m_TitleText.rectTransform;
             titleRect.anchorMin = new Vector2(0f, 1f);
             titleRect.anchorMax = new Vector2(1f, 1f);
             titleRect.pivot = new Vector2(0.5f, 1f);
-            titleRect.anchoredPosition = new Vector2(0f, -26f);
-            titleRect.sizeDelta = new Vector2(-100f, 54f);
+            titleRect.anchoredPosition = new Vector2(0f, -22f);
+            titleRect.sizeDelta = new Vector2(-120f, 56f);
 
-            Button closeButton = LoginUIUtility.CreateButton("Close", panel.transform, "×",
-                LoginUITheme.MODAL_TITLE_FONT_SIZE, new Color(1f, 1f, 1f, 0.08f),
-                LoginUITheme.TEXT_SECONDARY, Hide);
+            Button closeButton = LoginUIUtility.CreateButton("Close", panel.transform, "×", 38,
+                new Color(1f, 0.62f, 0.20f, 1f), Color.white, Hide);
             RectTransform closeRect = closeButton.GetComponent<RectTransform>();
             closeRect.anchorMin = new Vector2(1f, 1f);
             closeRect.anchorMax = new Vector2(1f, 1f);
             closeRect.pivot = new Vector2(1f, 1f);
-            closeRect.anchoredPosition = new Vector2(-20f, -18f);
-            closeRect.sizeDelta = new Vector2(48f, 48f);
+            closeRect.anchoredPosition = new Vector2(-18f, -14f);
+            closeRect.sizeDelta = new Vector2(54f, 54f);
 
             RectTransform viewport = LoginUIUtility.CreateRect("Viewport", panel.transform);
             RectMask2D mask = viewport.gameObject.AddComponent<RectMask2D>();
             mask.padding = Vector4.zero;
             viewport.anchorMin = new Vector2(0f, 0f);
             viewport.anchorMax = new Vector2(1f, 1f);
-            viewport.offsetMin = new Vector2(42f, 112f);
-            viewport.offsetMax = new Vector2(-42f, -96f);
+            viewport.offsetMin = new Vector2(46f, 96f);
+            viewport.offsetMax = new Vector2(-46f, -88f);
 
             m_ScrollRect = viewport.gameObject.AddComponent<ScrollRect>();
             m_ScrollRect.horizontal = false;
@@ -151,9 +167,9 @@ namespace ST.Business.Login
             m_ScrollRect.scrollSensitivity = 36f;
             m_ScrollRect.viewport = viewport;
 
-            m_MessageText = LoginUIUtility.CreateText("Message", viewport, string.Empty,
-                LoginUITheme.MODAL_CONTENT_FONT_SIZE, LoginUITheme.TEXT_SECONDARY, TextAnchor.UpperLeft);
-            m_MessageText.lineSpacing = 1.25f;
+            m_MessageText = LoginUIUtility.CreateText("Message", viewport, string.Empty, 25,
+                LoginUITheme.MODAL_TEXT_COLOR, TextAnchor.UpperLeft);
+            m_MessageText.lineSpacing = 1.3f;
             RectTransform messageRect = m_MessageText.rectTransform;
             messageRect.anchorMin = new Vector2(0f, 1f);
             messageRect.anchorMax = new Vector2(1f, 1f);
@@ -171,14 +187,17 @@ namespace ST.Business.Login
             m_ServerListRoot.pivot = new Vector2(0.5f, 1f);
             m_ServerListRoot.anchoredPosition = Vector2.zero;
             m_ServerListRoot.sizeDelta = Vector2.zero;
-            VerticalLayoutGroup listLayout = m_ServerListRoot.gameObject.AddComponent<VerticalLayoutGroup>();
-            listLayout.spacing = 12f;
-            listLayout.padding = new RectOffset(0, 0, 0, 12);
-            listLayout.childAlignment = TextAnchor.UpperCenter;
-            listLayout.childControlWidth = true;
-            listLayout.childControlHeight = true;
-            listLayout.childForceExpandWidth = true;
-            listLayout.childForceExpandHeight = false;
+
+            GridLayoutGroup grid = m_ServerListRoot.gameObject.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(430f, 96f);
+            grid.spacing = new Vector2(18f, 18f);
+            grid.padding = new RectOffset(12, 12, 12, 12);
+            grid.startCorner = GridLayoutGroup.Corner.UpperLeft;
+            grid.startAxis = GridLayoutGroup.Axis.Horizontal;
+            grid.childAlignment = TextAnchor.UpperCenter;
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 2;
+
             ContentSizeFitter listFitter = m_ServerListRoot.gameObject.AddComponent<ContentSizeFitter>();
             listFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             listFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -188,22 +207,38 @@ namespace ST.Business.Login
             m_ActionRoot.anchorMin = new Vector2(0.5f, 0f);
             m_ActionRoot.anchorMax = new Vector2(0.5f, 0f);
             m_ActionRoot.pivot = new Vector2(0.5f, 0f);
-            m_ActionRoot.anchoredPosition = new Vector2(0f, 28f);
-            m_ActionRoot.sizeDelta = new Vector2(620f, 58f);
+            m_ActionRoot.anchoredPosition = new Vector2(0f, 22f);
+            m_ActionRoot.sizeDelta = new Vector2(680f, 58f);
 
-            m_LinkButton = LoginUIUtility.CreateButton("Link", m_ActionRoot, "打开网页", 22,
-                LoginUITheme.SECONDARY_BUTTON_COLOR, LoginUITheme.TEXT_PRIMARY, OnClickLink);
-            LoginUIUtility.SetLayoutSize(m_LinkButton.GetComponent<RectTransform>(), 180f, 54f);
+            m_LinkButton = LoginUIUtility.CreateButton("Link", m_ActionRoot, "打开网页", 24,
+                new Color(1f, 0.99f, 0.93f, 1f), LoginUITheme.MODAL_TEXT_COLOR, OnClickLink);
+            LoginUIUtility.SetLayoutSize(m_LinkButton.GetComponent<RectTransform>(), 190f, 54f);
 
-            m_CancelButton = LoginUIUtility.CreateButton("Cancel", m_ActionRoot, "取消", 22,
-                LoginUITheme.SECONDARY_BUTTON_COLOR, LoginUITheme.TEXT_PRIMARY, Hide);
-            LoginUIUtility.SetLayoutSize(m_CancelButton.GetComponent<RectTransform>(), 160f, 54f);
+            m_CancelButton = LoginUIUtility.CreateButton("Cancel", m_ActionRoot, "取消", 24,
+                new Color(1f, 0.99f, 0.93f, 1f), LoginUITheme.MODAL_TEXT_COLOR, Hide);
+            LoginUIUtility.SetLayoutSize(m_CancelButton.GetComponent<RectTransform>(), 170f, 54f);
 
-            m_ConfirmButton = LoginUIUtility.CreateButton("Confirm", m_ActionRoot, "确定", 22,
-                LoginUITheme.BUTTON_COLOR, new Color(0.18f, 0.12f, 0.04f, 1f), OnClickConfirm);
-            LoginUIUtility.SetLayoutSize(m_ConfirmButton.GetComponent<RectTransform>(), 160f, 54f);
+            m_ConfirmButton = LoginUIUtility.CreateButton("Confirm", m_ActionRoot, "确定", 24,
+                LoginUITheme.MODAL_ROW_SELECTED_COLOR, LoginUITheme.MODAL_TEXT_COLOR, OnClickConfirm);
+            LoginUIUtility.SetLayoutSize(m_ConfirmButton.GetComponent<RectTransform>(), 170f, 54f);
 
+            StyleModalButton(m_LinkButton);
+            StyleModalButton(m_CancelButton);
+            StyleModalButton(m_ConfirmButton);
             m_ScrollRect.content = m_MessageText.rectTransform;
+        }
+
+        /// <summary>给弹窗按钮文字加粗并加描边。</summary>
+        /// <param name="button">目标按钮。</param>
+        void StyleModalButton(Button button)
+        {
+            Text label = button.GetComponentInChildren<Text>();
+            bool hasLabel = label != null;
+            if (hasLabel)
+            {
+                label.fontStyle = FontStyle.Bold;
+                LoginUIUtility.AddOutline(label, new Color(1f, 0.96f, 0.84f, 0.75f), 1.5f);
+            }
         }
 
         /// <summary>准备文本内容并切换视图。</summary>
@@ -252,15 +287,13 @@ namespace ST.Business.Login
                 rowObject.layer = layer;
                 rowObject.transform.SetParent(m_ServerListRoot, false);
                 LoginServerRow row = rowObject.GetComponent<LoginServerRow>();
-                row.Initialize(m_Module, server, isSelected, OnServerSelected);
-
-                LayoutElement layoutElement = rowObject.AddComponent<LayoutElement>();
-                layoutElement.preferredHeight = LoginDefine.SERVER_ROW_HEIGHT;
-                layoutElement.minHeight = LoginDefine.SERVER_ROW_HEIGHT;
+                row.Initialize(m_Module, server, isSelected, OnServerSelected, m_StatusGreen, m_StatusYellow,
+                    m_StatusGrey, m_StatusRed);
             }
 
             Canvas.ForceUpdateCanvases();
-            LayoutRebuilder.ForceRebuildLayoutImmediate(m_ServerListRoot);
+            RectTransform listRect = m_ServerListRoot;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(listRect);
             m_ScrollRect.verticalNormalizedPosition = 1f;
         }
 

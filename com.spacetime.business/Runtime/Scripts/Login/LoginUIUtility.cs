@@ -145,12 +145,25 @@ namespace ST.Business.Login
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
 
-            Shadow shadow = rect.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = LoginUITheme.SHADOW_COLOR;
-            shadow.effectDistance = new Vector2(1.5f, -1.5f);
             return text;
         }
 
+        /// <summary>给文本添加描边，提升亮背景上的可读性。</summary>
+        /// <param name="text">目标文本。</param>
+        /// <param name="color">描边颜色。</param>
+        /// <param name="distance">描边距离。</param>
+        public static void AddOutline(Text text, Color color, float distance)
+        {
+            bool isTextNull = text == null;
+            if (isTextNull)
+            {
+                return;
+            }
+
+            Outline outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = color;
+            outline.effectDistance = new Vector2(distance, -distance);
+        }
         /// <summary>创建带背景的文本按钮。</summary>
         /// <param name="name">节点名称。</param>
         /// <param name="parent">父节点。</param>

@@ -105,11 +105,12 @@ namespace ST.Business.Login
 
             bool needInput = m_Module.isNeedInputAccount;
             m_AccountInput.interactable = needInput;
-            Color accountColor = LoginUITheme.FIELD_COLOR;
+            Color accountColor = Color.white;
             if (!needInput)
             {
-                accountColor = new Color(accountColor.r, accountColor.g, accountColor.b, 0.18f);
+                accountColor = new Color(1f, 1f, 1f, 0.55f);
             }
+
             m_AccountBackground.color = accountColor;
         }
 
@@ -280,7 +281,8 @@ namespace ST.Business.Login
             {
                 m_ServerNameText.text = "请选择区服";
                 m_ServerStateText.text = string.Empty;
-                m_ServerStateIcon.color = LoginUITheme.STATUS_MAINTENANCE;
+                m_ServerStateIcon.sprite = ResolveStatusSprite(LoginServerLoadState.Maintenance);
+                m_ServerStateIcon.color = Color.white;
                 return;
             }
 
@@ -300,7 +302,10 @@ namespace ST.Business.Login
                 stateText = "维护中";
             }
 
-            m_ServerStateIcon.color = stateColor;
+            LoginServerLoadState loadState = (LoginServerLoadState)loadStateValue;
+            Sprite statusSprite = ResolveStatusSprite(loadState);
+            m_ServerStateIcon.sprite = statusSprite;
+            m_ServerStateIcon.color = Color.white;
             m_ServerStateText.color = stateColor;
             m_ServerStateText.text = stateText;
         }

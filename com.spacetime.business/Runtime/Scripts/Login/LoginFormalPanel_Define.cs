@@ -14,6 +14,45 @@ namespace ST.Business.Login
         [SerializeField]
         Font m_Font; // 登录界面字体
 
+        [SerializeField]
+        Sprite m_Logo; // 游戏 Logo
+
+        [SerializeField]
+        Sprite m_PillSprite; // 深色胶囊背景
+
+        [SerializeField]
+        Sprite m_FunctionButtonSprite; // 功能按钮圆形底
+
+        [SerializeField]
+        Sprite m_AnnouncementIcon; // 公告图标
+
+        [SerializeField]
+        Sprite m_AccountIcon; // 账号图标
+
+        [SerializeField]
+        Sprite m_RepairIcon; // 修复图标
+
+        [SerializeField]
+        Sprite m_SwapIcon; // 区服切换图标
+
+        [SerializeField]
+        Sprite m_StatusGreen; // 流畅状态图标
+
+        [SerializeField]
+        Sprite m_StatusYellow; // 繁忙状态图标
+
+        [SerializeField]
+        Sprite m_StatusGrey; // 维护状态图标
+
+        [SerializeField]
+        Sprite m_StatusRed; // 爆满状态图标
+
+        [SerializeField]
+        Sprite m_CheckboxBackground; // 协议勾选框底
+
+        [SerializeField]
+        Sprite m_Checkmark; // 协议勾选标记
+
         CanvasGroup m_CanvasGroup; // 面板根透明度
         CanvasGroup m_ContentCanvasGroup; // 登录主内容透明度
         Text m_TitleText; // 游戏标题
