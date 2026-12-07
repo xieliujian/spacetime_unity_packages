@@ -22,6 +22,15 @@ namespace ST.Business.Login
         [SerializeField]
         Image m_Background; // 行底色
 
+        [SerializeField]
+        Button m_RowButton; // 行按钮
+
+        [SerializeField]
+        Image m_StateIcon; // 状态图标
+
+        [SerializeField]
+        TextMeshProUGUI m_NameText; // 区服名称
+
         /// <summary>创建区服行并绑定点击事件。</summary>
         /// <param name="module">登录模块。</param>
         /// <param name="serverInfo">区服数据。</param>
@@ -48,6 +57,13 @@ namespace ST.Business.Login
         /// <param name="isSelected">是否为当前选中区服。</param>
         void BuildUI(bool isSelected)
         {
+            bool hasStaticLayout = m_Background != null;
+            if (hasStaticLayout)
+            {
+                ApplyLayout(isSelected);
+                return;
+            }
+
             Color backgroundColor = isSelected
                 ? LoginUITheme.MODAL_ROW_SELECTED_COLOR
                 : LoginUITheme.MODAL_ROW_COLOR;
@@ -65,6 +81,7 @@ namespace ST.Business.Login
             button.targetGraphic = m_Background;
             button.transition = Selectable.Transition.ColorTint;
             button.onClick.AddListener(OnClick);
+            m_RowButton = button;
 
             Sprite statusSprite = GetStatusSprite();
             bool hasStatusSprite = statusSprite != null;
@@ -79,6 +96,7 @@ namespace ST.Business.Login
                 dotRect.pivot = new Vector2(0.5f, 0.5f);
                 dotRect.anchoredPosition = new Vector2(36f, 0f);
                 dotRect.sizeDelta = new Vector2(26f, 26f);
+                m_StateIcon = dot;
             }
 
             string serverName = m_ServerInfo.name;
@@ -90,6 +108,38 @@ namespace ST.Business.Login
             nameRect.anchorMax = new Vector2(1f, 1f);
             nameRect.offsetMin = new Vector2(64f, 0f);
             nameRect.offsetMax = new Vector2(-24f, 0f);
+            m_NameText = nameText;
+        }
+
+        /// <summary>静态预制体已摆好行结构时，只刷新底色、状态图标、名称与点击回调。</summary>
+        /// <param name="isSelected">是否为当前选中区服。</param>
+        void ApplyLayout(bool isSelected)
+        {
+            Color backgroundColor = isSelected
+                ? LoginUITheme.MODAL_ROW_SELECTED_COLOR
+                : LoginUITheme.MODAL_ROW_COLOR;
+            m_Background.color = backgroundColor;
+
+            Sprite statusSprite = GetStatusSprite();
+            bool hasStateIcon = m_StateIcon != null;
+            if (hasStateIcon)
+            {
+                m_StateIcon.sprite = statusSprite;
+                bool hasStatusSprite = statusSprite != null;
+                m_StateIcon.enabled = hasStatusSprite;
+            }
+
+            bool hasNameText = m_NameText != null;
+            if (hasNameText)
+            {
+                m_NameText.text = m_ServerInfo.name;
+            }
+
+            bool hasButton = m_RowButton != null;
+            if (hasButton)
+            {
+                m_RowButton.onClick.AddListener(OnClick);
+            }
         }
 
         /// <summary>点击后写入选中区服并关闭弹窗。</summary>
