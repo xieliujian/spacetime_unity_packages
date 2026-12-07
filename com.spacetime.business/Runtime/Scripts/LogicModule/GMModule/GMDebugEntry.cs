@@ -34,9 +34,6 @@ namespace ST.Business.GM
         /// <summary>ShellDebugInfo 预制体文件名。</summary>
         const string SHELL_DEBUG_INFO_FILENAME = "ShellDebugInfo";
 
-        /// <summary>UI Bundle 不可用时的 Resources 回退路径。</summary>
-        const string SHELL_DEBUG_INFO_RESOURCE_PATH = "Internal/LaunchShell/ShellDebugInfo";
-
         /// <summary>按钮背景颜色。</summary>
         static readonly Color s_ButtonColor = new Color(0.42f, 0.44f, 0.46f, 0.96f);
 
@@ -61,8 +58,8 @@ namespace ST.Business.GM
             CreateButton();
         }
 
-        /// <summary>优先从 UI Bundle 加载调试面板，失败时回退到 Resources。</summary>
-        /// <returns>可实例化的面板预制体，找不到时返回 null。</returns>
+        /// <summary>从 UI Bundle 加载调试面板。</summary>
+        /// <returns>可实例化的面板预制体，加载失败时返回 null。</returns>
         GameObject LoadPanelPrefab()
         {
             ResourceModule resourceModule = ResourceModule.instance;
@@ -79,8 +76,7 @@ namespace ST.Business.GM
                 }
             }
 
-            GameObject fallbackPrefab = Resources.Load<GameObject>(SHELL_DEBUG_INFO_RESOURCE_PATH);
-            return fallbackPrefab;
+            return null;
         }
 
         /// <summary>销毁时移除按钮监听。</summary>
