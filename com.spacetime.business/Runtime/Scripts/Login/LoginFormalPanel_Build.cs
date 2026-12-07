@@ -48,12 +48,83 @@ namespace ST.Business.Login
                 LoginUIUtility.GetWhiteSprite(), Image.Type.Simple);
             LoginUIUtility.Stretch(shade.rectTransform);
 
+            bool hasStaticLayout = m_TitleText != null;
+            if (hasStaticLayout)
+            {
+                WireCallbacks();
+                return;
+            }
+
             BuildTitle();
             BuildTopFunctions();
             BuildLoginContent();
             BuildBottomText();
             BuildToast();
             BuildModal();
+        }
+
+        /// <summary>静态预制体已经摆好控件时，只补按钮与输入框的回调。</summary>
+        void WireCallbacks()
+        {
+            bool hasNotice = m_NoticeButton != null;
+            if (hasNotice)
+            {
+                m_NoticeButton.onClick.AddListener(OnClickNotice);
+            }
+
+            bool hasAccount = m_AccountButton != null;
+            if (hasAccount)
+            {
+                m_AccountButton.onClick.AddListener(OnClickAccount);
+            }
+
+            bool hasRepair = m_RepairButton != null;
+            if (hasRepair)
+            {
+                m_RepairButton.onClick.AddListener(OnClickRepair);
+            }
+
+            bool hasServer = m_ServerButton != null;
+            if (hasServer)
+            {
+                m_ServerButton.onClick.AddListener(OnClickServer);
+            }
+
+            bool hasEnter = m_EnterButton != null;
+            if (hasEnter)
+            {
+                m_EnterButton.onClick.AddListener(OnClickEnter);
+            }
+
+            bool hasAdult = m_AdultButton != null;
+            if (hasAdult)
+            {
+                m_AdultButton.onClick.AddListener(OnClickAdult);
+            }
+
+            bool hasProtocol = m_ProtocolButton != null;
+            if (hasProtocol)
+            {
+                m_ProtocolButton.onClick.AddListener(OnClickProtocol);
+            }
+
+            bool hasPrivacy = m_PrivacyButton != null;
+            if (hasPrivacy)
+            {
+                m_PrivacyButton.onClick.AddListener(OnClickPrivacy);
+            }
+
+            bool hasInput = m_AccountInput != null;
+            if (hasInput)
+            {
+                m_AccountInput.onEndEdit.AddListener(OnAccountEndEdit);
+            }
+
+            bool hasToggle = m_AgreementToggle != null;
+            if (hasToggle)
+            {
+                m_AgreementToggle.onValueChanged.AddListener(OnAgreementChanged);
+            }
         }
 
         /// <summary>创建左上角游戏 Logo。</summary>
