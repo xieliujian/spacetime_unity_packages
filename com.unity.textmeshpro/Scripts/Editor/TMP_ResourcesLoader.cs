@@ -42,7 +42,10 @@ namespace TMPro.EditorUtilities
             //    //TMPro.TMP_StyleSheet.LoadDefaultStyleSheet();
 
             //    //ShaderVariantCollection collection = new ShaderVariantCollection();
-            //    //Shader s0 = Shader.Find("TextMeshPro/Mobile/Distance Field");
+            #region SP TMP 着色器改名
+            // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+            //    //Shader s0 = Shader.Find("SpaceTime/TMP/Mobile/Distance_Field");
+            #endregion
             //    //ShaderVariantCollection.ShaderVariant tmp_Variant = new ShaderVariantCollection.ShaderVariant(s0, UnityEngine.Rendering.PassType.Normal, string.Empty);
 
             //    //collection.Add(tmp_Variant);

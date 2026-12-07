@@ -229,7 +229,10 @@ namespace TMPro
             fontAsset.usedGlyphRects = new List<GlyphRect>();
 
             // Create new Material and Add it as Sub-Asset
-            Shader default_Shader = Shader.Find("TextMeshPro/Distance Field");
+            #region SP TMP 着色器改名
+            // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+            Shader default_Shader = Shader.Find("SpaceTime/TMP/Distance_Field");
+            #endregion
             Material tmp_material = new Material(default_Shader);
 
             tmp_material.name = texture.name + " Material";

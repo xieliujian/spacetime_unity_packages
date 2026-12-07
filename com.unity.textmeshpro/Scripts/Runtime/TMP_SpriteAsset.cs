@@ -112,7 +112,10 @@ namespace TMPro
             ShaderUtilities.GetShaderPropertyIDs();
 
             // Add a new material
-            Shader shader = Shader.Find("TextMeshPro/Sprite");
+            #region SP TMP 着色器改名
+            // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+            Shader shader = Shader.Find("SpaceTime/TMP/Sprite");
+            #endregion
             Material tempMaterial = new Material(shader);
             tempMaterial.SetTexture(ShaderUtilities.ID_MainTex, spriteSheet);
             tempMaterial.hideFlags = HideFlags.HideInHierarchy;

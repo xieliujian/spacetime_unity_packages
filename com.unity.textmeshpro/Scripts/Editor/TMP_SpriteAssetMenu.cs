@@ -311,7 +311,10 @@ namespace TMPro.EditorUtilities
         /// <param name="spriteAsset"></param>
         private static void AddDefaultMaterial(TMP_SpriteAsset spriteAsset)
         {
-            Shader shader = Shader.Find("TextMeshPro/Sprite");
+            #region SP TMP 着色器改名
+            // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+            Shader shader = Shader.Find("SpaceTime/TMP/Sprite");
+            #endregion
             Material material = new Material(shader);
             material.SetTexture(ShaderUtilities.ID_MainTex, spriteAsset.spriteSheet);
 

@@ -115,7 +115,10 @@ namespace TMPro
             get
             {
                 if (k_ShaderRef_MobileSDF == null)
-                    k_ShaderRef_MobileSDF = Shader.Find("TextMeshPro/Mobile/Distance Field");
+                    #region SP TMP 着色器改名
+                    // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+                    k_ShaderRef_MobileSDF = Shader.Find("SpaceTime/TMP/Mobile/Distance_Field");
+                    #endregion
 
                 return k_ShaderRef_MobileSDF;
             }
@@ -130,7 +133,10 @@ namespace TMPro
             get
             {
                 if (k_ShaderRef_MobileBitmap == null)
-                    k_ShaderRef_MobileBitmap = Shader.Find("TextMeshPro/Mobile/Bitmap");
+                    #region SP TMP 着色器改名
+                    // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+                    k_ShaderRef_MobileBitmap = Shader.Find("SpaceTime/TMP/Mobile/Bitmap");
+                    #endregion
 
                 return k_ShaderRef_MobileBitmap;
             }
@@ -230,10 +236,16 @@ namespace TMPro
 
                 // Set internal shader references
                 if (k_ShaderRef_MobileSDF == null)
-                    k_ShaderRef_MobileSDF = Shader.Find("TextMeshPro/Mobile/Distance Field");
+                    #region SP TMP 着色器改名
+                    // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+                    k_ShaderRef_MobileSDF = Shader.Find("SpaceTime/TMP/Mobile/Distance_Field");
+                    #endregion
 
                 if (k_ShaderRef_MobileBitmap == null)
-                    k_ShaderRef_MobileBitmap = Shader.Find("TextMeshPro/Mobile/Bitmap");
+                    #region SP TMP 着色器改名
+                    // SP 修改：着色器统一改用包内 SpaceTime/TMP 命名。
+                    k_ShaderRef_MobileBitmap = Shader.Find("SpaceTime/TMP/Mobile/Bitmap");
+                    #endregion
             }
         }
 
