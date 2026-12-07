@@ -18,6 +18,13 @@ namespace ST.Business.GM
         [SerializeField]
         Button m_OpenButton;
 
+        /// <summary>可拖动的面板根节点。</summary>
+        [SerializeField]
+        RectTransform m_PanelRoot;
+
+        /// <summary>面板所在画布，用于换算拖动位移。</summary>
+        Canvas m_Canvas;
+
         /// <summary>复用的文本拼接缓冲。</summary>
         readonly StringBuilder m_ContentBuilder = new StringBuilder(256);
 

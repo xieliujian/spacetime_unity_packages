@@ -8,6 +8,8 @@ namespace ST.Business.GM
         /// <summary>初始化隐藏按钮监听。</summary>
         void Awake()
         {
+            m_Canvas = GetComponent<Canvas>();
+
             bool hasOpenButton = m_OpenButton != null;
             if (hasOpenButton)
             {
