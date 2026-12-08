@@ -18,11 +18,13 @@ float _StencilWriteMask;
 float _StencilReadMask;
 float _CullMode;
 float _ColorMask;
-float4 _FaceTex_ST;
 CBUFFER_END
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _MainTex;
 sampler2D _FaceTex;
+
+// 非材质属性变量，不放入 UnityPerMaterial。
+float4 _FaceTex_ST;
 
 struct appdata_t {
 	float4 vertex		: POSITION;
