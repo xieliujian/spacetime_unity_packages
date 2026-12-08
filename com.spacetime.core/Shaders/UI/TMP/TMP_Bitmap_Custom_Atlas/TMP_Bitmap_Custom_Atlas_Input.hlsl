@@ -18,6 +18,7 @@ float _StencilWriteMask;
 float _StencilReadMask;
 float _CullMode;
 float _ColorMask;
+float _Padding;
 float4 _FaceTex_ST;
 CBUFFER_END
 // 贴图采样器不能放进常量缓冲，单独声明。
