@@ -358,7 +358,7 @@ namespace ST.Business.Login
             iconRect.sizeDelta = new Vector2(22f, 22f);
 
             m_ServerNameText = LoginUIUtility.CreateText("ServerName", background.transform,
-                "主干测试1服", LoginUITheme.NORMAL_FONT_SIZE, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleLeft);
+                "主干测试1服", LoginUITheme.NORMAL_FONT_SIZE, LoginUITheme.TEXT_PRIMARY, TextAnchor.MiddleCenter);
             m_ServerNameText.fontStyle = FontStyles.Bold;
             LoginUIUtility.AddOutline(m_ServerNameText, LoginUITheme.TEXT_OUTLINE, 2f);
             RectTransform nameRect = m_ServerNameText.rectTransform;
