@@ -3,7 +3,7 @@
 
 #include "UnityCG.cginc"
 #include "UnityUI.cginc"
-#include "../Common/TMPProperties.hlsl"
+#include "TMP_SDFProperties.hlsl"
 #include "../TMPro.hlsl"
 #include "../../Common/UIMask.hlsl"
 
