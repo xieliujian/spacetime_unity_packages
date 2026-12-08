@@ -67,6 +67,8 @@ float _StencilWriteMask;
 float _StencilReadMask;
 float _CullMode;
 float _ColorMask;
+float4 _FaceTex_ST;
+float4 _OutlineTex_ST;
 CBUFFER_END
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _FaceTex;
@@ -76,8 +78,6 @@ samplerCUBE _Cube;
 sampler2D _MainTex;
 
 // 非材质属性变量，不放入 UnityPerMaterial。
-float4 _FaceTex_ST;
-float4 _OutlineTex_ST;
 float4x4 _EnvMatrix;
 
 #include "../Common/TMPro.hlsl"
