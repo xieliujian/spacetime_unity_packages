@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using ST.Core.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -24,7 +25,7 @@ namespace ST.Business.GM
 
             int historyIndex = m_Module.historyCount - 1 - index;
             string command = m_Module.GetHistoryItem(historyIndex);
-            Text label = FindCellText(root);
+            TMP_Text label = FindCellText(root);
             if (label != null)
             {
                 string displayName = m_Module.GetCommandDisplayName(command);

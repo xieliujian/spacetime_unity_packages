@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using ST.Core.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -106,7 +107,7 @@ namespace ST.Business.GM
             }
 
             GMMenuInfo menu = m_MenuList[index];
-            Text label = FindCellText(root);
+            TMP_Text label = FindCellText(root);
             if (label != null)
             {
                 label.text = string.Format("{0} ({1})", menu.menuName, menu.commandCount);
@@ -135,7 +136,7 @@ namespace ST.Business.GM
             }
 
             GMCommandInfo info = m_CommandList[index];
-            Text label = FindCellText(root);
+            TMP_Text label = FindCellText(root);
             if (label != null)
             {
                 string displayName = string.IsNullOrEmpty(info.buttonName) ? info.command : info.buttonName;
@@ -279,13 +280,13 @@ namespace ST.Business.GM
         /// <summary>查找列表项中的文本组件。</summary>
         /// <param name="root">列表项根节点。</param>
         /// <returns>文本组件，未找到时返回 null。</returns>
-        Text FindCellText(Transform root)
+        TMP_Text FindCellText(Transform root)
         {
             Transform textTransform = root.Find("Graphic/BtnNameText");
             bool hasTextTransform = textTransform != null;
             if (hasTextTransform)
             {
-                Text text = textTransform.GetComponent<Text>();
+                TMP_Text text = textTransform.GetComponent<TMP_Text>();
                 bool hasText = text != null;
                 if (hasText)
                 {
@@ -293,7 +294,7 @@ namespace ST.Business.GM
                 }
             }
 
-            Text fallbackText = root.GetComponentInChildren<Text>(true);
+            TMP_Text fallbackText = root.GetComponentInChildren<TMP_Text>(true);
             return fallbackText;
         }
 
