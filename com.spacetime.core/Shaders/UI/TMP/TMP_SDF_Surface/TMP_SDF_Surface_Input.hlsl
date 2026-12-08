@@ -20,12 +20,6 @@ float _BevelOffset;
 float _BevelWidth;
 float _BevelClamp;
 float _BevelRoundness;
-float _LightAngle;
-float4 _SpecularColor;
-float _SpecularPower;
-float _Reflectivity;
-float _Diffuse;
-float _Ambient;
 float _BumpOutline;
 float _BumpFace;
 float4 _ReflectFaceColor;
@@ -63,6 +57,12 @@ samplerCUBE _Cube;
 sampler2D _MainTex;
 
 // 非材质属性变量，不放入 UnityPerMaterial。
+float _LightAngle;
+float4 _SpecularColor;
+float _SpecularPower;
+float _Reflectivity;
+float _Diffuse;
+float _Ambient;
 float4x4 _EnvMatrix;
 
 #include "../Common/TMPro.hlsl"
