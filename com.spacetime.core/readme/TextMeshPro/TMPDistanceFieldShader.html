@@ -1158,7 +1158,7 @@ output.param = float4(scale, 0, 0, bias);</code></pre>
 
       <h2>距离怎么变成图集数值</h2>
       <p>采样点取像素中心。距离为负表示在字形外，为正表示在字形内。padding 为 2 像素时，换算公式是 <code>a = 0.5 + d / 4</code>，边缘 d = 0 对应 0.5。</p>
-            <figure class="figure">
+                  <figure class="figure">
         <svg viewBox="0 0 720 560" role="img" aria-label="在中的字形上标注采样点距离与图集数值">
           <text x="360" y="26" fill="#97a3b2" font-size="12" text-anchor="middle">在「中」的竖笔末端标注采样点：距离 d 与图集数值 a</text>
           <path d="M260,60 L260,470 M280,60 L280,470 M300,60 L300,470 M320,60 L320,470 M340,60 L340,470 M360,60 L360,470 M380,60 L380,470 M400,60 L400,470 M420,60 L420,470 M440,60 L440,470 M460,60 L460,470 M480,60 L480,470 M500,60 L500,470 M260,60 L500,60 M260,80 L500,80 M260,100 L500,100 M260,120 L500,120 M260,140 L500,140 M260,160 L500,160 M260,180 L500,180 M260,200 L500,200 M260,220 L500,220 M260,240 L500,240 M260,260 L500,260 M260,280 L500,280 M260,300 L500,300 M260,320 L500,320 M260,340 L500,340 M260,360 L500,360 M260,380 L500,380 M260,400 L500,400 M260,420 L500,420 M260,440 L500,440 M260,460 L500,460" stroke="#242c37" stroke-width="0.5" opacity="0.5" fill="none"/>
@@ -1169,27 +1169,27 @@ output.param = float4(scale, 0, 0, bias);</code></pre>
           <line x1="380" y1="410" x2="380" y2="510" stroke="#6ea8fe" stroke-dasharray="3 3" stroke-width="0.8"/>
           <line x1="382" y1="420" x2="556" y2="420" stroke="#6ea8fe" stroke-width="0.8" opacity="0.55"/>
           <circle cx="380" cy="420" r="4" fill="#6ea8fe"/>
-          <rect x="562" y="414" width="12" height="12" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="582" y="424" fill="#e6edf3" font-size="10">d = -2.0   a = 0.00</text>
+          <rect x="562" y="414" width="12" height="12" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="582" y="424" fill="#e6edf3" font-size="10">d = +2.0   a = 1.00</text>
           <line x1="382" y1="440" x2="556" y2="440" stroke="#6ea8fe" stroke-width="0.8" opacity="0.55"/>
           <circle cx="380" cy="440" r="4" fill="#6ea8fe"/>
-          <rect x="562" y="434" width="12" height="12" fill="rgb(28,51,38)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="582" y="444" fill="#e6edf3" font-size="10">d = -1.0   a = 0.25</text>
+          <rect x="562" y="434" width="12" height="12" fill="rgb(58,135,82)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="582" y="444" fill="#e6edf3" font-size="10">d = +1.0   a = 0.75</text>
           <line x1="382" y1="460" x2="556" y2="460" stroke="#6ea8fe" stroke-width="0.8" opacity="0.55"/>
           <circle cx="380" cy="460" r="4" fill="#6ea8fe"/>
           <rect x="562" y="454" width="12" height="12" fill="rgb(42,90,60)" stroke="#242c37" stroke-width="0.5"/>
           <text x="582" y="464" fill="#e6edf3" font-size="10">d = 0.0   a = 0.50</text>
           <line x1="382" y1="480" x2="556" y2="480" stroke="#6ea8fe" stroke-width="0.8" opacity="0.55"/>
           <circle cx="380" cy="480" r="4" fill="#6ea8fe"/>
-          <rect x="562" y="474" width="12" height="12" fill="rgb(58,135,82)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="582" y="484" fill="#e6edf3" font-size="10">d = +1.0   a = 0.75</text>
+          <rect x="562" y="474" width="12" height="12" fill="rgb(28,51,38)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="582" y="484" fill="#e6edf3" font-size="10">d = -1.0   a = 0.25</text>
           <line x1="382" y1="500" x2="556" y2="500" stroke="#6ea8fe" stroke-width="0.8" opacity="0.55"/>
           <circle cx="380" cy="500" r="4" fill="#6ea8fe"/>
-          <rect x="562" y="494" width="12" height="12" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="582" y="504" fill="#e6edf3" font-size="10">d = +2.0   a = 1.00</text>
+          <rect x="562" y="494" width="12" height="12" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="582" y="504" fill="#e6edf3" font-size="10">d = -2.0   a = 0.00</text>
           <text x="360" y="540" fill="#97a3b2" font-size="11" text-anchor="middle">网格每格 20 像素，采样点取像素中心，a = 0.5 + d / 4</text>
         </svg>
-        <figcaption>在字形上直接标注：采样点取像素中心，d 是到边缘的像素距离，a 是换算后的图集数值。竖笔末端向外，离边缘越远数值越接近 0。</figcaption>
+        <figcaption>在字形上直接标注：采样点取像素中心，d 是到边缘的像素距离，正数在字内，负数在字外。竖笔内部接近 1，向外两个像素已经接近 0。</figcaption>
       </figure>
 
       <h2>同一批像素在四种 scale 下</h2>
