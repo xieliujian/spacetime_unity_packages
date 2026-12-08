@@ -58,14 +58,14 @@ SubShader {
 	LOD 300
 	Cull [_CullMode]
 
-	CGPROGRAM
+	HLSLPROGRAM
 	#pragma surface PixShader Lambert alpha:blend vertex:VertShader noforwardadd nolightmap nodirlightmap
 	#pragma target 3.0
 	#pragma shader_feature __ GLOW_ON
 
 	#include "TMP_SDF_Surface_Mobile/TMP_SDF_Surface_Mobile_Input.hlsl"
 	#include "TMP_SDF_Surface_Mobile/TMP_SDF_Surface_Mobile_ForwardPass.hlsl"
-	ENDCG
+	ENDHLSL
 
 	// Pass to render object as a shadow caster
 	Pass
@@ -77,12 +77,12 @@ SubShader {
 		Fog {Mode Off}
 		ZWrite On ZTest LEqual Cull Off
 
-		CGPROGRAM
+		HLSLPROGRAM
 		#pragma vertex vert
 		#pragma fragment frag
 		#pragma multi_compile_shadowcaster
 		#include "TMP_SDF_Surface_Mobile/TMP_SDF_Surface_Mobile_ShadowCaster.hlsl"
-		ENDCG
+		ENDHLSL
 	}
 }
 
