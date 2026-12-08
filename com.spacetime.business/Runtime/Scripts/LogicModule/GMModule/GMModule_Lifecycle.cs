@@ -1,5 +1,8 @@
 ﻿using UnityEngine;
 
+using ST.Core.Logging;
+using ST.Core.UI;
+
 namespace ST.Business.GM
 {
     /// <summary>
@@ -20,12 +23,14 @@ namespace ST.Business.GM
             }
 
             RegisterPanelUIData();
-            CreateMobileEntry();
+            RegisterDebugInfoUIData();
+            TryOpenDebugInfo();
         }
 
         /// <summary>逐帧统计帧率并检测面板快捷键与移动端三指点击。</summary>
         public override void DoUpdate()
         {
+            TryOpenDebugInfo();
             UpdateFps();
 
             bool isHotkeyEnabled = m_EnableHotkey;
@@ -68,7 +73,7 @@ namespace ST.Business.GM
         public override void DoClose()
         {
             CloseGMBox();
-            DestroyMobileEntry();
+            CloseDebugInfo();
 
             m_CommandMap.Clear();
             m_CommandOrder.Clear();
@@ -88,38 +93,68 @@ namespace ST.Business.GM
             }
         }
 
-        /// <summary>创建移动端常驻入口，仅在启用快捷键时生效。</summary>
-        void CreateMobileEntry()
+        /// <summary>注册调试信息面板的 UIData。</summary>
+        void RegisterDebugInfoUIData()
         {
-            bool isEntryExists = m_EntryObject != null;
-            if (isEntryExists)
-            {
-                return;
-            }
-
-            bool isEntryEnabled = m_EnableHotkey;
-            if (!isEntryEnabled)
-            {
-                return;
-            }
-
-            GameObject entryObject = new GameObject("GMDebugEntry");
-            entryObject.AddComponent<GMDebugEntry>();
-            Object.DontDestroyOnLoad(entryObject);
-            m_EntryObject = entryObject;
+            UIData data = new UIData();
+            data.uiID = GMDefine.DEBUG_INFO_UI_ID;
+            data.name = GMDefine.DEBUG_INFO_FILENAME;
+            data.path = GMDefine.PANEL_PATH;
+            data.filename = GMDefine.DEBUG_INFO_FILENAME;
+            data.suffix = GMDefine.PANEL_SUFFIX;
+            data.type = typeof(ShellDebugInfoPanel);
+            data.sortLayer = PanelSortLayer.Top;
+            data.cacheCount = 1;
+            data.isSingleton = true;
+            UIDataTable.Register(data);
         }
 
-        /// <summary>销毁移动端常驻入口。</summary>
-        void DestroyMobileEntry()
+        /// <summary>在 UIModule 就绪后打开调试信息面板。</summary>
+        void TryOpenDebugInfo()
         {
-            bool isEntryExists = m_EntryObject != null;
-            if (!isEntryExists)
+            bool isEnabled = m_EnableHotkey;
+            bool isOpened = m_IsDebugInfoOpened;
+            if (!isEnabled || isOpened)
             {
                 return;
             }
 
-            Object.Destroy(m_EntryObject);
-            m_EntryObject = null;
+            UIModule uiModule = UIModule.S;
+            bool hasUIModule = uiModule != null;
+            if (!hasUIModule)
+            {
+                return;
+            }
+
+            int panelID = uiModule.OpenTopPanel(GMDefine.DEBUG_INFO_UI_ID);
+            bool isOpenSucceeded = panelID >= 0;
+            if (isOpenSucceeded)
+            {
+                m_IsDebugInfoOpened = true;
+                return;
+            }
+
+            STLogger.LogErrorF("GMModule 打开调试信息面板失败：uiID={0}，路径 {1}{2}。",
+                GMDefine.DEBUG_INFO_UI_ID, GMDefine.PANEL_PATH, GMDefine.DEBUG_INFO_FILENAME);
+        }
+
+        /// <summary>关闭调试信息面板。</summary>
+        void CloseDebugInfo()
+        {
+            bool isOpened = m_IsDebugInfoOpened;
+            if (!isOpened)
+            {
+                return;
+            }
+
+            UIModule uiModule = UIModule.S;
+            bool hasUIModule = uiModule != null;
+            if (hasUIModule)
+            {
+                uiModule.ClosePanel(GMDefine.DEBUG_INFO_UI_ID);
+            }
+
+            m_IsDebugInfoOpened = false;
         }
     }
 }

@@ -1,9 +1,11 @@
 ﻿using UnityEngine;
 
+using ST.Core.UI;
+
 namespace ST.Business.GM
 {
-    /// <summary>精简调试信息面板，显示运行性能概况并提供 GM 面板入口。</summary>
-    public partial class ShellDebugInfoPanel : MonoBehaviour
+    /// <summary>精简调试信息面板，由 UIModule 管理并显示运行性能概况。</summary>
+    public partial class ShellDebugInfoPanel : AbstractPanel
     {
     }
 }

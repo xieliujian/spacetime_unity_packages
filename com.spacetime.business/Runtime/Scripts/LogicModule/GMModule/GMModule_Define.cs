@@ -78,8 +78,8 @@ namespace ST.Business.GM
         /// <summary>是否启用快捷键开关面板。</summary>
         bool m_EnableHotkey = true;
 
-        /// <summary>移动端常驻入口对象。</summary>
-        GameObject m_EntryObject;
+        /// <summary>调试信息面板是否已打开。</summary>
+        bool m_IsDebugInfoOpened;
 
         /// <summary>是否在初始化时注册内置通用命令。</summary>
         bool m_RegisterBuiltinCommands = true;

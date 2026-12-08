@@ -5,10 +5,10 @@ namespace ST.Business.GM
     /// <summary>调试信息面板生命周期部分，处理按钮监听与性能采样。</summary>
     public partial class ShellDebugInfoPanel
     {
-        /// <summary>初始化隐藏按钮监听。</summary>
-        void Awake()
+        /// <summary>面板创建时缓存画布并绑定隐藏按钮。</summary>
+        protected override void OnCreate()
         {
-            m_Canvas = GetComponent<Canvas>();
+            m_Canvas = canvas;
 
             bool hasOpenButton = m_OpenButton != null;
             if (hasOpenButton)
@@ -17,14 +17,15 @@ namespace ST.Business.GM
             }
         }
 
-        /// <summary>面板启用时立即刷新一次内容。</summary>
-        void OnEnable()
+        /// <summary>面板打开时立即刷新一次内容。</summary>
+        /// <param name="args">打开参数。</param>
+        protected override void OnOpen(object[] args)
         {
             RefreshContent();
         }
 
-        /// <summary>销毁时移除隐藏按钮监听。</summary>
-        void OnDestroy()
+        /// <summary>面板销毁时移除隐藏按钮监听。</summary>
+        protected override void OnDispose()
         {
             bool hasOpenButton = m_OpenButton != null;
             if (hasOpenButton)

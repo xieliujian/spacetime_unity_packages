@@ -7,6 +7,7 @@
     {
         // 面板定义
         public const int PANEL_UI_ID = 9001; // GM 面板的 UIData 整型 ID
+        public const int DEBUG_INFO_UI_ID = 9002; // 调试信息面板的 UIData 整型 ID
 
 #if UI_ASSETBUNDLE
         public const string PANEL_PATH = "ui/prefab/"; // GM 面板 Bundle 目录
@@ -17,6 +18,7 @@
 #endif
 
         public const string PANEL_FILENAME = "GMBoxPanel"; // GM 面板 Prefab 文件名
+        public const string DEBUG_INFO_FILENAME = "ShellDebugInfo"; // 调试信息面板 Prefab 文件名
         public const int PANEL_SORT_INDEX = 1000; // 面板同层排序索引，保证位于普通面板之上
 
         // 菜单定义
