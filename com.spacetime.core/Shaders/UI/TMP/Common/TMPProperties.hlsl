@@ -1,0 +1,93 @@
+#ifndef TMP_PROPERTIES_INCLUDED
+#define TMP_PROPERTIES_INCLUDED
+
+// TMP 材质属性集中声明在 UnityPerMaterial 缓冲，满足 SRP Batcher 的布局要求。
+// 颜色与向量统一用 float4，贴图采样器单独声明。
+CBUFFER_START(UnityPerMaterial)
+float _FaceUVSpeedX;
+float _FaceUVSpeedY;
+float4 _FaceColor;
+float _FaceDilate;
+float4 _OutlineColor;
+float _OutlineUVSpeedX;
+float _OutlineUVSpeedY;
+float _OutlineWidth;
+float _OutlineSoftness;
+float _Bevel;
+float _BevelOffset;
+float _BevelWidth;
+float _BevelClamp;
+float _BevelRoundness;
+float _LightAngle;
+float4 _SpecularColor;
+float _SpecularPower;
+float _Reflectivity;
+float _Diffuse;
+float _Ambient;
+float _BumpOutline;
+float _BumpFace;
+float4 _ReflectFaceColor;
+float4 _ReflectOutlineColor;
+float4 _EnvMatrixRotation;
+float4 _UnderlayColor;
+float _UnderlayOffsetX;
+float _UnderlayOffsetY;
+float _UnderlayDilate;
+float _UnderlaySoftness;
+float4 _GlowColor;
+float _GlowOffset;
+float _GlowInner;
+float _GlowOuter;
+float _GlowPower;
+float _WeightNormal;
+float _WeightBold;
+float _ShaderFlags;
+float _ScaleRatioA;
+float _ScaleRatioB;
+float _ScaleRatioC;
+float _TextureWidth;
+float _TextureHeight;
+float _GradientScale;
+float _ScaleX;
+float _ScaleY;
+float _PerspectiveFilter;
+float _Sharpness;
+float _VertexOffsetX;
+float _VertexOffsetY;
+float4 _MaskCoord;
+float4 _ClipRect;
+float _MaskSoftnessX;
+float _MaskSoftnessY;
+float _StencilComp;
+float _Stencil;
+float _StencilOp;
+float _StencilWriteMask;
+float _StencilReadMask;
+float _CullMode;
+float _ColorMask;
+float _MaskInverse;
+float4 _MaskEdgeColor;
+float _MaskEdgeSoftness;
+float _MaskWipeControl;
+float4 _SpecColor;
+float _FaceShininess;
+float _OutlineShininess;
+float _MaskSoftness;
+float _Padding;
+float4 _Color;
+float _DiffusePower;
+float _UseUIAlphaClip;
+float4 _FaceTex_ST;
+float4 _OutlineTex_ST;
+float4x4 _EnvMatrix;
+float _MaskID;
+CBUFFER_END
+
+sampler2D _FaceTex;
+sampler2D _OutlineTex;
+sampler2D _BumpMap;
+samplerCUBE _Cube;
+sampler2D _MainTex;
+sampler2D _MaskTex;
+
+#endif

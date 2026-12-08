@@ -11,13 +11,11 @@ Varyings vert(Attributes v)
     OUT.worldPosition = mul(UNITY_MATRIX_M, v.positionOS);
     OUT.positionCS = positionCS;
 
-    float2 pixelSize = positionCS.w;
-    pixelSize /= float2(1, 1) * abs(mul((float2x2)UNITY_MATRIX_P, _ScreenParams.xy));
+    float2 pixelSize = GetUIPixelSize(positionCS, float2(1, 1));
 
-    float4 clampedRect = clamp(_ClipRect, -2e10, 2e10);
-    float2 maskUV = (v.positionOS.xy - clampedRect.xy) / (clampedRect.zw - clampedRect.xy);
+    float4 clampedRect = GetUIClipRect();
     OUT.uv = TRANSFORM_TEX(v.texcoord.xy, _MainTex);
-    OUT.mask = half4(v.positionOS.xy * 2 - clampedRect.xy - clampedRect.zw, 0.25 / (0.25 * half2(_UIMaskSoftnessX, _UIMaskSoftnessY) + abs(pixelSize.xy)));
+    OUT.mask = GetUIMaskParams(v.positionOS.xy, clampedRect, abs(pixelSize.xy), float2(_UIMaskSoftnessX, _UIMaskSoftnessY));
 
     OUT.color = v.color * _Color;
     return OUT;

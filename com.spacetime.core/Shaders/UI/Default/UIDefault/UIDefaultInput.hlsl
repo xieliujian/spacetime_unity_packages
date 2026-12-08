@@ -6,6 +6,7 @@
 #include "../../Common/UIFont.hlsl"
 #include "../../Common/UIGray.hlsl"
 #include "../../Common/UISoftClip.hlsl"
+#include "../../Common/UIMask.hlsl"
 
 // UI 顶点输入，由 CanvasRenderer 提交。
 struct Attributes
