@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using ST.Core;
+using ST.Core.Launch;
 using ST.Core.Logging;
 using ST.Core.UI;
 using UnityEngine;
@@ -256,11 +257,13 @@ namespace ST.Business.Login
             LoadPersistentState();
             LoadServerConfig();
             EnsureSelectedServer();
+            BindLaunchModule();
         }
 
         /// <summary>模块关闭：销毁登录界面并清理全局实例。</summary>
         public override void DoClose()
         {
+            UnbindLaunchModule();
             CloseLogin();
             m_Servers.Clear();
 
@@ -269,6 +272,39 @@ namespace ST.Business.Login
             {
                 s_Instance = null;
             }
+        }
+
+        /// <summary>绑定启动模块的打开登录界面事件，让登录流程由登录模块自身驱动。</summary>
+        void BindLaunchModule()
+        {
+            LaunchModule launchModule = LaunchModule.S;
+            bool hasLaunchModule = launchModule != null;
+            if (!hasLaunchModule)
+            {
+                STLogger.LogWarning("[Login] 未找到 LaunchModule，启动节点无法触发登录界面。");
+                return;
+            }
+
+            launchModule.openLoginPanelEvent.AddListener(OnLaunchOpenLoginPanel);
+        }
+
+        /// <summary>解除启动模块事件监听，避免模块关闭后残留回调。</summary>
+        void UnbindLaunchModule()
+        {
+            LaunchModule launchModule = LaunchModule.S;
+            bool hasLaunchModule = launchModule != null;
+            if (!hasLaunchModule)
+            {
+                return;
+            }
+
+            launchModule.openLoginPanelEvent.RemoveListener(OnLaunchOpenLoginPanel);
+        }
+
+        /// <summary>响应启动节点的打开登录界面事件。</summary>
+        void OnLaunchOpenLoginPanel()
+        {
+            OpenLogin();
         }
 
         /// <summary>设置进入游戏回调；回调内完成登录后应调用 <see cref="NotifyLoginResult"/>。</summary>
@@ -530,6 +566,14 @@ namespace ST.Business.Login
 
             m_IsOpen = true;
             m_PanelOpenedEvent.Invoke();
+
+            LaunchModule launchModule = LaunchModule.S;
+            bool hasLaunchModule = launchModule != null;
+            if (hasLaunchModule)
+            {
+                launchModule.NotifyLoginPanelOpened();
+            }
+
             STLogger.LogInfoF("[Login] 登录界面已打开，账号={0}，区服={1}", m_Account, m_SelectedServerId);
         }
 
