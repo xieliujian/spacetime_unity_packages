@@ -113,6 +113,29 @@ namespace UnityEngine.UI
         public static event Action<bool> onValueChangedGlobal;
         #endregion
 
+        #region LR Modify xlj UI 音效全局切换
+        /// <summary>
+        /// 是否触发全局页签音效，需要单独配音效的页签关闭此项。
+        /// </summary>
+        [SerializeField]
+        bool m_IsValueChangedGlobal = true;
+
+        /// <summary>
+        /// 是否触发全局页签音效，供需要单独配音效的页签关闭默认音效。
+        /// </summary>
+        public bool isValueChangedGlobal
+        {
+            get
+            {
+                return m_IsValueChangedGlobal;
+            }
+            set
+            {
+                m_IsValueChangedGlobal = value;
+            }
+        }
+        #endregion
+
         // Whether the toggle is on
         [Tooltip("Is the toggle currently on or off?")]
         [SerializeField]
@@ -291,7 +314,10 @@ namespace UnityEngine.UI
                 onValueChanged.Invoke(m_IsOn);
 
                 #region LR Modify xlj UI 音效全局切换
-                onValueChangedGlobal?.Invoke(m_IsOn);
+                if (m_IsValueChangedGlobal)
+                {
+                    onValueChangedGlobal?.Invoke(m_IsOn);
+                }
                 #endregion
             }
         }

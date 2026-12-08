@@ -1,7 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using ST.Core;
 using ST.Core.Logging;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
 
@@ -97,6 +99,9 @@ namespace ST.Business.GM
 
         /// <summary>列表项刷新回调。</summary>
         public CellUpdateDelegate onCellUpdate;
+
+        /// <summary>开始拖动时触发，供 UI 音效模块统一播放滑动音。</summary>
+        public static event Action onDragForSound;
 
         /// <summary>已创建的列表项。</summary>
         readonly List<GameObject> m_Cells = new List<GameObject>(CommonDefine.s_ListConst_32);
@@ -259,6 +264,22 @@ namespace ST.Business.GM
         public List<GameObject> GetAllCell()
         {
             return m_Cells;
+        }
+
+        /// <summary>开始拖动时通知全局滑动音效事件。</summary>
+        /// <param name="eventData">拖动事件参数。</param>
+        public override void OnBeginDrag(PointerEventData eventData)
+        {
+            base.OnBeginDrag(eventData);
+
+            bool isActive = IsActive();
+            bool isEnabled = enabled;
+            bool canDrag = horizontal || vertical;
+            bool needPlaySound = isActive && isEnabled && canDrag;
+            if (needPlaySound)
+            {
+                onDragForSound?.Invoke();
+            }
         }
 
         /// <summary>隐藏超出数量的列表项。</summary>

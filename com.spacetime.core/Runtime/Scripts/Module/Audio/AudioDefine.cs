@@ -15,6 +15,8 @@
         CommonClose = 202, // 通用返回
         CommonOperateSucc = 204, // 通用操作成功
         CommonOperate = 206, // 通用按钮点击
+        CommonSelect = 226, // 通用点选
+        UISlidCommon = 270, // 通用滑动
     }
 
     /// <summary>
@@ -30,7 +32,9 @@
         // 事件定义
         public const string k_EventUIClick = "event:/sfx/ui/UI_01/se_ui_click"; // 通用按钮点击
         public const string k_EventUIBack = "event:/sfx/ui/UI_01/se_ui_back"; // 通用返回
+        public const string k_EventUIClickCommon = "event:/sfx/ui/UI_01/se_ui_click_common"; // 通用点选
         public const string k_EventUISuccess = "event:/sfx/ui/UI_01/se_ui_success"; // 通用操作成功
+        public const string k_EventUISlid = "event:/sfx/ui/UI_01/se_ui_slid"; // 通用滑动
 
         // 存档键
         public const string k_PrefMasterVolume = "audio.master.volume"; // 总音量
@@ -56,6 +60,12 @@
                     break;
                 case AudioID.CommonOperateSucc:
                     eventPath = k_EventUISuccess;
+                    break;
+                case AudioID.CommonSelect:
+                    eventPath = k_EventUIClickCommon;
+                    break;
+                case AudioID.UISlidCommon:
+                    eventPath = k_EventUISlid;
                     break;
                 default:
                     eventPath = string.Empty;

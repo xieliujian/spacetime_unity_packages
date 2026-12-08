@@ -23,6 +23,14 @@ namespace UnityEngine.UI
         [SerializeField]
         private ButtonClickedEvent m_OnClick = new ButtonClickedEvent();
 
+        #region LR Modify xlj UI 音效全局点击
+        /// <summary>
+        /// 是否触发全局点击音效，需要单独配音效的按钮关闭此项。
+        /// </summary>
+        [SerializeField]
+        bool m_IsClickGlobal = true;
+        #endregion
+
         protected Button()
         {}
 
@@ -63,6 +71,23 @@ namespace UnityEngine.UI
 
         #region LR Modify xlj UI 音效全局点击
         /// <summary>
+        /// 是否触发全局点击音效，供需要单独配音效的按钮关闭默认音效。
+        /// </summary>
+        public bool isClickGlobal
+        {
+            get
+            {
+                return m_IsClickGlobal;
+            }
+            set
+            {
+                m_IsClickGlobal = value;
+            }
+        }
+        #endregion
+
+        #region LR Modify xlj UI 音效全局点击
+        /// <summary>
         /// 全部按钮点击的全局事件，供 UI 音效模块统一订阅，业务按钮不需要单独挂组件。
         /// </summary>
         public static event Action onClickGlobal;
@@ -77,7 +102,10 @@ namespace UnityEngine.UI
             m_OnClick.Invoke();
 
             #region LR Modify xlj UI 音效全局点击
-            onClickGlobal?.Invoke();
+            if (m_IsClickGlobal)
+            {
+                onClickGlobal?.Invoke();
+            }
             #endregion
         }
 
