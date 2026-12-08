@@ -16,12 +16,12 @@ float _CullMode;
 float _ColorMask;
 float4 _ClipRect;
 float _UseUIAlphaClip;
+float4 _MainTex_ST;
 CBUFFER_END
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _MainTex;
 
 // 非材质属性变量，不放入 UnityPerMaterial。
-float4 _MainTex_ST;
 float4 _TextureSampleAdd;
 
 struct appdata_t
