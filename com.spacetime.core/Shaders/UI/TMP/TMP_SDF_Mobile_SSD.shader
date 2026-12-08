@@ -92,10 +92,7 @@ SubShader {
 		#pragma multi_compile __ UNITY_UI_CLIP_RECT
 		#pragma multi_compile __ UNITY_UI_ALPHACLIP
 
-		#include "UnityCG.cginc"
-		#include "UnityUI.cginc"
-		#include "Common/TMPro_Properties.hlsl"
-
+		#include "TMP_SDF_Mobile_SSD/TMP_SDF_Mobile_SSD_Input.hlsl"
 		#include "TMP_SDF_Mobile_SSD/TMPro_Mobile.hlsl"
 
 		ENDCG
