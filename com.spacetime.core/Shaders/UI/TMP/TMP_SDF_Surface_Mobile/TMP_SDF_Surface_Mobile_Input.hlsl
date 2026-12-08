@@ -42,6 +42,10 @@ float _BevelRoundness;
 float4 _SpecularColor;
 float _SpecularPower;
 float _Reflectivity;
+float _FaceUVSpeedX;
+float _FaceUVSpeedY;
+float _OutlineUVSpeedX;
+float _OutlineUVSpeedY;
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _FaceTex;
 sampler2D _OutlineTex;
