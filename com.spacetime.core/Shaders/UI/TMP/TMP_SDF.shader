@@ -128,8 +128,8 @@ SubShader {
 		#pragma multi_compile __ UNITY_UI_CLIP_RECT
 		#pragma multi_compile __ UNITY_UI_ALPHACLIP
 
-		#include "TMP_SDF/TMP_SDFInput.hlsl"
-		#include "TMP_SDF/TMP_SDFForwardPass.hlsl"
+		#include "TMP_SDF/TMP_SDF_Input.hlsl"
+		#include "TMP_SDF/TMP_SDF_ForwardPass.hlsl"
 		ENDCG
 	}
 }
