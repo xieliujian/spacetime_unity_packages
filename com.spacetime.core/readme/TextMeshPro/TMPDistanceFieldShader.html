@@ -226,6 +226,30 @@
   .callout.warn { background: var(--warn-bg); border-left-color: #d29922; }
   .callout.danger { background: var(--danger-bg); border-left-color: #f85149; }
 
+  .figure {
+    margin: 16px 0 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .figure svg text {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+  }
+
+  .figure figcaption {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
   .axis {
     margin: 16px 0 22px;
   }
@@ -353,6 +377,7 @@
     </div>
     <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="文档页签">
       <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">概览</button>
+      <button class="tab" role="tab" id="tab-basics" aria-controls="panel-basics" aria-selected="false">理解 SDF</button>
       <button class="tab" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false">数据与参数</button>
       <button class="tab" role="tab" id="tab-vertex" aria-controls="panel-vertex" aria-selected="false">顶点阶段</button>
       <button class="tab" role="tab" id="tab-pixel" aria-controls="panel-pixel" aria-selected="false">片元阶段</button>
@@ -394,11 +419,17 @@
       </table>
 
       <h2>核心公式</h2>
-      <pre><code>alpha        = tex2D(_MainTex, uv).a        // 字体图集里存的 SDF 距离
-d            = alpha * scale                 // 距离换算到当前像素尺度
-coverage     = saturate(d - bias)            // 阈值化，得到带抗锯齿的字形覆盖率
-color        = faceColor * coverage</code></pre>
-      <p>同一个图集可以在任意字号下保持清晰，原因是缩放只改变 <code>scale</code> 与阈值，字形轮廓由距离场重建。</p>
+      <pre><code>distance = tex2D(_MainTex, uv).a   // 从字体图集取一个 0 到 1 的距离值
+d        = distance * scale        // 换算成当前屏幕像素单位
+coverage = saturate(d - bias)      // 用阈值切一刀，得到字形覆盖率
+color    = faceColor * coverage    // 覆盖率当作透明度，和字面颜色相乘</code></pre>
+      <ol>
+        <li><strong>取距离</strong>：图集里每个像素存的不是颜色，而是一个数字，表示该点离字形边缘有多远，0.5 附近就是边缘本身。</li>
+        <li><strong>换单位</strong>：<code>scale</code> 把这套距离换算成当前屏幕像素。字号越大，同样的距离值覆盖的屏幕像素越多。</li>
+        <li><strong>切一刀</strong>：<code>bias</code> 是一条阈值线，线一侧算字内，另一侧算字外。刚好落在过渡带里的像素得到 0 到 1 之间的小数，这就是覆盖率，也是边缘平滑的来源。</li>
+        <li><strong>上色</strong>：覆盖率乘字面颜色，写入输出颜色。</li>
+      </ol>
+      <p>「理解 SDF」页签用一条穿过字形边缘的剖面线和一组具体数值把这四步走了一遍，读完再看这两个公式会直观很多。</p>
 
       <h2>变体家族</h2>
       <table>
@@ -414,6 +445,78 @@ color        = faceColor * coverage</code></pre>
           <tr><td><code>TMP_Bitmap*</code>、<code>TMP_Sprite</code></td><td>位图字体与精灵图集版本，不走 SDF 距离阈值。</td></tr>
         </tbody>
       </table>
+    </section>
+
+    <section id="panel-basics" role="tabpanel" aria-labelledby="tab-basics" tabindex="0" hidden>
+      <h1>理解 SDF：从一张距离地图到文字</h1>
+      <p class="lead">TMP 的字体图集不像普通图片那样存颜色，它给每个像素存一个数字，表示这个点离字形边缘有多远。下面用一条穿过字形边缘的剖面线，把着色器的四个步骤拆开。</p>
+
+      <h2>第一步：图集存的是一张距离地图</h2>
+      <p>把字形边缘想成海岸线。<code>0.5</code> 是海岸线本身，往字内走数值变大，往字外走数值变小。整张图集就是一张等高线地图，图上每个点都标着离岸边多远。</p>
+
+      <figure class="figure">
+        <svg viewBox="0 0 720 200" role="img" aria-label="SDF 距离值在字形边缘的剖面示意">
+          <line x1="70" y1="170" x2="690" y2="170" stroke="#3a444f"/>
+          <line x1="70" y1="35" x2="70" y2="170" stroke="#3a444f"/>
+          <text x="34" y="39" fill="#97a3b2" font-size="12">1.0</text>
+          <text x="34" y="109" fill="#97a3b2" font-size="12">0.5</text>
+          <text x="46" y="174" fill="#97a3b2" font-size="12">0</text>
+          <text x="380" y="194" fill="#97a3b2" font-size="12" text-anchor="middle">像素位置</text>
+          <text x="18" y="104" fill="#97a3b2" font-size="12" transform="rotate(-90 18 104)">距离值</text>
+          <rect x="335" y="35" width="355" height="135" fill="#3fb950" opacity="0.08"/>
+          <line x1="70" y1="105" x2="690" y2="105" stroke="#6ea8fe" stroke-dasharray="6 5"/>
+          <path d="M70,144 L300,144 L370,66 L690,66" fill="none" stroke="#6ea8fe" stroke-width="2"/>
+          <line x1="335" y1="105" x2="335" y2="170" stroke="#97a3b2" stroke-dasharray="3 4"/>
+          <text x="120" y="132" fill="#97a3b2" font-size="12">字外，数值小</text>
+          <text x="430" y="52" fill="#3fb950" font-size="12">字内，数值大</text>
+          <text x="292" y="90" fill="#d29922" font-size="12">过渡带</text>
+          <text x="342" y="122" fill="#e6edf3" font-size="12">边缘 0.5</text>
+        </svg>
+        <figcaption>一条穿过字形边缘的剖面线。数值从外到内单调上升，<code>0.5</code> 经过的位置就是字形轮廓。</figcaption>
+      </figure>
+
+      <h2>第二步：用阈值切一刀，得到字形</h2>
+      <p>渲染时选一条阈值线。<code>d - bias</code> 大于 0 的像素算字内，小于 0 的算字外。落在过渡带里的像素会得到 0 到 1 之间的小数，这个小数就是覆盖率，边缘因此平滑。</p>
+
+      <figure class="figure">
+        <svg viewBox="0 0 720 180" role="img" aria-label="阈值切割后得到的字形覆盖率">
+          <line x1="70" y1="150" x2="690" y2="150" stroke="#3a444f"/>
+          <line x1="70" y1="30" x2="70" y2="150" stroke="#3a444f"/>
+          <text x="44" y="34" fill="#97a3b2" font-size="12">1</text>
+          <text x="44" y="154" fill="#97a3b2" font-size="12">0</text>
+          <text x="380" y="174" fill="#97a3b2" font-size="12" text-anchor="middle">像素位置</text>
+          <path d="M70,150 L320,150 L400,30 L690,30" fill="none" stroke="#3fb950" stroke-width="2"/>
+          <text x="140" y="138" fill="#97a3b2" font-size="12">背景，覆盖率 0</text>
+          <text x="470" y="22" fill="#3fb950" font-size="12">文字，覆盖率 1</text>
+          <text x="306" y="98" fill="#d29922" font-size="12">过渡，0 到 1</text>
+        </svg>
+        <figcaption>距离值减去阈值后截断到 0 到 1。完全在外的像素得到 0，完全在内的像素得到 1，中间一段按比例得到小数。</figcaption>
+      </figure>
+
+      <h2>第三步：用具体数值走一遍</h2>
+      <p>假设当前 <code>scale</code> 为 10，<code>bias</code> 为 5，采到三个不同的距离值。</p>
+      <table>
+        <thead>
+          <tr><th>采样距离</th><th>乘 scale 后 d</th><th>d - bias</th><th>覆盖率</th><th>像素结果</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0.62</td><td>6.2</td><td>1.2</td><td>1</td><td>完全在字内，显示字面色</td></tr>
+          <tr><td>0.51</td><td>5.1</td><td>0.1</td><td>0.1</td><td>刚好在边缘，10% 覆盖，偏淡</td></tr>
+          <tr><td>0.48</td><td>4.8</td><td>-0.2</td><td>0</td><td>完全在字外，透明</td></tr>
+        </tbody>
+      </table>
+      <p>边缘那一个像素得到 0.1，而不是 0 或 1，边缘在视觉上就不会出现阶梯状的锯齿。</p>
+
+      <h2>第四步：为什么放大不变糊</h2>
+      <p>普通图片放大是把像素拉大，边缘会发虚。SDF 放大时采样点没变，变的是 <code>scale</code> 和阈值。着色器重新沿距离值找轮廓位置，所以字号变大后边缘仍然锐利。相似地，缩小到很小字号时，过渡带被压窄，边缘也不会糊成一团。</p>
+
+      <h2>第五步：阈值移动就是加粗、描边和阴影</h2>
+      <ul>
+        <li><strong>加粗</strong>：把 <code>bias</code> 往下移，更多像素落入字内，字形变粗。</li>
+        <li><strong>描边</strong>：再画两条阈值，<code>bias - outline</code> 与 <code>bias + outline</code>，两条线之间的环带就是描边。</li>
+        <li><strong>阴影</strong>：把采样 UV 平移一段再算一次，得到的另一份覆盖率叠在字后面，就是 Underlay。</li>
+      </ul>
+      <p>顶点阶段里的 <code>_FaceDilate</code>、<code>_WeightBold</code>、<code>_OutlineSoftness</code> 最终都折算进 <code>scale</code> 与 <code>bias</code>，所以理解这两个量就能解释面板上的大部分参数。</p>
     </section>
 
     <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden>
@@ -673,7 +776,7 @@ c += float4(_UnderlayColor.rgb * _UnderlayColor.a, _UnderlayColor.a)
 
     <footer class="pager">
       <button id="prevBtn" type="button">上一页</button>
-      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 6 页</span>
+      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 7 页</span>
       <button id="nextBtn" type="button">下一页</button>
     </footer>
   </main>
