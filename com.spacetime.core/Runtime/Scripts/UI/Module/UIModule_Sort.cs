@@ -37,6 +37,7 @@ namespace ST.Core.UI
             int bottomIndex = 0;
             int autoIndex = 0;
             int topIndex = 0;
+            int siblingIndex = 0;
             for (int i = 0; i < m_RunningActives.Count; i++)
             {
                 UIPanelActive active = m_RunningActives[i];
@@ -69,6 +70,11 @@ namespace ST.Core.UI
                         break;
                 }
 
+                #region SP 面板节点按排序层级重排
+                panel.transform.SetSiblingIndex(siblingIndex);
+                siblingIndex = siblingIndex + 1;
+                canvas.overrideSorting = true;
+                #endregion
                 canvas.sortingOrder = sortingOrder;
             }
 
