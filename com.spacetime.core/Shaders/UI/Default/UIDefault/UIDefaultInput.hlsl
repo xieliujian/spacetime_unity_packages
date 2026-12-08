@@ -3,8 +3,8 @@
 
 #include "UnityCG.cginc"
 #include "UnityUI.cginc"
-#include "../Common/LingrenUI.hlsl"
-#include "../Common/UISoftClip.hlsl"
+#include "../../Common/LingrenUI.hlsl"
+#include "../../Common/UISoftClip.hlsl"
 
 // UI 顶点输入，由 CanvasRenderer 提交。
 struct Attributes

@@ -25,7 +25,7 @@ namespace ST.Core
         const string UI_ATLAS_DIR = "Assets/UI/Atlas";
 
         /// <summary>默认 UI 材质路径，随 Shader Bundle 一起打包。</summary>
-        const string UI_DEFAULT_MATERIAL_PATH = "Packages/com.spacetime.core/Shaders/UI/UIDefault.mat";
+        const string UI_DEFAULT_MATERIAL_PATH = "Packages/com.spacetime.core/Shaders/UI/Default/UIDefault.mat";
 
         /// <summary>图集 Bundle 名中间段。</summary>
         const string ATLAS_BUNDLE_SEGMENT = "atlas/";
