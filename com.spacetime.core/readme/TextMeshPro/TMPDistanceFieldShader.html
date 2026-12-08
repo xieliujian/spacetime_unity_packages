@@ -378,6 +378,7 @@
     <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="文档页签">
       <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">概览</button>
       <button class="tab" role="tab" id="tab-basics" aria-controls="panel-basics" aria-selected="false">理解 SDF</button>
+      <button class="tab" role="tab" id="tab-quad" aria-controls="panel-quad" aria-selected="false">4 个顶点画字</button>
       <button class="tab" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false">数据与参数</button>
       <button class="tab" role="tab" id="tab-vertex" aria-controls="panel-vertex" aria-selected="false">顶点阶段</button>
       <button class="tab" role="tab" id="tab-pixel" aria-controls="panel-pixel" aria-selected="false">片元阶段</button>
@@ -517,6 +518,92 @@ color    = faceColor * coverage    // 覆盖率当作透明度，和字面颜色
         <li><strong>阴影</strong>：把采样 UV 平移一段再算一次，得到的另一份覆盖率叠在字后面，就是 Underlay。</li>
       </ul>
       <p>顶点阶段里的 <code>_FaceDilate</code>、<code>_WeightBold</code>、<code>_OutlineSoftness</code> 最终都折算进 <code>scale</code> 与 <code>bias</code>，所以理解这两个量就能解释面板上的大部分参数。</p>
+    </section>
+
+    <section id="panel-quad" role="tabpanel" aria-labelledby="tab-quad" tabindex="0" hidden>
+      <h1>4 个顶点怎么画出字</h1>
+      <p class="lead">一个字符只有 4 个顶点。它们不描述笔画，只圈出这个字符的矩形范围。真正的字形由矩形内每个像素自己判断，笔画、空隙、圆角都来自距离值。</p>
+
+      <h2>四边形只是包围盒</h2>
+      <p>四个顶点 BL、TL、TR、BR 组成两个三角形，覆盖住字形以及四周的 padding。顶点着色器做三件事，把矩形摆到屏幕上、把每个字符的缩放与阈值写进参数、标出 UV 的四个角。下图里的绿色十字代表字形，蓝色虚线才是四个顶点组成的四边形。</p>
+
+      <figure class="figure">
+        <svg viewBox="0 0 420 280" role="img" aria-label="一个字符的四边形包围盒与字形示意">
+          <text x="210" y="26" fill="#97a3b2" font-size="12" text-anchor="middle">包围盒（1 个字符）</text>
+          <path d="M145,40 L145,240 M210,40 L210,240 M275,40 L275,240
+                   M80,90 L340,90 M80,140 L340,140 M80,190 L340,190"
+                stroke="#242c37" stroke-width="1"/>
+          <rect x="80" y="40" width="260" height="200" fill="none" stroke="#6ea8fe" stroke-dasharray="6 5" stroke-width="1.5"/>
+          <rect x="198" y="60" width="24" height="180" fill="#3fb950" opacity="0.85"/>
+          <rect x="110" y="128" width="200" height="24" fill="#3fb950" opacity="0.85"/>
+          <circle cx="80" cy="40" r="4" fill="#6ea8fe"/>
+          <circle cx="340" cy="40" r="4" fill="#6ea8fe"/>
+          <circle cx="80" cy="240" r="4" fill="#6ea8fe"/>
+          <circle cx="340" cy="240" r="4" fill="#6ea8fe"/>
+          <text x="52" y="36" fill="#97a3b2" font-size="12">TL</text>
+          <text x="348" y="36" fill="#97a3b2" font-size="12">TR</text>
+          <text x="46" y="256" fill="#97a3b2" font-size="12">BL</text>
+          <text x="348" y="256" fill="#97a3b2" font-size="12">BR</text>
+          <text x="210" y="270" fill="#3fb950" font-size="12" text-anchor="middle">字形由像素里的距离值决定</text>
+        </svg>
+        <figcaption>四个顶点只确定这个矩形。矩形内每个像素采样 SDF，自己决定显示或不显示。</figcaption>
+      </figure>
+
+      <h2>光栅化：矩形变成一堆像素</h2>
+      <p>GPU 把两个三角形拆成像素，每个像素拿到插值后的 UV 与参数。一个 100×100 像素的字，片元着色器大约执行一万次。字形细节越复杂，执行次数不变，变化的只是每个像素算出来的覆盖率。</p>
+
+      <h2>片元阶段：每个像素自己判断</h2>
+      <p>像素采样图集得到距离值，乘 <code>scale</code> 再减 <code>bias</code>，得到 0 到 1 的覆盖率。覆盖率 0 输出全透明，1 输出字面色，中间按比例混合。下图标出了穿过边缘的一排像素，数值各不相同。</p>
+
+      <figure class="figure">
+        <svg viewBox="0 0 460 180" role="img" aria-label="穿过字形边缘的一排像素及其覆盖率">
+          <text x="50" y="52" fill="#97a3b2" font-size="12">沿边缘一排像素的覆盖率</text>
+          <rect x="50" y="70" width="44" height="56" fill="#1b222c" stroke="#242c37"/>
+          <rect x="94" y="70" width="44" height="56" fill="#1f2a25" stroke="#242c37"/>
+          <rect x="138" y="70" width="44" height="56" fill="#24402f" stroke="#242c37"/>
+          <rect x="182" y="70" width="44" height="56" fill="#2b5b3b" stroke="#242c37"/>
+          <rect x="226" y="70" width="44" height="56" fill="#317247" stroke="#242c37"/>
+          <rect x="270" y="70" width="44" height="56" fill="#388a52" stroke="#242c37"/>
+          <rect x="314" y="70" width="44" height="56" fill="#3fb950" stroke="#242c37"/>
+          <rect x="358" y="70" width="44" height="56" fill="#3fb950" stroke="#242c37"/>
+          <text x="72" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">0.02</text>
+          <text x="116" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">0.10</text>
+          <text x="160" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">0.32</text>
+          <text x="204" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">0.55</text>
+          <text x="248" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">0.74</text>
+          <text x="292" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">0.90</text>
+          <text x="336" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">1.00</text>
+          <text x="380" y="142" fill="#97a3b2" font-size="11" text-anchor="middle">1.00</text>
+          <text x="72" y="166" fill="#97a3b2" font-size="11" text-anchor="middle">字外</text>
+          <text x="380" y="166" fill="#3fb950" font-size="11" text-anchor="middle">字内</text>
+        </svg>
+        <figcaption>每个像素独立计算覆盖率。0 完全透明，1 完全实心，中间值按比例与背景混合，边缘因此平滑。</figcaption>
+      </figure>
+
+      <h2>顶点少为什么也能画复杂字形</h2>
+      <ul>
+        <li>字形复杂度存放在距离图集里，与网格顶点数量无关。</li>
+        <li>顶点只负责范围与插值参数，四个顶点足以覆盖任意复杂的字形。</li>
+        <li>真正的开销在像素，字号越大、透明区域越多，片元执行次数越多。</li>
+      </ul>
+
+      <h2>相关数量</h2>
+      <table>
+        <thead>
+          <tr><th>对象</th><th>顶点与索引</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>一个字符</td><td>4 顶点、2 三角形、6 索引</td></tr>
+          <tr><td>N 个字符</td><td>约 4N 顶点，按材质分子网格</td></tr>
+          <tr><td>下划线、删除线</td><td>每段额外 4 顶点</td></tr>
+          <tr><td>sprite 表情</td><td>每个 4 顶点</td></tr>
+          <tr><td>3D 体积文字</td><td>每字符 8 顶点，前后两面</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout info">
+        <p><strong>运行时验证</strong>：读取 <code>text.textInfo.meshInfo[0].vertexCount</code>，与 <code>text.textInfo.characterCount * 4</code> 对比即可确认。下划线与 sprite 需要另外计算。</p>
+      </div>
     </section>
 
     <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden>
@@ -776,7 +863,7 @@ c += float4(_UnderlayColor.rgb * _UnderlayColor.a, _UnderlayColor.a)
 
     <footer class="pager">
       <button id="prevBtn" type="button">上一页</button>
-      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 7 页</span>
+      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 8 页</span>
       <button id="nextBtn" type="button">下一页</button>
     </footer>
   </main>
