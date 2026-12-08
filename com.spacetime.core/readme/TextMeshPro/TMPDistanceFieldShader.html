@@ -1158,9 +1158,9 @@ output.param = float4(scale, 0, 0, bias);</code></pre>
 
       <h2>距离怎么变成图集数值</h2>
       <p>采样点取像素中心。距离为负表示在字形外，为正表示在字形内。padding 为 2 像素时，换算公式是 <code>a = 0.5 + d / 4</code>，边缘 d = 0 对应 0.5。</p>
-                  <figure class="figure">
+                        <figure class="figure">
         <svg viewBox="0 0 720 560" role="img" aria-label="在中的字形上标注采样点距离与图集数值">
-          <text x="360" y="26" fill="#97a3b2" font-size="12" text-anchor="middle">在「中」的竖笔末端标注采样点：距离 d 与图集数值 a</text>
+          <text x="360" y="26" fill="#97a3b2" font-size="12" text-anchor="middle">在「中」上标注采样点：距离 d 与图集数值 a</text>
           <path d="M260,60 L260,470 M280,60 L280,470 M300,60 L300,470 M320,60 L320,470 M340,60 L340,470 M360,60 L360,470 M380,60 L380,470 M400,60 L400,470 M420,60 L420,470 M440,60 L440,470 M460,60 L460,470 M480,60 L480,470 M500,60 L500,470 M260,60 L500,60 M260,80 L500,80 M260,100 L500,100 M260,120 L500,120 M260,140 L500,140 M260,160 L500,160 M260,180 L500,180 M260,200 L500,200 M260,220 L500,220 M260,240 L500,240 M260,260 L500,260 M260,280 L500,280 M260,300 L500,300 M260,320 L500,320 M260,340 L500,340 M260,360 L500,360 M260,380 L500,380 M260,400 L500,400 M260,420 L500,420 M260,440 L500,440 M260,460 L500,460" stroke="#242c37" stroke-width="0.5" opacity="0.5" fill="none"/>
           <rect x="280" y="170" width="200" height="180" fill="none" stroke="#e6edf3" stroke-width="40"/>
           <rect x="360" y="60" width="40" height="400" fill="#e6edf3"/>
@@ -1187,72 +1187,23 @@ output.param = float4(scale, 0, 0, bias);</code></pre>
           <circle cx="380" cy="500" r="4" fill="#6ea8fe"/>
           <rect x="562" y="494" width="12" height="12" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
           <text x="582" y="504" fill="#e6edf3" font-size="10">d = -2.0   a = 0.00</text>
+          <rect x="24" y="64" width="220" height="150" rx="8" fill="#151b23" stroke="#242c37"/>
+          <text x="40" y="88" fill="#e6edf3" font-size="11">1  孔洞内（字外）</text>
+          <text x="40" y="112" fill="#97a3b2" font-size="10">边缘</text>
+          <text x="150" y="112" fill="#97a3b2" font-size="10">a = 0.50</text>
+          <text x="40" y="138" fill="#97a3b2" font-size="10">1 像素外</text>
+          <text x="150" y="138" fill="#97a3b2" font-size="10">a = 0.38</text>
+          <text x="40" y="164" fill="#97a3b2" font-size="10">2 像素外</text>
+          <text x="150" y="164" fill="#97a3b2" font-size="10">a = 0.25</text>
+          <text x="40" y="190" fill="#97a3b2" font-size="10">更远</text>
+          <text x="150" y="190" fill="#97a3b2" font-size="10">a = 0.00</text>
+          <circle cx="330" cy="260" r="9" fill="#6ea8fe"/>
+          <text x="330" y="264" fill="#0d1117" font-size="10" text-anchor="middle">1</text>
           <text x="360" y="540" fill="#97a3b2" font-size="11" text-anchor="middle">网格每格 20 像素，采样点取像素中心，a = 0.5 + d / 4</text>
         </svg>
-        <figcaption>在字形上直接标注：采样点取像素中心，d 是到边缘的像素距离，正数在字内，负数在字外。竖笔内部接近 1，向外两个像素已经接近 0。</figcaption>
+        <figcaption>在字形上直接标注：竖笔末端标出到边缘的距离与图集数值，左上角 1 号框标出孔洞内的取值。孔洞属于字外，越往中间越小。</figcaption>
       </figure>
-      <h2>孔洞里的值</h2>
-      <p>「中」中间的空白属于字外，存的值都小于 0.5。紧贴笔画的一列是 0.50，往外依次降到 0.38、0.25、0.06，两个像素以外就是 0.00，和普通背景一样。</p>
-      <figure class="figure">
-        <svg viewBox="0 0 620 420" role="img" aria-label="中字孔洞一侧的距离数值">
-          <text x="310" y="30" fill="#97a3b2" font-size="12" text-anchor="middle">从笔画边缘走进孔洞：数值从 0.50 降到 0.00</text>
-          <rect x="90" y="96" width="58" height="58" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="119" y="130" fill="#06110a" font-size="12" text-anchor="middle">1.00</text>
-          <rect x="148" y="96" width="58" height="58" fill="rgb(42,90,60)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="177" y="130" fill="#06110a" font-size="12" text-anchor="middle">0.50</text>
-          <rect x="206" y="96" width="58" height="58" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="235" y="130" fill="#e6edf3" font-size="12" text-anchor="middle">0.38</text>
-          <rect x="264" y="96" width="58" height="58" fill="rgb(28,51,38)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="293" y="130" fill="#e6edf3" font-size="12" text-anchor="middle">0.25</text>
-          <rect x="322" y="96" width="58" height="58" fill="rgb(20,30,33)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="351" y="130" fill="#e6edf3" font-size="12" text-anchor="middle">0.06</text>
-          <rect x="380" y="96" width="58" height="58" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="409" y="130" fill="#e6edf3" font-size="12" text-anchor="middle">0.00</text>
-          <rect x="90" y="154" width="58" height="58" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="119" y="188" fill="#06110a" font-size="12" text-anchor="middle">1.00</text>
-          <rect x="148" y="154" width="58" height="58" fill="rgb(42,90,60)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="177" y="188" fill="#06110a" font-size="12" text-anchor="middle">0.50</text>
-          <rect x="206" y="154" width="58" height="58" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="235" y="188" fill="#e6edf3" font-size="12" text-anchor="middle">0.38</text>
-          <rect x="264" y="154" width="58" height="58" fill="rgb(28,51,38)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="293" y="188" fill="#e6edf3" font-size="12" text-anchor="middle">0.25</text>
-          <rect x="322" y="154" width="58" height="58" fill="rgb(20,30,33)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="351" y="188" fill="#e6edf3" font-size="12" text-anchor="middle">0.06</text>
-          <rect x="380" y="154" width="58" height="58" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="409" y="188" fill="#e6edf3" font-size="12" text-anchor="middle">0.00</text>
-          <rect x="90" y="212" width="58" height="58" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="119" y="246" fill="#06110a" font-size="12" text-anchor="middle">1.00</text>
-          <rect x="148" y="212" width="58" height="58" fill="rgb(42,90,60)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="177" y="246" fill="#06110a" font-size="12" text-anchor="middle">0.50</text>
-          <rect x="206" y="212" width="58" height="58" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="235" y="246" fill="#e6edf3" font-size="12" text-anchor="middle">0.38</text>
-          <rect x="264" y="212" width="58" height="58" fill="rgb(28,51,38)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="293" y="246" fill="#e6edf3" font-size="12" text-anchor="middle">0.25</text>
-          <rect x="322" y="212" width="58" height="58" fill="rgb(20,30,33)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="351" y="246" fill="#e6edf3" font-size="12" text-anchor="middle">0.06</text>
-          <rect x="380" y="212" width="58" height="58" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="409" y="246" fill="#e6edf3" font-size="12" text-anchor="middle">0.00</text>
-          <rect x="90" y="270" width="58" height="58" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="119" y="304" fill="#06110a" font-size="12" text-anchor="middle">1.00</text>
-          <rect x="148" y="270" width="58" height="58" fill="rgb(42,90,60)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="177" y="304" fill="#06110a" font-size="12" text-anchor="middle">0.50</text>
-          <rect x="206" y="270" width="58" height="58" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="235" y="304" fill="#e6edf3" font-size="12" text-anchor="middle">0.38</text>
-          <rect x="264" y="270" width="58" height="58" fill="rgb(28,51,38)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="293" y="304" fill="#e6edf3" font-size="12" text-anchor="middle">0.25</text>
-          <rect x="322" y="270" width="58" height="58" fill="rgb(20,30,33)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="351" y="304" fill="#e6edf3" font-size="12" text-anchor="middle">0.06</text>
-          <rect x="380" y="270" width="58" height="58" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
-          <text x="409" y="304" fill="#e6edf3" font-size="12" text-anchor="middle">0.00</text>
-          <line x1="148" y1="80" x2="148" y2="344" stroke="#d29922" stroke-dasharray="5 4" stroke-width="1.2"/>
-          <text x="119" y="362" fill="#97a3b2" font-size="11" text-anchor="middle">笔画内</text>
-          <text x="177" y="362" fill="#d29922" font-size="11" text-anchor="middle">边缘</text>
-          <text x="342" y="362" fill="#97a3b2" font-size="11" text-anchor="middle">孔洞，越远越小</text>
-          <text x="310" y="388" fill="#97a3b2" font-size="11" text-anchor="middle">孔洞属于字外，整块都小于 0.5，远离笔画后饱和成 0.00</text>
-        </svg>
-        <figcaption>从笔画边缘往孔洞里走的一排像素。过渡在笔画两侧是对称的，笔画内升到 1.00，孔洞内降到 0.00。</figcaption>
-      </figure>
-      <p>孔洞越窄，中心越到不了 0。两条笔画之间只剩三四个像素时，孔中心可能停在 0.2 左右，看上去就是一圈灰边。</p>
+            <p>孔洞属于字外，紧贴笔画的一列是 0.50，往里依次降到 0.38、0.25、0.00。孔洞越窄，中心越到不了 0，两条笔画之间只剩三四个像素时，孔中心可能停在 0.2 左右，看上去就是一圈灰边。</p>
 
       <h2>同一批像素在四种 scale 下</h2>
       <p>把边缘附近的七个采样点放大，图集数值从 0.450 到 0.550。代入 <code>coverage = saturate((a - 0.5) * scale + 0.5)</code>，得到下面的覆盖率。</p>
