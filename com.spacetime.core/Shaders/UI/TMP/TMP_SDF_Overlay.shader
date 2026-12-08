@@ -111,7 +111,7 @@ SubShader {
 	ColorMask [_ColorMask]
 
 	Pass {
-		CGPROGRAM
+		HLSLPROGRAM
 		#pragma target 3.0
 		#pragma vertex VertShader
 		#pragma fragment PixShader
@@ -124,7 +124,7 @@ SubShader {
 
 		#include "TMP_SDF_Overlay/TMP_SDF_Overlay_Input.hlsl"
 		#include "TMP_SDF_Overlay/TMP_SDF_Overlay_ForwardPass.hlsl"
-		ENDCG
+		ENDHLSL
 	}
 }
 
