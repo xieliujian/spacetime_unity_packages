@@ -49,7 +49,6 @@ namespace ST.Core.Launch
             splashNode.Append(CreateNode(LaunchNodeType.DownloadServerConfig));
             splashNode.Append(CreateNode(LaunchNodeType.TableLoad));
             rootNode.Append(splashNode);
-            rootNode.Append(CreateNode(LaunchNodeType.CloseLaunchShell));
 
             rootNode.Append(CreateNode(LaunchNodeType.CheckDownloadServerConfigSuccess));
             rootNode.Append(CreateNode(LaunchNodeType.BeforeLoginGlobalResLoad));
@@ -64,6 +63,7 @@ namespace ST.Core.Launch
             rootNode.Append(CreateNode(LaunchNodeType.CheckSubpackUpdate));
             rootNode.Append(CreateNode(LaunchNodeType.LaunchGC));
             rootNode.Append(CreateNode(LaunchNodeType.OpenLoginPanel));
+            rootNode.Append(CreateNode(LaunchNodeType.CloseLaunchShell));
             rootNode.Append(CreateNode(LaunchNodeType.SDKLogin));
             rootNode.Append(CreateNode(LaunchNodeType.End));
             return rootNode;

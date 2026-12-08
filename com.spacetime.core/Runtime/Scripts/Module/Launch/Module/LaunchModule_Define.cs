@@ -14,6 +14,9 @@ namespace ST.Core.Launch
         /// <summary>打开登录界面事件。</summary>
         readonly RunEvent m_OpenLoginPanelEvent = new RunEvent();
 
+        /// <summary>登录界面是否已经真正显示，供打开登录界面节点结束等待。</summary>
+        bool m_IsLoginPanelOpened;
+
         /// <summary>标准启动根顺序节点；Launch 之前为 null。</summary>
         LaunchNode m_RootNode;
 
@@ -41,6 +44,15 @@ namespace ST.Core.Launch
             get
             {
                 return m_OpenLoginPanelEvent;
+            }
+        }
+
+        /// <summary>登录界面是否已经真正显示。</summary>
+        public bool isLoginPanelOpened
+        {
+            get
+            {
+                return m_IsLoginPanelOpened;
             }
         }
 
@@ -81,6 +93,12 @@ namespace ST.Core.Launch
             {
                 return m_State == LaunchNodeState.Succeeded;
             }
+        }
+
+        /// <summary>由工程侧在登录界面真正显示后调用，用于让打开登录界面节点结束等待。</summary>
+        public void NotifyLoginPanelOpened()
+        {
+            m_IsLoginPanelOpened = true;
         }
 
         /// <summary>把根节点终态同步到模块状态；失败信息只写入一次日志。</summary>
