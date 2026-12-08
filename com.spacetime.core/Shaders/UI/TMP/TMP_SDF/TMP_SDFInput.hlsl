@@ -3,7 +3,7 @@
 
 #include "UnityCG.cginc"
 #include "UnityUI.cginc"
-#include "../TMPro.hlsl"
+#include "../Common/TMPro.hlsl"
 #include "../../Common/UIMask.hlsl"
 
 // 本 shader 的材质属性，顺序与 Properties 块一致，满足 SRP Batcher 的布局要求。

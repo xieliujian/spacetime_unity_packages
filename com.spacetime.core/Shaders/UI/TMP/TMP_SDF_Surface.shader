@@ -1,4 +1,4 @@
-﻿Shader "SpaceTime/TMP/Distance_Field_Surface" {
+Shader "SpaceTime/TMP/Distance_Field_Surface" {
 
 Properties {
 	_FaceTex			("Fill Texture", 2D) = "white" {}
@@ -78,8 +78,8 @@ SubShader {
 	#pragma shader_feature __ GLOW_ON
 	#pragma glsl
 
-	#include "TMPro_Properties.hlsl"
-	#include "TMPro.hlsl"
+	#include "Common/TMPro_Properties.hlsl"
+	#include "Common/TMPro.hlsl"
 
 	half _FaceShininess;
 	half _OutlineShininess;
@@ -96,7 +96,7 @@ SubShader {
 
 
 	#define BEVEL_ON 1
-	#include "TMPro_Surface.hlsl"
+	#include "Common/TMPro_Surface.hlsl"
 
 	ENDCG
 

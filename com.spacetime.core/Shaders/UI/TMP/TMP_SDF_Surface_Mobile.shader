@@ -1,4 +1,4 @@
-﻿// Simplified version of the SDF Surface shader :
+// Simplified version of the SDF Surface shader :
 // - No support for Bevel, Bump or envmap
 // - Diffuse only lighting
 // - Fully supports only 1 directional light. Other lights can affect it, but it will be per-vertex/SH.
@@ -63,8 +63,8 @@ SubShader {
 	#pragma target 3.0
 	#pragma shader_feature __ GLOW_ON
 
-	#include "TMPro_Properties.hlsl"
-	#include "TMPro.hlsl"
+	#include "Common/TMPro_Properties.hlsl"
+	#include "Common/TMPro.hlsl"
 
 	half _FaceShininess;
 	half _OutlineShininess;
@@ -79,7 +79,7 @@ SubShader {
 		float3	viewDirEnv;
 	};
 
-	#include "TMPro_Surface.hlsl"
+	#include "Common/TMPro_Surface.hlsl"
 
 	ENDCG
 

@@ -1,4 +1,4 @@
-﻿// Simplified SDF shader:
+// Simplified SDF shader:
 // - No Shading Option (bevel / bump / env map)
 // - No Glow Option
 // - Softness is applied on both side of the outline
@@ -94,9 +94,9 @@ SubShader {
 
 		#include "UnityCG.cginc"
 		#include "UnityUI.cginc"
-		#include "TMPro_Properties.hlsl"
+		#include "Common/TMPro_Properties.hlsl"
 
-		#include "TMPro_Mobile.hlsl"
+		#include "Common/TMPro_Mobile.hlsl"
 
 		ENDCG
 	}

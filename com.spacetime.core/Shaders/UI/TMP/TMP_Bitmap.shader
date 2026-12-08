@@ -1,4 +1,4 @@
-﻿Shader "SpaceTime/TMP/Bitmap" {
+Shader "SpaceTime/TMP/Bitmap" {
 
 Properties {
 	_MainTex		("Font Atlas", 2D) = "white" {}

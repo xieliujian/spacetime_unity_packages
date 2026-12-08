@@ -1,4 +1,4 @@
-﻿Shader "SpaceTime/TMP/Bitmap_Custom_Atlas" {
+Shader "SpaceTime/TMP/Bitmap_Custom_Atlas" {
 
 Properties {
 	_MainTex		("Font Atlas", 2D) = "white" {}

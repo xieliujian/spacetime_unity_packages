@@ -1,4 +1,4 @@
-﻿Shader "SpaceTime/TMP/Distance_Field_Overlay" {
+Shader "SpaceTime/TMP/Distance_Field_Overlay" {
 
 Properties {
 	_FaceTex			("Face Texture", 2D) = "white" {}
@@ -124,8 +124,8 @@ SubShader {
 
 		#include "UnityCG.cginc"
 		#include "UnityUI.cginc"
-		#include "TMPro_Properties.hlsl"
-		#include "TMPro.hlsl"
+		#include "Common/TMPro_Properties.hlsl"
+		#include "Common/TMPro.hlsl"
 
 		struct vertex_t {
 			UNITY_VERTEX_INPUT_INSTANCE_ID

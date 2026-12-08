@@ -1,4 +1,4 @@
-﻿Shader "SpaceTime/TMP/Sprite"
+Shader "SpaceTime/TMP/Sprite"
 {
 	Properties
 	{
