@@ -79,6 +79,9 @@ float _StencilWriteMask;
 float _StencilReadMask;
 float _CullMode;
 float _ColorMask;
+// Used by Unity internally to handle Texture Tiling and Offset.
+float4 _FaceTex_ST;
+float4 _OutlineTex_ST;
 CBUFFER_END
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _MainTex;
@@ -88,9 +91,6 @@ sampler2D _BumpMap;
 samplerCUBE _Cube;
 
 // 非材质属性变量，不放入 UnityPerMaterial。
-// Used by Unity internally to handle Texture Tiling and Offset.
-float4 _FaceTex_ST;
-float4 _OutlineTex_ST;
 float4x4 _EnvMatrix;
 
 #include "../Common/TMPro.hlsl"
