@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMP SDF 文本着色器实现说明</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1117;
+    --surface: #151b23;
+    --surface-2: #1b222c;
+    --border: #242c37;
+    --text: #e6edf3;
+    --muted: #97a3b2;
+    --accent: #6ea8fe;
+    --active: #16233a;
+    --code-bg: #0a0e14;
+    --info-bg: #12233a;
+    --ok-bg: #12281a;
+    --warn-bg: #2a2110;
+    --danger-bg: #2d1416;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  a { color: var(--accent); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    gap: 32px;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 28px 26px 64px;
+    align-items: start;
+  }
+
+  aside {
+    position: sticky;
+    top: 24px;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+
+  .brand {
+    padding: 4px 10px 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .brand strong {
+    display: block;
+    font-size: 14px;
+    letter-spacing: .2px;
+  }
+
+  .brand span {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tab {
+    appearance: none;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+
+  .tab:hover { background: var(--surface-2); color: var(--text); }
+
+  .tab[aria-selected="true"] {
+    background: var(--active);
+    border-left-color: var(--accent);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  main { min-width: 0; }
+
+  h1 {
+    font-size: 26px;
+    line-height: 1.35;
+    margin: 0 0 6px;
+  }
+
+  .lead {
+    color: var(--muted);
+    margin: 0 0 22px;
+  }
+
+  h2 {
+    font-size: 19px;
+    margin: 30px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h3 {
+    font-size: 16px;
+    margin: 20px 0 8px;
+  }
+
+  p { margin: 10px 0; }
+
+  ul, ol { margin: 10px 0; padding-left: 22px; }
+
+  li { margin: 6px 0; }
+
+  code {
+    font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+    font-size: 13px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 5px;
+    white-space: nowrap;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    tab-size: 4;
+    margin: 12px 0;
+  }
+
+  pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+    white-space: pre;
+    font-size: 13px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px;
+    font-size: 14px;
+  }
+
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th { background: var(--surface-2); font-weight: 600; }
+
+  tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .015); }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 16px 0 8px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .card h3 { margin: 0 0 4px; font-size: 14px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .callout {
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 14px 0;
+    background: var(--surface);
+  }
+
+  .callout p { margin: 4px 0; }
+  .callout.info { background: var(--info-bg); border-left-color: var(--accent); }
+  .callout.ok { background: var(--ok-bg); border-left-color: #3fb950; }
+  .callout.warn { background: var(--warn-bg); border-left-color: #d29922; }
+  .callout.danger { background: var(--danger-bg); border-left-color: #f85149; }
+
+  .axis {
+    margin: 16px 0 22px;
+  }
+
+  .axis-bar {
+    height: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: linear-gradient(90deg,
+      #2a2f39 0%,
+      #2a2f39 22%,
+      #8a6f2f 22%,
+      #8a6f2f 42%,
+      #2f6f45 42%,
+      #2f6f45 62%,
+      #2a2f39 62%,
+      #2a2f39 100%);
+  }
+
+  .axis-labels {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 36px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  .pager button {
+    appearance: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+
+  .pager button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .pager button:disabled { opacity: .4; cursor: default; }
+  .pager .page-info { color: var(--muted); font-size: 13px; }
+
+  [role="tabpanel"]:focus { outline: none; }
+
+  @media (max-width: 980px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px 16px 48px;
+    }
+
+    aside {
+      position: static;
+      padding: 10px;
+    }
+
+    .brand { padding-bottom: 8px; }
+
+    .tabs {
+      flex-direction: row;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .tab {
+      width: auto;
+      white-space: nowrap;
+      border-left: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .tab[aria-selected="true"] {
+      border-left-color: transparent;
+      border-bottom-color: var(--accent);
+    }
+  }
+
+  @media print {
+    :root { color-scheme: light; }
+
+    html, body { background: #fff; color: #000; }
+
+    .layout {
+      display: block;
+      max-width: none;
+      padding: 0;
+    }
+
+    aside, .pager { display: none !important; }
+
+    [role="tabpanel"][hidden] { display: block !important; }
+
+    [role="tabpanel"] {
+      page-break-after: always;
+      margin-bottom: 24px;
+    }
+
+    pre, table, .card, .callout {
+      border-color: #999;
+      background: #fff;
+    }
+
+    code, pre { background: #f4f4f4; color: #000; }
+    .lead, .axis-labels, .card p { color: #444; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <strong>TMP SDF 文本着色器</strong>
+      <span>com.spacetime.core / Shaders / UI / TMP</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="文档页签">
+      <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">概览</button>
+      <button class="tab" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false">数据与参数</button>
+      <button class="tab" role="tab" id="tab-vertex" aria-controls="panel-vertex" aria-selected="false">顶点阶段</button>
+      <button class="tab" role="tab" id="tab-pixel" aria-controls="panel-pixel" aria-selected="false">片元阶段</button>
+      <button class="tab" role="tab" id="tab-tuning" aria-controls="panel-tuning" aria-selected="false">面板与调参</button>
+      <button class="tab" role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false">变体与注意</button>
+    </nav>
+  </aside>
+
+  <main>
+    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+      <h1>SpaceTime/TMP/Mobile/Distance_Field 实现原理</h1>
+      <p class="lead">工程内 TMP 文本着色器的移动端版本。字体图集中只保存距离场，着色阶段把距离换算成屏幕像素尺度，再用阈值得到字形覆盖率，并在其上叠加描边与 Underlay。</p>
+
+      <div class="cards">
+        <div class="card">
+          <h3>着色器定位</h3>
+          <p>TMP 官方 TMP_SDF-Mobile 的工程改版，改名为 SpaceTime 命名空间，拆分为独立 HLSL 文件。</p>
+        </div>
+        <div class="card">
+          <h3>入口文件</h3>
+          <p>Shaders/UI/TMP/TMP_SDF_Mobile.shader，属性、Stencil、混合模式与关键字都在这里。</p>
+        </div>
+        <div class="card">
+          <h3>渲染链路</h3>
+          <p>TMP_Text 写入顶点与材质参数，顶点阶段换算尺度，片元阶段按距离阈值出图。</p>
+        </div>
+      </div>
+
+      <h2>文件结构</h2>
+      <table>
+        <thead>
+          <tr><th>文件</th><th>作用</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>TMP_SDF_Mobile.shader</code></td><td>Shader 声明，Properties、SubShader 状态、Stencil、混合、关键字、Pass 与 HLSLPROGRAM。</td></tr>
+          <tr><td><code>TMP_SDF_Mobile/TMP_SDF_Mobile_Input.hlsl</code></td><td>UnityPerMaterial 常量缓冲、贴图采样器、vertex_t 与 pixel_t 结构体。</td></tr>
+          <tr><td><code>TMP_SDF_Mobile/TMP_SDF_Mobile_ForwardPass.hlsl</code></td><td>VertShader 与 PixShader，本说明的核心实现。</td></tr>
+        </tbody>
+      </table>
+
+      <h2>核心公式</h2>
+      <pre><code>alpha        = tex2D(_MainTex, uv).a        // 字体图集里存的 SDF 距离
+d            = alpha * scale                 // 距离换算到当前像素尺度
+coverage     = saturate(d - bias)            // 阈值化，得到带抗锯齿的字形覆盖率
+color        = faceColor * coverage</code></pre>
+      <p>同一个图集可以在任意字号下保持清晰，原因是缩放只改变 <code>scale</code> 与阈值，字形轮廓由距离场重建。</p>
+
+      <h2>变体家族</h2>
+      <table>
+        <thead>
+          <tr><th>Shader</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>SpaceTime/TMP/Distance_Field</code></td><td>桌面版，带 Bevel、Glow 等效果，Fallback 到移动版。</td></tr>
+          <tr><td><code>SpaceTime/TMP/Mobile/Distance_Field</code></td><td>本说明对象，移动端单 Pass 版本。</td></tr>
+          <tr><td><code>..._Overlay</code></td><td>叠加到已有颜色的版本，用于特殊 UI 混色。</td></tr>
+          <tr><td><code>..._Masking</code></td><td>带遮罩裁切的版本。</td></tr>
+          <tr><td><code>..._SSD</code></td><td>带屏幕空间导数的版本，用于更稳定的边缘过渡。</td></tr>
+          <tr><td><code>TMP_Bitmap*</code>、<code>TMP_Sprite</code></td><td>位图字体与精灵图集版本，不走 SDF 距离阈值。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden>
+      <h1>数据与参数</h1>
+      <p class="lead">着色器本身不生成字体数据，全部依赖 TMP 在运行时写入图集、顶点通道与材质参数。</p>
+
+      <h2>字体图集</h2>
+      <p><code>_MainTex</code> 是 TMP 生成的 SDF 图集。字形区域用有符号距离编码在 alpha 通道，轮廓附近约为 0.5，越靠内越大，越靠外越小。着色器只读取 alpha，RGB 不参与计算。</p>
+
+      <h2>顶点通道</h2>
+      <table>
+        <thead>
+          <tr><th>通道</th><th>内容</th><th>用途</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>POSITION</code></td><td>顶点位置</td><td>加偏移后投影到裁剪空间</td></tr>
+          <tr><td><code>NORMAL</code></td><td>面片法线</td><td>透视校正时与视线方向做点积</td></tr>
+          <tr><td><code>COLOR</code></td><td>顶点色</td><td>文字颜色与整体透明度</td></tr>
+          <tr><td><code>TEXCOORD0</code></td><td>字体 UV</td><td>采样 SDF 图集</td></tr>
+          <tr><td><code>TEXCOORD1.x</code></td><td>打包后的 uv2</td><td>面片纹理映射，基础版未使用</td></tr>
+          <tr><td><code>TEXCOORD1.y</code></td><td>每字符缩放，粗体时为负值</td><td>判定粗体并参与 scale 计算</td></tr>
+        </tbody>
+      </table>
+      <p>符号位复用来自 TMP_Text 的顶点打包逻辑，见 <code>TMPro_UGUI_Private.cs</code> 的 Pack Scale into UV2 段，粗体时 <code>xScale *= -1</code>。</p>
+
+      <h2>材质参数</h2>
+      <table>
+        <thead>
+          <tr><th>分组</th><th>参数</th><th>含义</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>图集</td><td><code>_GradientScale</code></td><td>图集 padding 对应的距离范围，决定 SDF 过渡的物理宽度</td></tr>
+          <tr><td>图集</td><td><code>_TextureWidth</code>、<code>_TextureHeight</code></td><td>图集尺寸，用于 Underlay 偏移归一化</td></tr>
+          <tr><td>字重</td><td><code>_WeightNormal</code>、<code>_WeightBold</code></td><td>常规与粗体的额外笔画厚度</td></tr>
+          <tr><td>字重</td><td><code>_FaceDilate</code></td><td>整体膨胀或收缩字形</td></tr>
+          <tr><td>描边</td><td><code>_OutlineWidth</code>、<code>_OutlineSoftness</code></td><td>描边宽度与过渡软度</td></tr>
+          <tr><td>描边</td><td><code>_OutlineColor</code>、<code>_FaceColor</code></td><td>描边色与字面色，HDR 属性</td></tr>
+          <tr><td>Underlay</td><td><code>_UnderlayColor</code>、<code>_UnderlayOffsetX/Y</code></td><td>底层颜色与偏移</td></tr>
+          <tr><td>Underlay</td><td><code>_UnderlayDilate</code>、<code>_UnderlaySoftness</code></td><td>底层膨胀与软度</td></tr>
+          <tr><td>归一化</td><td><code>_ScaleRatioA</code>、<code>_ScaleRatioC</code></td><td>按 padding 与效果参数自动计算的比例，保证不同图集配置下视觉一致</td></tr>
+          <tr><td>调试</td><td><code>_Sharpness</code>、<code>_PerspectiveFilter</code></td><td>锐度与透视校正强度</td></tr>
+          <tr><td>UI</td><td><code>_ClipRect</code>、<code>_MaskSoftnessX/Y</code></td><td>UI 矩形裁剪与软边</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout info">
+        <p><strong>运行时写入</strong>：<code>_ScaleRatioA</code> 与 <code>_ScaleRatioC</code> 由 TMP 的 <code>UpdateShaderRatios</code> 依据 <code>_GradientScale</code>、描边与 Underlay 参数重新计算，材质面板中显示为只读。手动改材质时这些值会被覆盖。</p>
+      </div>
+    </section>
+
+    <section id="panel-vertex" role="tabpanel" aria-labelledby="tab-vertex" tabindex="0" hidden>
+      <h1>顶点阶段</h1>
+      <p class="lead">顶点阶段的产物只有一组阈值参数，但它决定了字形在屏幕上的实际粗细。</p>
+
+      <pre><code>float bold = step(input.texcoord1.y, 0);
+
+float4 vert = input.vertex;
+vert.x += _VertexOffsetX;
+vert.y += _VertexOffsetY;
+float4 vPosition = UnityObjectToClipPos(vert);
+
+float2 pixelSize = vPosition.w;
+pixelSize /= float2(_ScaleX, _ScaleY) * abs(mul((float2x2)UNITY_MATRIX_P, _ScreenParams.xy));
+
+float scale = rsqrt(dot(pixelSize, pixelSize));
+scale *= abs(input.texcoord1.y) * _GradientScale * (_Sharpness + 1);
+if (UNITY_MATRIX_P[3][3] == 0)
+    scale = lerp(abs(scale) * (1 - _PerspectiveFilter), scale,
+                 abs(dot(UnityObjectToWorldNormal(input.normal.xyz), normalize(WorldSpaceViewDir(vert)))));
+
+float weight = lerp(_WeightNormal, _WeightBold, bold) / 4.0;
+weight = (weight + _FaceDilate) * _ScaleRatioA * 0.5;
+
+float layerScale = scale;
+
+scale /= 1 + (_OutlineSoftness * _ScaleRatioA * scale);
+float bias = (0.5 - weight) * scale - 0.5;
+float outline = _OutlineWidth * _ScaleRatioA * 0.5 * scale;
+
+output.param = half4(scale, bias - outline, bias + outline, bias);</code></pre>
+
+      <h2>逐步说明</h2>
+      <ol>
+        <li><strong>粗体判定</strong>：<code>step(texcoord1.y, 0)</code> 在缩放假号为负时返回 1，TMP 用负值表示粗体。</li>
+        <li><strong>顶点偏移与投影</strong>：<code>_VertexOffsetX/Y</code> 整体平移网格，用于 padding 对齐，然后转换到裁剪空间。</li>
+        <li><strong>屏幕像素尺度</strong>：<code>pixelSize</code> 描述一个裁剪空间单位对应的像素大小，<code>rsqrt</code> 后得到距离场单位与像素的换算系数。</li>
+        <li><strong>字号与锐度</strong>：乘以 <code>abs(texcoord1.y)</code>、<code>_GradientScale</code> 与 <code>(_Sharpness + 1)</code>，字号越大、图集过渡越宽，采样尺度越大。</li>
+        <li><strong>透视校正</strong>：正交投影时 <code>UNITY_MATRIX_P[3][3] == 0</code>，直接跳过。透视投影下按面片法线与视线夹角，在平面尺度与透视尺度之间插值，避免斜视时文字过粗或过细。</li>
+        <li><strong>字重与膨胀</strong>：粗体权重与 <code>_FaceDilate</code> 合并后乘 <code>_ScaleRatioA</code>，把 0 到 1 的参数映射到距离域偏移。</li>
+        <li><strong>软边</strong>：<code>scale /= 1 + _OutlineSoftness * _ScaleRatioA * scale</code>，软度越大，scale 被压得越小，过渡区在距离域变宽，视觉上边缘更柔。</li>
+        <li><strong>阈值与描边</strong>：<code>bias</code> 是字形边缘的基准阈值，<code>outline</code> 是描边在距离域的半宽，两者组合出内外两条边界。</li>
+      </ol>
+
+      <h2>输出参数</h2>
+      <table>
+        <thead>
+          <tr><th>分量</th><th>含义</th><th>片元用途</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>param.x</code></td><td>scale</td><td>把采样到的 alpha 换算到像素域</td></tr>
+          <tr><td><code>param.y</code></td><td>bias - outline</td><td>描边外边界，超出即完全透明</td></tr>
+          <tr><td><code>param.z</code></td><td>bias + outline</td><td>描边内边界，向内过渡到字面色</td></tr>
+          <tr><td><code>param.w</code></td><td>bias</td><td>字形边缘，决定字面覆盖率</td></tr>
+        </tbody>
+      </table>
+
+      <p>Underlay 会额外计算 <code>layerScale</code>、<code>layerBias</code> 与 <code>layerOffset</code>，通过 <code>texcoord1</code> 与 <code>underlayParam</code> 传给片元。偏移按 <code>_GradientScale / _TextureWidth</code> 归一化，所以图集尺寸变化会影响同样的偏移值对应的像素距离。</p>
+    </section>
+
+    <section id="panel-pixel" role="tabpanel" aria-labelledby="tab-pixel" tabindex="0" hidden>
+      <h1>片元阶段</h1>
+      <p class="lead">片元阶段把距离换算成覆盖率，再按描边与 Underlay 组合颜色，最后叠加 UI 裁剪与 Alpha 剔除。</p>
+
+      <pre><code>half d = tex2D(_MainTex, input.texcoord0.xy).a * input.param.x;
+half4 c = input.faceColor * saturate(d - input.param.w);
+
+#ifdef OUTLINE_ON
+c = lerp(input.outlineColor, input.faceColor, saturate(d - input.param.z));
+c *= saturate(d - input.param.y);
+#endif
+
+#if UNDERLAY_ON
+d = tex2D(_MainTex, input.texcoord1.xy).a * input.underlayParam.x;
+c += float4(_UnderlayColor.rgb * _UnderlayColor.a, _UnderlayColor.a)
+     * saturate(d - input.underlayParam.y) * (1 - c.a);
+#endif</code></pre>
+
+      <h2>字面覆盖率</h2>
+      <p><code>d - bias</code> 在字形外部小于 0，被 <code>saturate</code> 截断为 0，内部大于 1 时截断为 1，中间一段是线性过渡，这就是抗锯齿边缘。过渡宽度由 <code>scale</code> 与 <code>_OutlineSoftness</code> 共同决定。</p>
+
+      <h2>描边</h2>
+      <p>描边不使用额外贴图，直接在距离轴上划出两条边界。内边界 <code>bias + outline</code> 以内是字面色，外边界 <code>bias - outline</code> 以外被裁掉，中间环带显示描边色，宽度为两倍的 <code>outline</code>。</p>
+
+      <div class="axis">
+        <div class="axis-bar"></div>
+        <div class="axis-labels">
+          <span>透明</span>
+          <span>bias - outline</span>
+          <span>bias</span>
+          <span>bias + outline</span>
+          <span>字面</span>
+        </div>
+      </div>
+
+      <h2>Underlay</h2>
+      <ul>
+        <li><strong>Normal</strong>：按偏移 UV 重新采样，在字形外侧叠加颜色，乘 <code>(1 - c.a)</code> 保证不覆盖字面。</li>
+        <li><strong>Inner</strong>：取 <code>1 - saturate(d - bias)</code>，只在字形内部靠边区域叠色，形成内描边。</li>
+        <li><strong>顶点透明度</strong>：Underlay 开启时顶点 alpha 不参与字面计算，最后通过 <code>texcoord1.z</code> 统一乘回去。</li>
+      </ul>
+
+      <h2>裁剪与输出</h2>
+      <p><code>UNITY_UI_CLIP_RECT</code> 用矩形距离与 <code>mask.zw</code> 的软度系数做插值，得到 UI Mask 的裁剪权重。<code>UNITY_UI_ALPHACLIP</code> 在 alpha 低于 0.001 时丢弃像素。</p>
+
+      <p>颜色在顶点阶段已经预乘 alpha，Pass 使用 <code>Blend One OneMinusSrcAlpha</code>，因此描边与字面叠加时不会出现半透明边缘发灰。</p>
+
+      <div class="callout ok">
+        <p><strong>输出约定</strong>：最终颜色是预乘形式，<code>rgb</code> 已乘过 <code>a</code>。做后处理或自定义混合时要按预乘 alpha 处理。</p>
+      </div>
+    </section>
+
+    <section id="panel-tuning" role="tabpanel" aria-labelledby="tab-tuning" tabindex="0" hidden>
+      <h1>面板与调参</h1>
+      <p class="lead">材质面板由 TMP_SDFShaderGUI 生成，显示的字段与着色器属性一一对应。</p>
+
+      <h2>面板字段映射</h2>
+      <table>
+        <thead>
+          <tr><th>面板字段</th><th>属性</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Face / Color</td><td><code>_FaceColor</code></td><td>字面颜色，HDR</td></tr>
+          <tr><td>Face / Softness</td><td><code>_OutlineSoftness</code></td><td>SDFShaderGUI 把描边软度放在 Face 组显示</td></tr>
+          <tr><td>Face / Dilate</td><td><code>_FaceDilate</code></td><td>字形整体膨胀</td></tr>
+          <tr><td>Outline / Color</td><td><code>_OutlineColor</code></td><td>描边颜色</td></tr>
+          <tr><td>Outline / Thickness</td><td><code>_OutlineWidth</code></td><td>描边宽度，需要在材质上启用 OUTLINE_ON</td></tr>
+          <tr><td>Underlay / Color</td><td><code>_UnderlayColor</code></td><td>底层颜色</td></tr>
+          <tr><td>Underlay / Offset X、Y</td><td><code>_UnderlayOffsetX/Y</code></td><td>底层偏移</td></tr>
+          <tr><td>Underlay / Dilate、Softness</td><td><code>_UnderlayDilate</code>、<code>_UnderlaySoftness</code></td><td>底层膨胀与软度</td></tr>
+          <tr><td>Debug Settings</td><td><code>_GradientScale</code>、<code>_Sharpness</code>、<code>_PerspectiveFilter</code> 等</td><td>调试用参数，修改后需要重新计算比例</td></tr>
+        </tbody>
+      </table>
+
+      <h2>参数变化的效果</h2>
+      <table>
+        <thead>
+          <tr><th>调整</th><th>视觉结果</th><th>注意</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>增大 <code>_FaceDilate</code></td><td>字形变粗，字间距视觉变小</td><td>过大时相邻字会粘连</td></tr>
+          <tr><td>增大 <code>_OutlineWidth</code></td><td>描边变粗，内外同时扩张</td><td>需要开启 OUTLINE_ON</td></tr>
+          <tr><td>增大 <code>_OutlineSoftness</code></td><td>边缘过渡变宽，描边变柔</td><td>同时影响字面边缘</td></tr>
+          <tr><td>增大 <code>_Sharpness</code></td><td>过渡变窄，边缘更利</td><td>过大可能出现锯齿</td></tr>
+          <tr><td>调整 <code>_UnderlayOffsetX/Y</code></td><td>底层阴影位移</td><td>偏移量随图集尺寸变化</td></tr>
+          <tr><td>调整 <code>_PerspectiveFilter</code></td><td>3D 面板斜视时的粗细补偿</td><td>正交相机下不生效</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        <p><strong>描边粗细随字号变化</strong>：描边宽度在距离域计算，会乘以当前字符的 scale。不同字号下要保持同样的视觉粗细，需要依赖 <code>_ScaleRatioA</code> 的自动归一化，或在材质预设里分别调参。</p>
+      </div>
+
+      <div class="callout info">
+        <p><strong>Use Ratios</strong>：关闭该选项会启用 <code>RATIOS_OFF</code> 关键字，比例固定为 1，适合需要完全手动控制参数的场景。</p>
+      </div>
+    </section>
+
+    <section id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0" hidden>
+      <h1>变体与注意</h1>
+      <p class="lead">移动版只保留最常用的三种效果，通过关键字裁剪变体数量。</p>
+
+      <h2>关键字</h2>
+      <table>
+        <thead>
+          <tr><th>关键字</th><th>类型</th><th>作用</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>OUTLINE_ON</code></td><td>shader_feature</td><td>启用描边计算</td></tr>
+          <tr><td><code>UNDERLAY_ON</code></td><td>shader_feature</td><td>底层在字形外侧叠加</td></tr>
+          <tr><td><code>UNDERLAY_INNER</code></td><td>shader_feature</td><td>底层在字形内侧靠边叠加</td></tr>
+          <tr><td><code>UNITY_UI_CLIP_RECT</code></td><td>multi_compile</td><td>UI 矩形裁剪</td></tr>
+          <tr><td><code>UNITY_UI_ALPHACLIP</code></td><td>multi_compile</td><td>Alpha 剔除</td></tr>
+        </tbody>
+      </table>
+
+      <h2>移动端取舍</h2>
+      <ul>
+        <li>单 Pass，关键字只保留描边与 Underlay，变体数量可控。</li>
+        <li>Bevel、Glow、Lighting 等效果由桌面版 <code>SpaceTime/TMP/Distance_Field</code> 提供，移动版不参与计算。</li>
+        <li>材质属性集中在 <code>UnityPerMaterial</code> 常量缓冲，字段顺序与 Properties 一致，满足 SRP Batcher 布局要求。</li>
+        <li>支持 GPU Instancing 与单 Pass 立体渲染，顶点结构带有实例 ID 与立体渲染宏。</li>
+      </ul>
+
+      <h2>常见问题</h2>
+      <table>
+        <thead>
+          <tr><th>现象</th><th>可能原因</th><th>处理</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>文字整体发虚</td><td><code>_GradientScale</code> 与图集 padding 不匹配，或 <code>_Sharpness</code> 偏低</td><td>使用 TMP 字体资产生成的材质，避免手工复制</td></tr>
+          <tr><td>描边特别粗</td><td><code>_ScaleRatioA</code> 未按新参数重算，或字号放大后距离域宽度被放大</td><td>重新打开材质让 TMP 重算比例，必要时按字号拆材质</td></tr>
+          <tr><td>边缘硬切</td><td>关闭了软边或 <code>_Sharpness</code> 过高</td><td>降低 Sharpness，适当增加 Outline Softness</td></tr>
+          <tr><td>Underlay 偏位</td><td>图集尺寸变化后偏移归一化结果变化</td><td>按新图集尺寸重新调 Offset</td></tr>
+          <tr><td>材质变粉</td><td>shader 引用丢失或编译失败</td><td>检查 TMP 目录是否完整导入，确认 Shader 名称未被改动</td></tr>
+          <tr><td>SRP Batcher 警告</td><td>常量缓冲顺序或字段类型与 Properties 不一致</td><td>保持 CBUFFER 与 Properties 顺序一致，避免新增未声明字段</td></tr>
+        </tbody>
+      </table>
+
+      <h2>修改建议</h2>
+      <ul>
+        <li>新增材质属性时同步修改 Properties、CBUFFER 与 ShaderGUI，三者顺序保持一致。</li>
+        <li>调整描边或 Underlay 默认值后，在 Unity 中重新打开材质，让 TMP 重算比例。</li>
+        <li>移动端新增效果优先复用现有距离阈值，避免增加额外的图集采样。</li>
+        <li>修改后检查全部变体，至少覆盖 Outline、Underlay Normal、Underlay Inner 三种组合。</li>
+      </ul>
+    </section>
+
+    <footer class="pager">
+      <button id="prevBtn" type="button">上一页</button>
+      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 6 页</span>
+      <button id="nextBtn" type="button">下一页</button>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[role="tabpanel"]'));
+  var pageInfo = document.getElementById('pageInfo');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var current = 0;
+
+  function activate(index) {
+    if (index < 0) { index = 0; }
+    if (index >= tabs.length) { index = tabs.length - 1; }
+
+    current = index;
+
+    for (var i = 0; i < tabs.length; i++) {
+      var isSelected = i === index;
+      tabs[i].setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      tabs[i].tabIndex = isSelected ? 0 : -1;
+      panels[i].hidden = !isSelected;
+    }
+
+    pageInfo.textContent = '第 ' + (index + 1) + ' / ' + tabs.length + ' 页';
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === tabs.length - 1;
+    window.scrollTo(0, 0);
+  }
+
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener('click', function () {
+      activate(index);
+    });
+
+    tab.addEventListener('keydown', function (event) {
+      var nextIndex = index;
+
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+        nextIndex = (index + 1) % tabs.length;
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+      } else if (event.key === 'Home') {
+        nextIndex = 0;
+      } else if (event.key === 'End') {
+        nextIndex = tabs.length - 1;
+      } else {
+        return;
+      }
+
+      event.preventDefault();
+      activate(nextIndex);
+      tabs[nextIndex].focus();
+    });
+  });
+
+  prevBtn.addEventListener('click', function () {
+    activate(current - 1);
+    tabs[current].focus();
+  });
+
+  nextBtn.addEventListener('click', function () {
+    activate(current + 1);
+    tabs[current].focus();
+  });
+
+  window.addEventListener('keydown', function (event) {
+    var target = event.target;
+    var tagName = target ? target.tagName : '';
+    if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {
+      return;
+    }
+
+    if (event.key === 'ArrowRight') {
+      activate(current + 1);
+      tabs[current].focus();
+    } else if (event.key === 'ArrowLeft') {
+      activate(current - 1);
+      tabs[current].focus();
+    }
+  });
+
+  activate(0);
+})();
+</script>
+</body>
+</html>
+
