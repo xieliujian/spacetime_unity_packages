@@ -1,3 +1,6 @@
+#ifndef UI_FONT_INCLUDED
+#define UI_FONT_INCLUDED
+
 // 将字体图集 UV 的行信息换算为所在字形行与通道坐标。
 float2 GetFontEncodeUV(float2 uv)
 {
@@ -42,10 +45,5 @@ fixed GetFontA(sampler2D fontTex, float4 fontEncodeUV)
     }
 }
 
-// 顶点色接近黑色时输出灰度，用于 UI 灰度显示。
-fixed3 GetGrayColor(half3 texColor, float3 inColor, float4 finalColor)
-{
-    half grayVal = Luminance(texColor) * finalColor.a;
-    float inColorVal = inColor.r + inColor.g + inColor.b;
-    return lerp(finalColor, half3(grayVal, grayVal, grayVal), inColorVal == 0 ? 1 : 0);
-}
+#endif
+
