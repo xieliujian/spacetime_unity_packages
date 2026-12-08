@@ -683,6 +683,10 @@ float bias = 0.5 * scale - 0.5;
 // 只填 scale 与 bias，其余两个分量不用
 output.param = float4(scale, 0, 0, bias);</code></pre>
 
+      <div class="callout info">
+        <p><strong>四个顶点是否一致</strong>：这段最简形式假设 UI 正交投影。同一字符四个顶点的 <code>texcoord1.y</code> 相同，<code>scale</code> 与 <code>bias</code> 也就完全一致，整块四边形拿到同一个 <code>param</code>。完整移动端 shader 还会把逐顶点的 <code>vPosition.w</code> 与透视校正算进 <code>scale</code>，透视相机下四个角会有细微差别，再由 <code>param</code> 插值成逐像素的值。</p>
+      </div>
+
       <h2>param.w 会不会是 0</h2>
       <p>通常不会。距离图里字形边缘的值是 0.5，乘上 <code>scale</code> 后边缘位于 <code>0.5 * scale</code>。阈值必须落在那里，覆盖率才会在边缘归零，所以 <code>bias</code> 基本等于 <code>0.5 * scale - 0.5</code>，只有 <code>scale</code> 恰好为 1 时才是 0。</p>
       <table>
