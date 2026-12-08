@@ -3,8 +3,6 @@
 
 #include "UnityCG.cginc"
 #include "UnityUI.cginc"
-#include "../Common/TMPro.hlsl"
-#include "../../Common/UIMask.hlsl"
 
 // 本 shader 的材质属性，顺序与 Properties 块一致，满足 SRP Batcher 的布局要求。
 CBUFFER_START(UnityPerMaterial)
@@ -81,9 +79,6 @@ float _StencilWriteMask;
 float _StencilReadMask;
 float _CullMode;
 float _ColorMask;
-float4 _FaceTex_ST;
-float4 _OutlineTex_ST;
-float4x4 _EnvMatrix;
 CBUFFER_END
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _MainTex;
@@ -92,7 +87,15 @@ sampler2D _OutlineTex;
 sampler2D _BumpMap;
 samplerCUBE _Cube;
 
-#define TMP_SDF_INPUT_INCLUDED
+// 非材质属性变量，不放入 UnityPerMaterial。
+// Used by Unity internally to handle Texture Tiling and Offset.
+float4 _FaceTex_ST;
+float4 _OutlineTex_ST;
+float4x4 _EnvMatrix;
+
+#include "../Common/TMPro.hlsl"
+#include "../../Common/UIMask.hlsl"
+
 struct vertex_t {
 			UNITY_VERTEX_INPUT_INSTANCE_ID
 			float4	position		: POSITION;
@@ -113,8 +116,8 @@ struct vertex_t {
 		#if (UNDERLAY_ON || UNDERLAY_INNER)
 			float4	texcoord2		: TEXCOORD4;		// u,v, scale, bias
 			fixed4	underlayColor	: COLOR1;
+		#endif
 			float4 textures			: TEXCOORD5;
 		};
-		// Used by Unity internally to handle Texture Tiling and Offset.
 
 #endif
