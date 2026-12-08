@@ -48,7 +48,7 @@ Shader "SpaceTime/TMP/Sprite"
 		Pass
 		{
             Name "Default"
-		CGPROGRAM
+		HLSLPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
             #pragma target 2.0
@@ -59,7 +59,7 @@ Shader "SpaceTime/TMP/Sprite"
             #pragma multi_compile __ UNITY_UI_ALPHACLIP
 			
 			#include "TMP_Sprite/TMP_Sprite_ForwardPass.hlsl"
-		ENDCG
+		ENDHLSL
 		}
 	}
 }
