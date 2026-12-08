@@ -1,5 +1,6 @@
 ﻿
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Effect.URP
 {
@@ -53,7 +54,7 @@ namespace ST.Effect.URP
             {
                 usedShader = null;
                 //Case of loading scene. On next frame all must be ok
-                //Debug.LogError($"Can't find shader {defaultShaderName}");
+                //STLogger.LogError($"Can't find shader {defaultShaderName}");
                 return null;
             }
 

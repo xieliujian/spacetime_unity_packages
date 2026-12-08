@@ -1,5 +1,6 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -65,7 +66,7 @@ namespace ST.Core.Test
         /// <summary>格子点击回调，输出格子序号到 Console。</summary>
         void OnClick()
         {
-            Debug.LogFormat("[TestBagItem] 点击了第 {0} 个物品：{1}", m_Index,
+            STLogger.LogInfoF("[TestBagItem] 点击了第 {0} 个物品：{1}", m_Index,
                 m_NameText != null ? m_NameText.text : "?");
         }
     }

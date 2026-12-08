@@ -4,6 +4,7 @@ using System.Text;
 using System.Diagnostics;
 using UnityEngine;
 using UnityEditor;
+using ST.Core.Logging;
 
 namespace ST.Core
 {
@@ -146,9 +147,9 @@ namespace ST.Core
                 // 只根据标准错误判断执行结果，标准输出仅用于日志。
                 err = process.StandardError.ReadToEnd();
                 if (!string.IsNullOrEmpty(err))
-                    UnityEngine.Debug.LogError(err);
+                    STLogger.LogError(err);
                 else
-                    UnityEngine.Debug.Log(file + args);
+                    STLogger.LogInfo(file + args);
                 process.WaitForExit();
             }
 

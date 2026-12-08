@@ -3,6 +3,7 @@ using System.Data;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Core.Editor.Test
 {
@@ -93,7 +94,7 @@ namespace ST.Core.Editor.Test
         {
             if (string.IsNullOrEmpty(m_SheetName))
             {
-                Debug.LogWarning("[ExcelUtilsTest] Sheet 名称为空，请在「Sheet 名称」字段中填写。");
+                STLogger.LogWarning("[ExcelUtilsTest] Sheet 名称为空，请在「Sheet 名称」字段中填写。");
                 return;
             }
 
@@ -107,7 +108,7 @@ namespace ST.Core.Editor.Test
             var names = ExcelUtils.GetSheetNames(m_FilePath);
             if (names == null || names.Length == 0)
             {
-                Debug.LogWarning($"[ExcelUtilsTest] 未读取到任何 Sheet，请检查文件路径：{m_FilePath}");
+                STLogger.LogWarning($"[ExcelUtilsTest] 未读取到任何 Sheet，请检查文件路径：{m_FilePath}");
                 return;
             }
 
@@ -116,7 +117,7 @@ namespace ST.Core.Editor.Test
             for (int i = 0; i < names.Length; i++)
                 sb.AppendLine($"  [{i}] {names[i]}");
 
-            Debug.Log(sb.ToString());
+            STLogger.LogInfo(sb.ToString());
         }
 
         // ─── 打印工具 ────────────────────────────────────────────────────
@@ -129,7 +130,7 @@ namespace ST.Core.Editor.Test
         {
             if (table == null)
             {
-                Debug.LogError($"[ExcelUtilsTest] 读取失败：{label}  文件={filePath}");
+                STLogger.LogError($"[ExcelUtilsTest] 读取失败：{label}  文件={filePath}");
                 return;
             }
 
@@ -157,7 +158,7 @@ namespace ST.Core.Editor.Test
             if (table.Rows.Count > printRows)
                 sb.AppendLine($"... 还有 {table.Rows.Count - printRows} 行未显示（调大「最多打印行数」可查看）");
 
-            Debug.Log(sb.ToString());
+            STLogger.LogInfo(sb.ToString());
         }
 
         // ─── 辅助 UI ─────────────────────────────────────────────────────

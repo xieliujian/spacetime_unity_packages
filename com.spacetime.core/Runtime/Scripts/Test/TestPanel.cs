@@ -1,6 +1,7 @@
 ﻿using ST.Core.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -34,7 +35,7 @@ namespace ST.Core.Test
         /// <summary>初始化：注册关闭按钮事件（若存在）。</summary>
         protected override void OnCreate()
         {
-            Debug.Log("[TestPanel] OnCreate");
+            STLogger.LogInfo("[TestPanel] OnCreate");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.AddListener(CloseSelf);
@@ -44,7 +45,7 @@ namespace ST.Core.Test
         protected override void OnOpen(object[] args)
         {
             m_OpenCount++;
-            Debug.LogFormat("[TestPanel] OnOpen  第 {0} 次  args={1}", m_OpenCount, ArgsToString(args));
+            STLogger.LogInfoF("[TestPanel] OnOpen  第 {0} 次  args={1}", m_OpenCount, ArgsToString(args));
 
             if (m_TitleText != null)
                 m_TitleText.text = string.Format("TestPanel  #{0}", m_OpenCount);
@@ -53,13 +54,13 @@ namespace ST.Core.Test
         /// <summary>关闭时打印日志。</summary>
         protected override void OnClose()
         {
-            Debug.Log("[TestPanel] OnClose");
+            STLogger.LogInfo("[TestPanel] OnClose");
         }
 
         /// <summary>销毁时打印日志并取消按钮监听。</summary>
         protected override void OnDispose()
         {
-            Debug.Log("[TestPanel] OnDispose");
+            STLogger.LogInfo("[TestPanel] OnDispose");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.RemoveAllListeners();
@@ -68,7 +69,7 @@ namespace ST.Core.Test
         /// <summary>可见性变化时打印日志，便于验证 HideMask 效果。</summary>
         protected override void OnVisibleChanged(bool isVisible)
         {
-            Debug.LogFormat("[TestPanel] OnVisibleChanged  isVisible={0}", isVisible);
+            STLogger.LogInfoF("[TestPanel] OnVisibleChanged  isVisible={0}", isVisible);
         }
 
         // ─── 子页面操作 ──────────────────────────────────────────────────
@@ -84,7 +85,7 @@ namespace ST.Core.Test
         public void OpenPageA(params object[] args)
         {
             panelActive?.AttachPage(TestUIID.TestPageA, args);
-            Debug.Log("[TestPanel] OpenPageA 请求已发送");
+            STLogger.LogInfo("[TestPanel] OpenPageA 请求已发送");
         }
 
         /// <summary>
@@ -96,7 +97,7 @@ namespace ST.Core.Test
         public void ClosePageA(bool useCache = false)
         {
             panelActive?.DettachPage(TestUIID.TestPageA, useCache);
-            Debug.Log("[TestPanel] ClosePageA 请求已发送");
+            STLogger.LogInfo("[TestPanel] ClosePageA 请求已发送");
         }
 
         /// <summary>返回子页面 A 当前是否已挂载并打开。</summary>

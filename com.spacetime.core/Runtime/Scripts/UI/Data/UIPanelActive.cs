@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.UI
 {
@@ -107,7 +108,7 @@ namespace ST.Core.UI
             UIData data = UIDataTable.GetData(m_UIID);
             if (data == null)
             {
-                Debug.LogWarning($"[UIPanelActive] UIData not found, uiID={m_UIID}");
+                STLogger.LogWarning($"[UIPanelActive] UIData not found, uiID={m_UIID}");
                 m_IsLoading = false;
                 return;
             }
@@ -129,7 +130,7 @@ namespace ST.Core.UI
             var prefab = asset as GameObject;
             if (prefab == null)
             {
-                Debug.LogWarning($"[UIPanelActive] Prefab load failed, uiID={m_UIID}");
+                STLogger.LogWarning($"[UIPanelActive] Prefab load failed, uiID={m_UIID}");
                 return;
             }
 
@@ -162,7 +163,7 @@ namespace ST.Core.UI
             var panel = go.GetComponent<AbstractPanel>();
             if (panel == null)
             {
-                Debug.LogWarning($"[UIPanelActive] AbstractPanel component missing, uiID={m_UIID}");
+                STLogger.LogWarning($"[UIPanelActive] AbstractPanel component missing, uiID={m_UIID}");
                 UnityEngine.Object.Destroy(go);
                 return;
             }
@@ -260,7 +261,7 @@ namespace ST.Core.UI
             UIData data = UIDataTable.GetData(pageID);
             if (data == null)
             {
-                Debug.LogWarning($"[UIPanelActive] UIData not found for pageID={pageID}");
+                STLogger.LogWarning($"[UIPanelActive] UIData not found for pageID={pageID}");
                 return;
             }
 

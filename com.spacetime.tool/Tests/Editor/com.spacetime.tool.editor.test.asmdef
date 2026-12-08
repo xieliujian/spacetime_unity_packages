@@ -2,7 +2,8 @@
     "name": "com.spacetime.tool.editor.test",
     "rootNamespace": "",
     "references": [
-        "GUID:193e723e1aba8c54da8956be6a1d03fc"
+        "GUID:193e723e1aba8c54da8956be6a1d03fc",
+        "com.spacetime.core.runtime"
     ],
     "includePlatforms": [
         "Editor"

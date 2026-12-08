@@ -1,3 +1,5 @@
+﻿using ST.Core.Logging;
+
 namespace ST.Terrain
 {
     /// <summary>
@@ -28,7 +30,7 @@ namespace ST.Terrain
         {
             foreach (var (stepName, step) in m_Steps)
             {
-                UnityEngine.Debug.Log($"[TerrainExport] Step: {stepName}");
+                STLogger.LogInfo($"[TerrainExport] Step: {stepName}");
                 step?.Invoke();
             }
         }

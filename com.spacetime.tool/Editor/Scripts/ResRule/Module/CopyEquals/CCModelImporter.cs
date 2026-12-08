@@ -1,9 +1,10 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -16,7 +17,7 @@ namespace ST.Tool
         //    var ai = AssetImporter.GetAtPath(assetPath) as ModelImporter;
 
         //    ai.SaveAndReimport();
-        //    Debug.LogError(ai.GetType());
+        //    STLogger.LogError(ai.GetType());
         //    AssetDatabase.SaveAssets();
         //}
 

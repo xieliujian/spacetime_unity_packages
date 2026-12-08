@@ -1,4 +1,4 @@
-
+﻿
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 using ST.Core;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -22,7 +23,7 @@ namespace ST.PVS
         {
             if (cellCount.x == 1 && cellCount.y == 1 && cellCount.z == 1)
             {
-                Debug.LogWarning("Unable to downsample any further.");
+                STLogger.LogWarning("Unable to downsample any further.");
 
                 return;
             }

@@ -1,6 +1,7 @@
 ﻿using ST.Core.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -31,7 +32,7 @@ namespace ST.Core.Test
         /// <summary>初始化：注册关闭按钮事件（若存在）。</summary>
         protected override void OnCreate()
         {
-            Debug.Log("[GMBoxPanel] OnCreate");
+            STLogger.LogInfo("[GMBoxPanel] OnCreate");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.AddListener(OnClickClose);
@@ -42,7 +43,7 @@ namespace ST.Core.Test
         /// </summary>
         protected override void OnOpen(object[] args)
         {
-            Debug.Log("[GMBoxPanel] OnOpen");
+            STLogger.LogInfo("[GMBoxPanel] OnOpen");
 
             if (m_TitleText != null)
                 m_TitleText.text = "GM Box";
@@ -56,7 +57,7 @@ namespace ST.Core.Test
         /// <summary>关闭时：隐藏 TestGMBoxPanel IMGUI 面板。</summary>
         protected override void OnClose()
         {
-            Debug.Log("[GMBoxPanel] OnClose");
+            STLogger.LogInfo("[GMBoxPanel] OnClose");
 
             var gmBox = FindObjectOfType<TestGMBoxPanel>();
             if (gmBox != null)
@@ -66,7 +67,7 @@ namespace ST.Core.Test
         /// <summary>销毁时：取消按钮监听。</summary>
         protected override void OnDispose()
         {
-            Debug.Log("[GMBoxPanel] OnDispose");
+            STLogger.LogInfo("[GMBoxPanel] OnDispose");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.RemoveAllListeners();

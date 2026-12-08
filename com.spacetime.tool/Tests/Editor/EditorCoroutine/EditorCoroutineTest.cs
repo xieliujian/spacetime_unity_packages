@@ -1,7 +1,8 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
+using ST.Core.Logging;
 
 
 namespace ST.Tool.Test
@@ -28,7 +29,7 @@ namespace ST.Tool.Test
         {
             for (var i = 1; i <= 10; ++i)
             {
-                Debug.LogFormat("{0}", i);
+                STLogger.LogInfoF("{0}", i);
 
                 // yield until next EditorApplication.update
                 yield return null;
@@ -47,7 +48,7 @@ namespace ST.Tool.Test
         /// <returns>用于编辑器协程驱动的迭代器。</returns>
         static IEnumerator CountToTenCompletedSubroutine()
         {
-            Debug.LogFormat("DONE!");
+            STLogger.LogInfoF("DONE!");
 
             yield break;
         }

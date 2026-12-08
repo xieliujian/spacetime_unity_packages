@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using ST.Core.UI;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -84,7 +85,7 @@ namespace ST.Core.Test
             InitManualTCs();
 
             GUILog("[UIFlowTest] 就绪  F2=自动  F3=手动GUI");
-            Debug.Log("[UIFlowTest] 就绪，F2 自动测试，F3 开启手动调试 GUI。");
+            STLogger.LogInfo("[UIFlowTest] 就绪，F2 自动测试，F3 开启手动调试 GUI。");
         }
 
         /// <summary>F2 → 自动测试；F3 → 切换手动 GUI 窗口。</summary>
@@ -468,7 +469,7 @@ namespace ST.Core.Test
                 step.expectDesc));
 
             if (!passed)
-                Debug.LogWarning(string.Format("[UIFlowTest] {0} Step FAIL: {1}", tc.name, step.desc));
+                STLogger.LogWarning(string.Format("[UIFlowTest] {0} Step FAIL: {1}", tc.name, step.desc));
 
             m_StepRunning = false;
         }
@@ -1126,7 +1127,7 @@ namespace ST.Core.Test
             {
                 passed = false;
                 Print("  ✗ " + message);
-                Debug.LogWarning("[UIFlowTest] FAIL: " + message);
+                STLogger.LogWarning("[UIFlowTest] FAIL: " + message);
             }
         }
 
@@ -1139,7 +1140,7 @@ namespace ST.Core.Test
 
         void Print(string msg)
         {
-            Debug.Log("[UIFlowTest] " + msg);
+            STLogger.LogInfo("[UIFlowTest] " + msg);
             if (m_GMBox != null) m_GMBox.AppendOutput(msg);
         }
 

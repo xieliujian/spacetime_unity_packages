@@ -1,6 +1,7 @@
-using System.IO;
+﻿using System.IO;
 using UnityEngine;
 using static ST.SLG.SLGDefine;
+using ST.Core.Logging;
 
 namespace ST.SLG
 {
@@ -77,7 +78,7 @@ namespace ST.SLG
             var asset = Resources.Load<GameObject>(resourcePath);
             if (asset == null)
             {
-                Debug.LogWarning($"[SLGWarpEditor] Failed to load resource: {fullName} (tried: {resourcePath})");
+                STLogger.LogWarning($"[SLGWarpEditor] Failed to load resource: {fullName} (tried: {resourcePath})");
             }
 
             return asset;

@@ -2,6 +2,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.GPUSkin
 {
@@ -491,7 +492,7 @@ namespace ST.GPUSkin
         /// <param name="assetsPath"></param>
         static void SafeRemoveAsset(string assetsPath)
         {
-            Debug.Log("SafeRemoveAsset " + assetsPath);
+            STLogger.LogInfo("SafeRemoveAsset " + assetsPath);
             Object obj = AssetDatabase.LoadAssetAtPath<Object>(assetsPath);
 
             if (obj != null)

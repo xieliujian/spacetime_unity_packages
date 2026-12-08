@@ -3,6 +3,7 @@ using ST.Core.Test;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.Editor.Test
 {
@@ -49,7 +50,7 @@ namespace ST.Core.Editor.Test
             AssetDatabase.Refresh();
 
             string msg = string.Format("完成：{0}/5 个 Prefab 已保存到\n{1}", ok, k_PrefabDir);
-            Debug.Log("[ST.Core] " + msg);
+            STLogger.LogInfo("[ST.Core] " + msg);
             EditorUtility.DisplayDialog("创建结果", msg, "OK");
         }
 
@@ -604,7 +605,7 @@ namespace ST.Core.Editor.Test
             int uiLayer = LayerMask.NameToLayer("UI");
             if (uiLayer < 0)
             {
-                Debug.LogWarning("[ST.Core] 未找到名为 'UI' 的 Layer，请在 Project Settings > Tags and Layers 中添加。");
+                STLogger.LogWarning("[ST.Core] 未找到名为 'UI' 的 Layer，请在 Project Settings > Tags and Layers 中添加。");
                 return;
             }
             SetLayerRecursiveImpl(go.transform, uiLayer);
@@ -639,9 +640,9 @@ namespace ST.Core.Editor.Test
             Object.DestroyImmediate(root);
 
             if (saved)
-                Debug.Log("[ST.Core] 已生成：" + path);
+                STLogger.LogInfo("[ST.Core] 已生成：" + path);
             else
-                Debug.LogError("[ST.Core] 生成失败：" + path);
+                STLogger.LogError("[ST.Core] 生成失败：" + path);
 
             return saved;
         }

@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -68,7 +69,7 @@ namespace ST.Tool
             {
                 File.Copy(templateAssetPath, data.ruleAssetsPath, false);
                 AssetDatabase.Refresh();
-                Debug.LogFormat("Create rule Finish.\noldPath:{0}\nnewPath:{1}", templateAssetPath, data.ruleAssetsPath);
+                STLogger.LogInfoF("Create rule Finish.\noldPath:{0}\nnewPath:{1}", templateAssetPath, data.ruleAssetsPath);
             }
 
             return data;
@@ -104,7 +105,7 @@ namespace ST.Tool
                 EditorUtility.CopySerialized(templateAI, ai);
                 ai.SaveAndReimport();
 
-                Debug.LogFormat("Create rule Finish.\noldPath:{0}\nnewPath:{1}", templateAssetPath, data.ruleAssetsPath);
+                STLogger.LogInfoF("Create rule Finish.\noldPath:{0}\nnewPath:{1}", templateAssetPath, data.ruleAssetsPath);
             }
 
             return data;
@@ -118,7 +119,7 @@ namespace ST.Tool
             File.Delete(ruleAssetsPath);
             File.Delete(ruleAssetsPath + ".meta");
             AssetDatabase.Refresh();
-            Debug.LogFormat("LR.ResCheck:ResRuleData:DeleteRuleFile. delete finish, path:{0}", ruleAssetsPath);
+            STLogger.LogInfoF("LR.ResCheck:ResRuleData:DeleteRuleFile. delete finish, path:{0}", ruleAssetsPath);
         }
 
         /// <summary>

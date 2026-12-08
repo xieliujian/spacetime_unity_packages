@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -325,7 +326,7 @@ namespace ST.Core.Test
             catch (Exception ex)
             {
                 AppendOutput(string.Format("[异常] {0}", ex.Message));
-                Debug.LogException(ex);
+                STLogger.LogException(ex);
             }
         }
 

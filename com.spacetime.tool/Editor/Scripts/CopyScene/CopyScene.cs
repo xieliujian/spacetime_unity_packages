@@ -1,9 +1,10 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 using System;
 using System.IO;
+using ST.Core.Logging;
 
 
 namespace ST.Tool
@@ -166,7 +167,7 @@ namespace ST.Tool
                     var absDstFile = ConvertResSrcPath2DstPath(absSrcPath);
                     if (!File.Exists(absDstFile))
                     {
-                        Debug.Log("[CopyScene][UnReWrite] : " + fileinfo.path);
+                        STLogger.LogInfo("[CopyScene][UnReWrite] : " + fileinfo.path);
                         newLayerList.Add(layer);
                         continue;
                     }
@@ -225,7 +226,7 @@ namespace ST.Tool
                 var dstfile = ConvertResSrcPath2DstPath(dependfile);
                 if (!File.Exists(dstfile))
                 {
-                    Debug.Log("[CopyScene][UnReWrite] : " + fileinfo.path);
+                    STLogger.LogInfo("[CopyScene][UnReWrite] : " + fileinfo.path);
                     continue;
                 }
 
@@ -320,7 +321,7 @@ namespace ST.Tool
             // 未写文件输出
             foreach (var file in m_CannotAnalyseList)
             {
-                Debug.Log("[CopyScene][CannotAnalyse] : " + file);
+                STLogger.LogInfo("[CopyScene][CannotAnalyse] : " + file);
             }
         }
 

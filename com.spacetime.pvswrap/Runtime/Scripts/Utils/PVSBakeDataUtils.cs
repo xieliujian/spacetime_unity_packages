@@ -284,7 +284,7 @@ namespace ST.PVS
                 }
             }
 
-            Debug.Log("new CreatePath: " + path);
+            STLogger.LogInfo("new CreatePath: " + path);
 
             return dir;
 #else

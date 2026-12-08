@@ -1,4 +1,5 @@
-using UnityEngine;
+﻿using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -22,7 +23,7 @@ namespace ST.PVS
             {
                 if (indices[i - 1] == indices[i])
                 {
-                    Debug.LogError($"PVS: GPU 返回了重复索引，数据可能已损坏。值: {indices[i - 1]} 和 {indices[i]}，下标: {i - 1} 和 {i}。建议重新烘焙。");
+                    STLogger.LogError($"PVS: GPU 返回了重复索引，数据可能已损坏。值: {indices[i - 1]} 和 {indices[i]}，下标: {i - 1} 和 {i}。建议重新烘焙。");
                 }
             }
         }

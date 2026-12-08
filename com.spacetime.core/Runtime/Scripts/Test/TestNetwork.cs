@@ -1,6 +1,7 @@
 ﻿using pbs;
 using ST.Core.Network;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -90,7 +91,7 @@ namespace ST.Core.Test
         /// <param name="reason">断线原因。</param>
         void OnDisconnected(string reason)
         {
-            Debug.LogWarning("network disconnected: " + reason);
+            STLogger.LogWarning("network disconnected: " + reason);
         }
     }
 }

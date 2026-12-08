@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Core.UI
 {
@@ -20,7 +21,7 @@ namespace ST.Core.UI
         {
             if (data == null)
             {
-                Debug.LogWarning("[UIDataTable] Register: data is null.");
+                STLogger.LogWarning("[UIDataTable] Register: data is null.");
                 return;
             }
 

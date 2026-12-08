@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -39,7 +40,7 @@ namespace ST.Tool
 
             if (!m_DataMap.TryGetValue(guid, out result) || result == null || result.GetType() != t)
             {
-                //Debug.LogError("11111111111111111");
+                //STLogger.LogError("11111111111111111");
                 result = CreateData<T>(guid);
                 m_DataMap[guid] = result;
             }
@@ -47,7 +48,7 @@ namespace ST.Tool
             m_LastUIID = guid;
             m_LastData = result;
 
-            //Debug.LogError("22222222222222222222");
+            //STLogger.LogError("22222222222222222222");
             return result as T;
         }
 
@@ -74,7 +75,7 @@ namespace ST.Tool
 
                 if (m_DataMap.Remove(guid))
                 {
-                    //Debug.Log("delete " + assetPaths[i]);
+                    //STLogger.LogInfo("delete " + assetPaths[i]);
                     isDerty = true;
                 }
             }

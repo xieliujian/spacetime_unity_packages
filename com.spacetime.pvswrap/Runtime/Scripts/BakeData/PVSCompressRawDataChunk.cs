@@ -1,7 +1,8 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using ST.Core;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -46,7 +47,7 @@ namespace ST.PVS
             var rawGroup = CacheRawDataGroup(groupKey);
             if (rawGroup == null)
             {
-                Debug.LogError("[PVS][PVSCompressRawDataChunk][AddGroup]: rawGroup == null");
+                STLogger.LogError("[PVS][PVSCompressRawDataChunk][AddGroup]: rawGroup == null");
                 return;
             }
 

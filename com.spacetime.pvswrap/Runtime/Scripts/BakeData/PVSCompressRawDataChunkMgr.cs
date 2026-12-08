@@ -1,6 +1,7 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -148,7 +149,7 @@ namespace ST.PVS
 
             if (rawDataArray.Length != samplePosInfoList.Count)
             {
-                Debug.LogError("[PVS][PVSRawDataChunkMgr][InitAllChunk]: rawDataArray.Length != samplePosList.Count");
+                STLogger.LogError("[PVS][PVSRawDataChunkMgr][InitAllChunk]: rawDataArray.Length != samplePosList.Count");
                 return;
             }
 
@@ -165,7 +166,7 @@ namespace ST.PVS
                 var chunk = CacheChunk(samplePos);
                 if (chunk == null)
                 {
-                    Debug.LogError($"[PVS][PVSRawDataChunkMgr][InitAllChunk]: CacheChunk is null for samplePos: {samplePos}");
+                    STLogger.LogError($"[PVS][PVSRawDataChunkMgr][InitAllChunk]: CacheChunk is null for samplePos: {samplePos}");
                     continue;
                 }
 

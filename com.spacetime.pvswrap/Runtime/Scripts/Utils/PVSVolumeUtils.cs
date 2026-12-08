@@ -173,7 +173,7 @@ namespace ST.PVS
                 GameObject.DestroyImmediate(TerrainMeshGO);
             }
 
-            Debug.Log("释放TerrainMeshRootNode");
+            STLogger.LogInfo("释放TerrainMeshRootNode");
 #endif
         }
 

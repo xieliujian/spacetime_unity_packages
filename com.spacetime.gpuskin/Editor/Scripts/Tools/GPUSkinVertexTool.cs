@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.Animations;
 using System.IO;
+using ST.Core.Logging;
 
 
 namespace ST.GPUSkin
@@ -93,7 +94,7 @@ namespace ST.GPUSkin
                         playbackTime = (frameIndex - 1) * (1.0f / info.frameRate);
                     }
 
-                    //Debug.Log("BakeAnimation2Tex Vertex : " + info.name + " : " + playbackTime);
+                    //STLogger.LogInfo("BakeAnimation2Tex Vertex : " + info.name + " : " + playbackTime);
 
                     animator.playbackTime = playbackTime;
                     animator.Update(0);

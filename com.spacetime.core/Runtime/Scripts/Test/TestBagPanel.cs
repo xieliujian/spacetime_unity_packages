@@ -2,6 +2,7 @@
 using ST.Core.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -58,7 +59,7 @@ namespace ST.Core.Test
         /// <summary>初始化关闭按钮事件；确保模板默认隐藏。</summary>
         protected override void OnCreate()
         {
-            Debug.Log("[TestBagPanel] OnCreate");
+            STLogger.LogInfo("[TestBagPanel] OnCreate");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.AddListener(CloseSelf);
@@ -78,7 +79,7 @@ namespace ST.Core.Test
             if (args != null && args.Length > 0 && args[0] is int n)
                 count = n;
 
-            Debug.LogFormat("[TestBagPanel] OnOpen  count={0}", count);
+            STLogger.LogInfoF("[TestBagPanel] OnOpen  count={0}", count);
 
             if (m_TitleText != null)
                 m_TitleText.text = string.Format("背包  ({0} 个物品)", count);
@@ -92,14 +93,14 @@ namespace ST.Core.Test
         /// <summary>关闭时清除所有格子，避免缓存复用时残留旧数据。</summary>
         protected override void OnClose()
         {
-            Debug.Log("[TestBagPanel] OnClose");
+            STLogger.LogInfo("[TestBagPanel] OnClose");
             ClearItems();
         }
 
         /// <summary>销毁时取消按钮监听。</summary>
         protected override void OnDispose()
         {
-            Debug.Log("[TestBagPanel] OnDispose");
+            STLogger.LogInfo("[TestBagPanel] OnDispose");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.RemoveAllListeners();
@@ -119,7 +120,7 @@ namespace ST.Core.Test
 
             if (m_ItemTemplate == null || m_Content == null)
             {
-                Debug.LogWarning("[TestBagPanel] m_ItemTemplate 或 m_Content 未赋值");
+                STLogger.LogWarning("[TestBagPanel] m_ItemTemplate 或 m_Content 未赋值");
                 return;
             }
 
@@ -151,7 +152,7 @@ namespace ST.Core.Test
             // 强制立即重算 GridLayout + ContentSizeFitter，使 Content 高度即时生效
             LayoutRebuilder.ForceRebuildLayoutImmediate(m_Content);
 
-            Debug.LogFormat("[TestBagPanel] RefreshItems 完成，count={0}", m_Items.Count);
+            STLogger.LogInfoF("[TestBagPanel] RefreshItems 完成，count={0}", m_Items.Count);
         }
 
         // ─── 私有方法 ────────────────────────────────────────────────────
@@ -182,7 +183,7 @@ namespace ST.Core.Test
             float cellH    = Mathf.Floor(cellW * 1.15f);
 
             grid.cellSize = new Vector2(cellW, cellH);
-            Debug.LogFormat("[TestBagPanel] FitCellSizeToRow  contentW={0:F0}  cell=({1}×{2})", w, cellW, cellH);
+            STLogger.LogInfoF("[TestBagPanel] FitCellSizeToRow  contentW={0:F0}  cell=({1}×{2})", w, cellW, cellH);
         }
 
         /// <summary>销毁所有克隆格子，清空列表。</summary>

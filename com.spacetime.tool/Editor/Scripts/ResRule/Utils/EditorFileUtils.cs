@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,6 +8,7 @@ using JetBrains.Annotations;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -102,7 +103,7 @@ namespace ST.Tool
         /// <summary>移动文件（可选覆盖目标）。</summary>
         public static void MoveFile(string srcAbsPath, string dstAbsPath, bool isDeleteDst = true)
         {
-            Debug.Log($"MoveFile {srcAbsPath} -> {dstAbsPath}");
+            STLogger.LogInfo($"MoveFile {srcAbsPath} -> {dstAbsPath}");
             if (isDeleteDst && File.Exists(dstAbsPath)) File.Delete(dstAbsPath);
             File.Move(srcAbsPath, dstAbsPath);
         }
@@ -126,7 +127,7 @@ namespace ST.Tool
             string oldContent = File.ReadAllText(filePath, Encoding.UTF8);
             string newContent = oldContent.Replace(oldStr, newStr);
             if (oldContent == newContent)
-                Debug.LogError($"FileContentReplace Failed path:{filePath} oldStr:{oldStr}");
+                STLogger.LogError($"FileContentReplace Failed path:{filePath} oldStr:{oldStr}");
             File.WriteAllText(filePath, newContent, new UTF8Encoding(false));
         }
 

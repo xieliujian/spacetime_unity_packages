@@ -1,5 +1,6 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -144,7 +145,7 @@ namespace ST.Tool
                 meshCount++;
             }
 
-            //Debug.LogWarning("总共Mesh=" + meshCount + "   总共顶点=" + vertexCount + "   总共三角形=" + triCount);
+            //STLogger.LogWarning("总共Mesh=" + meshCount + "   总共顶点=" + vertexCount + "   总共三角形=" + triCount);
         }
     }
 }

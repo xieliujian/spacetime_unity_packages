@@ -1,6 +1,7 @@
-using ST.Core.UI;
+﻿using ST.Core.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -37,7 +38,7 @@ namespace ST.Core.Test
         /// <summary>初始化：注册关闭按钮事件（若存在）。</summary>
         protected override void OnCreate()
         {
-            Debug.Log("[TestPageA] OnCreate");
+            STLogger.LogInfo("[TestPageA] OnCreate");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.AddListener(CloseSelf);
@@ -48,7 +49,7 @@ namespace ST.Core.Test
         {
             m_OpenCount++;
             string argsStr = ArgsToString(args);
-            Debug.LogFormat("[TestPageA] OnOpen  第 {0} 次  args={1}", m_OpenCount, argsStr);
+            STLogger.LogInfoF("[TestPageA] OnOpen  第 {0} 次  args={1}", m_OpenCount, argsStr);
 
             if (m_TitleText != null)
                 m_TitleText.text = string.Format("TestPageA  #{0}", m_OpenCount);
@@ -62,13 +63,13 @@ namespace ST.Core.Test
         /// <summary>关闭时打印日志。</summary>
         protected override void OnClose()
         {
-            Debug.Log("[TestPageA] OnClose");
+            STLogger.LogInfo("[TestPageA] OnClose");
         }
 
         /// <summary>销毁时打印日志并取消按钮监听。</summary>
         protected override void OnDispose()
         {
-            Debug.Log("[TestPageA] OnDispose");
+            STLogger.LogInfo("[TestPageA] OnDispose");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.RemoveAllListeners();
@@ -77,7 +78,7 @@ namespace ST.Core.Test
         /// <summary>可见性变化时打印日志（受父面板 HideMask 影响）。</summary>
         protected override void OnVisibleChanged(bool isVisible)
         {
-            Debug.LogFormat("[TestPageA] OnVisibleChanged  isVisible={0}", isVisible);
+            STLogger.LogInfoF("[TestPageA] OnVisibleChanged  isVisible={0}", isVisible);
         }
 
         // ─── 私有方法 ────────────────────────────────────────────────────

@@ -2,7 +2,8 @@
     "name": "com.spacetime.gpuskin.editor",
     "rootNamespace": "",
     "references": [
-        "GUID:56c467d1841132344ab042c6aefb21a1"
+        "GUID:56c467d1841132344ab042c6aefb21a1",
+        "com.spacetime.core.runtime"
     ],
     "includePlatforms": [
         "Editor"

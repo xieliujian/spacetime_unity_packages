@@ -1,5 +1,6 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -30,7 +31,7 @@ namespace ST.PVS
                     }
                     else
                     {
-                        Debug.LogWarning("[PVS] No PVSColorTable asset found in Resources. " +
+                        STLogger.LogWarning("[PVS] No PVSColorTable asset found in Resources. " +
                             "Create one via Assets > Create > SpaceTime > PVS > PVSColorTable " +
                             "and place it in a Resources folder, then right-click > Generate.");
                         m_Instance = ScriptableObject.CreateInstance<PVSColorTable>();

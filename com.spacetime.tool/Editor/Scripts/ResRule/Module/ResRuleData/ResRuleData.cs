@@ -1,10 +1,11 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -248,7 +249,7 @@ namespace ST.Tool
             var resObj = AssetDatabase.LoadAssetAtPath(ruleAssetsPath, typeof(UnityEngine.Object));
             if (resObj == null)
             {
-                Debug.LogError("ResRuleData Execute Error " + ruleAssetsPath);
+                STLogger.LogError("ResRuleData Execute Error " + ruleAssetsPath);
                 return;
             }
 

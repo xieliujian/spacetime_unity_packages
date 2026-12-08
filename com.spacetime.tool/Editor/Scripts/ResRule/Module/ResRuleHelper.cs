@@ -1,6 +1,7 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -80,7 +81,7 @@ namespace ST.Tool
                 return CCModelImporter.IsEqual(ruleData, ruleData.importer as ModelImporter, assetImporter as ModelImporter, ruleData.GetExtraProcess()) && ruleData.IsOtherEqual(assetImporter);
             }
 
-            Debug.LogErrorFormat("RuleHelper:Equals. Unprocessed resource type.  type={0}", typeImporter);
+            STLogger.LogErrorF("RuleHelper:Equals. Unprocessed resource type.  type={0}", typeImporter);
             return false;
         }
 

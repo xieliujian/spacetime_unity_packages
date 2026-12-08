@@ -1,5 +1,6 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Terrain
 {
@@ -65,7 +66,7 @@ namespace ST.Terrain
             catch (System.Exception e)
             {
                 EditorUtility.ClearProgressBar();
-                Debug.LogError("[TerrainExport] " + e);
+                STLogger.LogError("[TerrainExport] " + e);
                 EditorUtility.DisplayDialog("导出失败", e.Message, "OK");
             }
         }

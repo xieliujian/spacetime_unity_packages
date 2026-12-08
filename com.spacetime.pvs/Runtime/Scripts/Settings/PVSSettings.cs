@@ -1,4 +1,5 @@
-using UnityEngine;
+﻿using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.PVS
 {
@@ -31,7 +32,7 @@ namespace ST.PVS
                     {
                         // No PVSSettings asset found in any Resources folder.
                         // Create a transient default so the system can still run.
-                        Debug.LogWarning("[PVS] No PVSSettings asset found in Resources. " +
+                        STLogger.LogWarning("[PVS] No PVSSettings asset found in Resources. " +
                             "Create one via Assets > Create > SpaceTime > PVS > PVSSettings " +
                             "and place it in a Resources folder.");
                         m_Instance = ScriptableObject.CreateInstance<PVSSettings>();

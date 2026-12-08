@@ -27,7 +27,7 @@ namespace ST.PVS
             {
                 if (bakeGroups.Length <= 0)
                 {
-                    Debug.LogError("PVS: 没有烘焙分组，烘焙中止。");
+                    STLogger.LogError("PVS: 没有烘焙分组，烘焙中止。");
                     yield break;
                 }
 

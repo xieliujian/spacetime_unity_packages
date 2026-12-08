@@ -1,8 +1,9 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -146,7 +147,7 @@ namespace ST.Tool
                 var checkFilePath = resRulePanel.m_RuleMgrAsset.CheckResAll();
                 string tips = "资源检查完成, 结果:" + checkFilePath;
                 resRulePanel.ShowNotification(new GUIContent(tips));
-                Debug.Log(tips);
+                STLogger.LogInfo(tips);
             }
         }
         
@@ -162,7 +163,7 @@ namespace ST.Tool
                 var checkFilePath = resRulePanel.m_RuleMgrAsset.CheckResAll(sceneAssetPathSet);
                 string tips = "资源检查完成, 结果:" + checkFilePath;
                 resRulePanel.ShowNotification(new GUIContent(tips));
-                Debug.Log(tips);
+                STLogger.LogInfo(tips);
             }
         }
 

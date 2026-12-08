@@ -4,7 +4,8 @@
     "references": [
         "com.spacetime.terrain.runtime",
         "com.spacetime.terrain.shaders",
-        "com.spacetime.core.editor"
+        "com.spacetime.core.editor",
+        "com.spacetime.core.runtime"
     ],
     "includePlatforms": [
         "Editor"

@@ -1,9 +1,10 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.Rendering;
 using ST.Core;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -337,7 +338,7 @@ namespace ST.Tool
                         mat.DisableKeyword(strMatKeywordName);
                     }
 
-                    //Debug.Log("[xlj] :" + AssetDatabase.GetAssetPath(mat));
+                    //STLogger.LogInfo("[xlj] :" + AssetDatabase.GetAssetPath(mat));
 
                     EditorUtility.SetDirty(mat);
                 }
@@ -385,8 +386,8 @@ namespace ST.Tool
 
                     mat.shaderKeywords = validKeywordList.ToArray();
 
-                    //Debug.Log("[xlj] : " + AssetDatabase.GetAssetPath(mat) + " Pre : " + shaderKeywords);
-                    //Debug.Log("[xlj] : " + AssetDatabase.GetAssetPath(mat) + " Post : " + validKeywordList.ToArray());
+                    //STLogger.LogInfo("[xlj] : " + AssetDatabase.GetAssetPath(mat) + " Pre : " + shaderKeywords);
+                    //STLogger.LogInfo("[xlj] : " + AssetDatabase.GetAssetPath(mat) + " Post : " + validKeywordList.ToArray());
 
                     //var shader = mat.shader;
                     //if (shader == null)
@@ -523,7 +524,7 @@ namespace ST.Tool
                         }
                     }
 
-                    //Debug.Log("[xlj] :" + AssetDatabase.GetAssetPath(mat));
+                    //STLogger.LogInfo("[xlj] :" + AssetDatabase.GetAssetPath(mat));
 
                     EditorUtility.SetDirty(mat);
                 }
@@ -619,7 +620,7 @@ namespace ST.Tool
                     }
                 }
 
-                //Debug.Log("[xlj] :" + AssetDatabase.GetAssetPath(mat));
+                //STLogger.LogInfo("[xlj] :" + AssetDatabase.GetAssetPath(mat));
 
                 if (find)
                 {

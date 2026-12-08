@@ -3,6 +3,7 @@ using ST.Core.Launch;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core
 {
@@ -73,7 +74,7 @@ namespace ST.Core
             Object.DestroyImmediate(tempRoot);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[Splash] 闪屏预制体已生成：" + PREFAB_PATH);
+            STLogger.LogInfo("[Splash] 闪屏预制体已生成：" + PREFAB_PATH);
         }
 
         /// <summary>确保预制体所在目录存在。</summary>

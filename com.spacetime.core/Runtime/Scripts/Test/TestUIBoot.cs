@@ -1,5 +1,6 @@
 ﻿using ST.Core.UI;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -99,13 +100,13 @@ namespace ST.Core.Test
         {
             if (m_UIRoot == null)
             {
-                Debug.LogError("[TestUIBoot] m_UIRoot 未赋值，请在 Inspector 中拖入 UIRoot 组件。");
+                STLogger.LogError("[TestUIBoot] m_UIRoot 未赋值，请在 Inspector 中拖入 UIRoot 组件。");
                 return false;
             }
 
             if (m_GMBox == null)
             {
-                Debug.LogError("[TestUIBoot] m_GMBox 未赋值，请在 Inspector 中拖入 TestGMBoxPanel 组件。");
+                STLogger.LogError("[TestUIBoot] m_GMBox 未赋值，请在 Inspector 中拖入 TestGMBoxPanel 组件。");
                 return false;
             }
 

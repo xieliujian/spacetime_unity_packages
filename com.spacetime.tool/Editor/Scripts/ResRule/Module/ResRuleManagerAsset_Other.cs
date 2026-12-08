@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -29,7 +30,7 @@ namespace ST.Tool
                 return Path.Combine(ResRuleDefine.RULE_TEMPLATE_DIR, "template.FBX");
             }
 
-            Debug.LogError("未处理的资源类型:" + resImporterType);
+            STLogger.LogError("未处理的资源类型:" + resImporterType);
             return string.Empty;
         }
 
@@ -131,7 +132,7 @@ namespace ST.Tool
             }
 
             string checkInfo = m_TempStringBuilder.ToString();
-            Debug.Log(checkInfo);
+            STLogger.LogInfo(checkInfo);
             return SaveCSVFile(checkInfo);
         }
 
@@ -189,7 +190,7 @@ namespace ST.Tool
             else if (ruleCount > 1)
             {
                 errorInfo = "资源匹配了多个规则";
-                Debug.LogErrorFormat("{0} match multi rules: {1}", assetPath, matchRuleNameStr);
+                STLogger.LogErrorF("{0} match multi rules: {1}", assetPath, matchRuleNameStr);
             }
             else
             {

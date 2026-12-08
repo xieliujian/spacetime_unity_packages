@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,6 +6,7 @@ using UnityEngine;
 #if UNITY_EDITOR
 
 using UnityEditor;
+using ST.Core.Logging;
 
 namespace ST.Tool
 {
@@ -105,7 +106,7 @@ namespace ST.Tool
 
             if (m_Player == null)
             {
-                Debug.LogError(ERROR_UN_PLAYER);
+                STLogger.LogError(ERROR_UN_PLAYER);
                 return;
             }
 

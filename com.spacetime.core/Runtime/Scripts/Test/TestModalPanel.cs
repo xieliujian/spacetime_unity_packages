@@ -1,6 +1,7 @@
 ﻿using ST.Core.UI;
 using UnityEngine;
 using UnityEngine.UI;
+using ST.Core.Logging;
 
 namespace ST.Core.Test
 {
@@ -48,7 +49,7 @@ namespace ST.Core.Test
         /// <summary>初始化：注册关闭按钮事件。</summary>
         protected override void OnCreate()
         {
-            Debug.Log("[TestModalPanel] OnCreate  hideMask=" + hideMask);
+            STLogger.LogInfo("[TestModalPanel] OnCreate  hideMask=" + hideMask);
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.AddListener(OnClickClose);
@@ -58,7 +59,7 @@ namespace ST.Core.Test
         protected override void OnOpen(object[] args)
         {
             m_OpenCount++;
-            Debug.LogFormat("[TestModalPanel] OnOpen  第 {0} 次  hideMask={1}", m_OpenCount, hideMask);
+            STLogger.LogInfoF("[TestModalPanel] OnOpen  第 {0} 次  hideMask={1}", m_OpenCount, hideMask);
 
             if (m_TitleText != null)
                 m_TitleText.text = string.Format("模态面板  #{0}", m_OpenCount);
@@ -70,13 +71,13 @@ namespace ST.Core.Test
         /// <summary>关闭时：打印日志（下层面板将由 UIModule 自动恢复可见与交互）。</summary>
         protected override void OnClose()
         {
-            Debug.Log("[TestModalPanel] OnClose  下层面板即将恢复可见与交互");
+            STLogger.LogInfo("[TestModalPanel] OnClose  下层面板即将恢复可见与交互");
         }
 
         /// <summary>销毁时：释放按钮监听。</summary>
         protected override void OnDispose()
         {
-            Debug.Log("[TestModalPanel] OnDispose");
+            STLogger.LogInfo("[TestModalPanel] OnDispose");
 
             if (m_CloseButton != null)
                 m_CloseButton.onClick.RemoveAllListeners();
@@ -85,7 +86,7 @@ namespace ST.Core.Test
         /// <summary>可见性变化时：打印日志，验证 HideMask 链式传播是否正确。</summary>
         protected override void OnVisibleChanged(bool isVisible)
         {
-            Debug.LogFormat("[TestModalPanel] OnVisibleChanged  isVisible={0}", isVisible);
+            STLogger.LogInfoF("[TestModalPanel] OnVisibleChanged  isVisible={0}", isVisible);
         }
 
         // ─── 私有方法 ─────────────────────────────────────────────────────
