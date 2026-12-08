@@ -6,7 +6,6 @@
 #include "../../Common/UIFont.hlsl"
 #include "../../Common/UIGray.hlsl"
 #include "../../Common/UISoftClip.hlsl"
-#include "../../Common/UIMask.hlsl"
 
 // UI 顶点输入，由 CanvasRenderer 提交。
 struct Attributes
@@ -43,5 +42,8 @@ sampler2D _MainTex;
 
 // 图集采样补偿值，由 UI 系统写入。
 float4 _TextureSampleAdd;
+
+// 遮罩函数依赖 _ClipRect，需放在 UnityPerMaterial 声明之后。
+#include "../../Common/UIMask.hlsl"
 
 #endif
