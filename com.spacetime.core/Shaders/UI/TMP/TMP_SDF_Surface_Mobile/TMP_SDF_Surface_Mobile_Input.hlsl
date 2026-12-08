@@ -3,7 +3,6 @@
 
 #include "UnityCG.cginc"
 #include "UnityUI.cginc"
-#include "../Common/TMPro.hlsl"
 
 // 本 shader 的材质属性，顺序与 Properties 块一致，满足 SRP Batcher 的布局要求。
 CBUFFER_START(UnityPerMaterial)
@@ -33,14 +32,18 @@ float _Sharpness;
 float _VertexOffsetX;
 float _VertexOffsetY;
 float _CullMode;
-float _FaceShininess;
-float _OutlineShininess;
-float4x4 _EnvMatrix;
 CBUFFER_END
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _FaceTex;
 sampler2D _OutlineTex;
 sampler2D _MainTex;
+
+// 非材质属性变量，不放入 UnityPerMaterial。
+float _FaceShininess;
+float _OutlineShininess;
+float4x4 _EnvMatrix;
+
+#include "../Common/TMPro.hlsl"
 
 	struct Input
 	{
