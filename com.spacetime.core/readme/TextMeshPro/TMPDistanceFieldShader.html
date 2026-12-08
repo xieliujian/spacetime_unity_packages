@@ -381,6 +381,7 @@
       <button class="tab" role="tab" id="tab-quad" aria-controls="panel-quad" aria-selected="false">4 个顶点画字</button>
       <button class="tab" role="tab" id="tab-minimal" aria-controls="panel-minimal" aria-selected="false">最简绘制</button>
       <button class="tab" role="tab" id="tab-atlas" aria-controls="panel-atlas" aria-selected="false">图集数值与缩放</button>
+      <button class="tab" role="tab" id="tab-pixels" aria-controls="panel-pixels" aria-selected="false">像素计算演示</button>
       <button class="tab" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false">数据与参数</button>
       <button class="tab" role="tab" id="tab-vertex" aria-controls="panel-vertex" aria-selected="false">顶点阶段</button>
       <button class="tab" role="tab" id="tab-pixel" aria-controls="panel-pixel" aria-selected="false">片元阶段</button>
@@ -1151,6 +1152,157 @@ output.param = float4(scale, 0, 0, bias);</code></pre>
       </div>
     </section>
 
+    <section id="panel-pixels" role="tabpanel" aria-labelledby="tab-pixels" tabindex="0" hidden>
+      <h1>像素计算演示</h1>
+      <p class="lead">取「中」字上边缘的一段像素，先量出每个采样点到边缘的距离，再换算成图集数值，最后看不同 scale 下覆盖率怎么变。</p>
+
+      <h2>距离怎么变成图集数值</h2>
+      <p>采样点取像素中心。距离为负表示在字形外，为正表示在字形内。padding 为 2 像素时，换算公式是 <code>a = 0.5 + d / 4</code>，边缘 d = 0 对应 0.5。</p>
+      <figure class="figure">
+        <svg viewBox="0 0 560 330" role="img" aria-label="像素中心到字形边缘的距离与图集数值">
+          <text x="280" y="26" fill="#97a3b2" font-size="12" text-anchor="middle">「中」上边缘的一列像素：距离到图集数值</text>
+          <rect x="30" y="52" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="64" y="52" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="98" y="52" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="132" y="52" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="166" y="52" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="214" y="72" fill="#97a3b2" font-size="11">d = -3.5</text>
+          <text x="286" y="72" fill="#e6edf3" font-size="11">a = 0.00</text>
+          <rect x="30" y="86" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="64" y="86" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="98" y="86" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="132" y="86" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="166" y="86" width="34" height="34" fill="rgb(17,24,32)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="214" y="106" fill="#97a3b2" font-size="11">d = -2.5</text>
+          <text x="286" y="106" fill="#e6edf3" font-size="11">a = 0.00</text>
+          <rect x="30" y="120" width="34" height="34" fill="rgb(23,38,35)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="64" y="120" width="34" height="34" fill="rgb(23,38,35)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="98" y="120" width="34" height="34" fill="rgb(23,38,35)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="132" y="120" width="34" height="34" fill="rgb(23,38,35)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="166" y="120" width="34" height="34" fill="rgb(23,38,35)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="214" y="140" fill="#97a3b2" font-size="11">d = -1.5</text>
+          <text x="286" y="140" fill="#e6edf3" font-size="11">a = 0.13</text>
+          <rect x="30" y="154" width="34" height="34" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="64" y="154" width="34" height="34" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="98" y="154" width="34" height="34" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="132" y="154" width="34" height="34" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="166" y="154" width="34" height="34" fill="rgb(35,71,49)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="214" y="174" fill="#97a3b2" font-size="11">d = -0.5</text>
+          <text x="286" y="174" fill="#e6edf3" font-size="11">a = 0.38</text>
+          <rect x="30" y="188" width="34" height="34" fill="rgb(50,113,71)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="64" y="188" width="34" height="34" fill="rgb(50,113,71)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="98" y="188" width="34" height="34" fill="rgb(50,113,71)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="132" y="188" width="34" height="34" fill="rgb(50,113,71)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="166" y="188" width="34" height="34" fill="rgb(50,113,71)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="214" y="208" fill="#97a3b2" font-size="11">d = 0.5</text>
+          <text x="286" y="208" fill="#e6edf3" font-size="11">a = 0.63</text>
+          <rect x="30" y="222" width="34" height="34" fill="rgb(69,163,95)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="64" y="222" width="34" height="34" fill="rgb(69,163,95)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="98" y="222" width="34" height="34" fill="rgb(69,163,95)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="132" y="222" width="34" height="34" fill="rgb(69,163,95)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="166" y="222" width="34" height="34" fill="rgb(69,163,95)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="214" y="242" fill="#97a3b2" font-size="11">d = 1.5</text>
+          <text x="286" y="242" fill="#e6edf3" font-size="11">a = 0.88</text>
+          <rect x="30" y="256" width="34" height="34" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="64" y="256" width="34" height="34" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="98" y="256" width="34" height="34" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="132" y="256" width="34" height="34" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
+          <rect x="166" y="256" width="34" height="34" fill="rgb(79,191,108)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="214" y="276" fill="#97a3b2" font-size="11">d = 2.5</text>
+          <text x="286" y="276" fill="#e6edf3" font-size="11">a = 1.00</text>
+          <line x1="30" y1="154" x2="200" y2="154" stroke="#d29922" stroke-dasharray="5 4" stroke-width="1.5"/>
+          <text x="204" y="148" fill="#d29922" font-size="11">边缘 d = 0</text>
+          <text x="280" y="312" fill="#97a3b2" font-size="11" text-anchor="middle">采样点取像素中心，距离单位为像素，padding 取 2 像素时 a = 0.5 + d / 4</text>
+        </svg>
+        <figcaption>一列像素从上到下跨过边缘。离边缘越远，数值越接近 0 或 1，紧贴边缘的两个像素分别是 0.38 与 0.63。</figcaption>
+      </figure>
+
+      <h2>同一批像素在四种 scale 下</h2>
+      <p>把边缘附近的七个采样点放大，图集数值从 0.450 到 0.550。代入 <code>coverage = saturate((a - 0.5) * scale + 0.5)</code>，得到下面的覆盖率。</p>
+      <figure class="figure">
+        <svg viewBox="0 0 620 330" role="img" aria-label="边缘像素在四种缩放下的覆盖率">
+          <text x="310" y="26" fill="#97a3b2" font-size="12" text-anchor="middle">边缘附近的七个采样点，在四种 scale 下的覆盖率</text>
+          <text x="16" y="86" fill="#97a3b2" font-size="12">scale = 1</text>
+          <rect x="150" y="60" width="44" height="44" fill="rgb(113,113,113)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="172" y="86" fill="#c9d3dd" font-size="9" text-anchor="middle">0.45</text>
+          <rect x="194" y="60" width="44" height="44" fill="rgb(118,118,118)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="216" y="86" fill="#c9d3dd" font-size="9" text-anchor="middle">0.47</text>
+          <rect x="238" y="60" width="44" height="44" fill="rgb(122,122,122)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="260" y="86" fill="#c9d3dd" font-size="9" text-anchor="middle">0.49</text>
+          <rect x="282" y="60" width="44" height="44" fill="rgb(124,124,124)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="304" y="86" fill="#c9d3dd" font-size="9" text-anchor="middle">0.50</text>
+          <rect x="326" y="60" width="44" height="44" fill="rgb(126,126,126)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="348" y="86" fill="#c9d3dd" font-size="9" text-anchor="middle">0.51</text>
+          <rect x="370" y="60" width="44" height="44" fill="rgb(130,130,130)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="392" y="86" fill="#c9d3dd" font-size="9" text-anchor="middle">0.53</text>
+          <rect x="414" y="60" width="44" height="44" fill="rgb(135,135,135)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="436" y="86" fill="#c9d3dd" font-size="9" text-anchor="middle">0.55</text>
+          <text x="16" y="142" fill="#97a3b2" font-size="12">scale = 10</text>
+          <rect x="150" y="116" width="44" height="44" fill="rgb(13,13,13)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="172" y="142" fill="#c9d3dd" font-size="9" text-anchor="middle">0.00</text>
+          <rect x="194" y="116" width="44" height="44" fill="rgb(68,68,68)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="216" y="142" fill="#c9d3dd" font-size="9" text-anchor="middle">0.25</text>
+          <rect x="238" y="116" width="44" height="44" fill="rgb(102,102,102)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="260" y="142" fill="#c9d3dd" font-size="9" text-anchor="middle">0.40</text>
+          <rect x="282" y="116" width="44" height="44" fill="rgb(124,124,124)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="304" y="142" fill="#c9d3dd" font-size="9" text-anchor="middle">0.50</text>
+          <rect x="326" y="116" width="44" height="44" fill="rgb(146,146,146)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="348" y="142" fill="#0d1117" font-size="9" text-anchor="middle">0.60</text>
+          <rect x="370" y="116" width="44" height="44" fill="rgb(180,180,180)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="392" y="142" fill="#0d1117" font-size="9" text-anchor="middle">0.75</text>
+          <rect x="414" y="116" width="44" height="44" fill="rgb(235,235,235)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="436" y="142" fill="#0d1117" font-size="9" text-anchor="middle">1.00</text>
+          <text x="16" y="198" fill="#97a3b2" font-size="12">scale = 20</text>
+          <rect x="150" y="172" width="44" height="44" fill="rgb(13,13,13)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="172" y="198" fill="#c9d3dd" font-size="9" text-anchor="middle">0.00</text>
+          <rect x="194" y="172" width="44" height="44" fill="rgb(13,13,13)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="216" y="198" fill="#c9d3dd" font-size="9" text-anchor="middle">0.00</text>
+          <rect x="238" y="172" width="44" height="44" fill="rgb(80,80,80)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="260" y="198" fill="#c9d3dd" font-size="9" text-anchor="middle">0.30</text>
+          <rect x="282" y="172" width="44" height="44" fill="rgb(124,124,124)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="304" y="198" fill="#c9d3dd" font-size="9" text-anchor="middle">0.50</text>
+          <rect x="326" y="172" width="44" height="44" fill="rgb(168,168,168)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="348" y="198" fill="#0d1117" font-size="9" text-anchor="middle">0.70</text>
+          <rect x="370" y="172" width="44" height="44" fill="rgb(235,235,235)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="392" y="198" fill="#0d1117" font-size="9" text-anchor="middle">1.00</text>
+          <rect x="414" y="172" width="44" height="44" fill="rgb(235,235,235)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="436" y="198" fill="#0d1117" font-size="9" text-anchor="middle">1.00</text>
+          <text x="16" y="254" fill="#97a3b2" font-size="12">scale = 40</text>
+          <rect x="150" y="228" width="44" height="44" fill="rgb(13,13,13)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="172" y="254" fill="#c9d3dd" font-size="9" text-anchor="middle">0.00</text>
+          <rect x="194" y="228" width="44" height="44" fill="rgb(13,13,13)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="216" y="254" fill="#c9d3dd" font-size="9" text-anchor="middle">0.00</text>
+          <rect x="238" y="228" width="44" height="44" fill="rgb(35,35,35)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="260" y="254" fill="#c9d3dd" font-size="9" text-anchor="middle">0.10</text>
+          <rect x="282" y="228" width="44" height="44" fill="rgb(124,124,124)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="304" y="254" fill="#c9d3dd" font-size="9" text-anchor="middle">0.50</text>
+          <rect x="326" y="228" width="44" height="44" fill="rgb(213,213,213)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="348" y="254" fill="#0d1117" font-size="9" text-anchor="middle">0.90</text>
+          <rect x="370" y="228" width="44" height="44" fill="rgb(235,235,235)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="392" y="254" fill="#0d1117" font-size="9" text-anchor="middle">1.00</text>
+          <rect x="414" y="228" width="44" height="44" fill="rgb(235,235,235)" stroke="#242c37" stroke-width="0.5"/>
+          <text x="436" y="254" fill="#0d1117" font-size="9" text-anchor="middle">1.00</text>
+          <text x="172" y="286" fill="#97a3b2" font-size="9" text-anchor="middle">0.450</text>
+          <text x="216" y="286" fill="#97a3b2" font-size="9" text-anchor="middle">0.475</text>
+          <text x="260" y="286" fill="#97a3b2" font-size="9" text-anchor="middle">0.490</text>
+          <text x="304" y="286" fill="#97a3b2" font-size="9" text-anchor="middle">0.500</text>
+          <text x="348" y="286" fill="#97a3b2" font-size="9" text-anchor="middle">0.510</text>
+          <text x="392" y="286" fill="#97a3b2" font-size="9" text-anchor="middle">0.525</text>
+          <text x="436" y="286" fill="#97a3b2" font-size="9" text-anchor="middle">0.550</text>
+          <text x="150" y="308" fill="#97a3b2" font-size="11">上方数字是图集数值，格内是覆盖率</text>
+          <text x="480" y="308" fill="#97a3b2" font-size="11">左黑右白</text>
+        </svg>
+        <figcaption>scale 为 1 时覆盖率几乎等于图集数值，整段都是灰的。scale 增大后中间值被压窄，只有紧贴 0.5 的格子还保留过渡。</figcaption>
+      </figure>
+
+      <h2>三句话总结</h2>
+      <ul>
+        <li>距离决定图集数值，0.5 是边缘，越远越接近 0 或 1。</li>
+        <li>scale 决定图集数值到覆盖率的放大倍数，越大过渡越窄。</li>
+        <li>scale 为 1 时整段边缘都在渐变，字号放大后只剩一两个像素在渐变。</li>
+      </ul>
+    </section>
+
     <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden>
       <h1>数据与参数</h1>
       <p class="lead">着色器本身不生成字体数据，全部依赖 TMP 在运行时写入图集、顶点通道与材质参数。</p>
@@ -1408,7 +1560,7 @@ c += float4(_UnderlayColor.rgb * _UnderlayColor.a, _UnderlayColor.a)
 
     <footer class="pager">
       <button id="prevBtn" type="button">上一页</button>
-      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 10 页</span>
+      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 11 页</span>
       <button id="nextBtn" type="button">下一页</button>
     </footer>
   </main>
