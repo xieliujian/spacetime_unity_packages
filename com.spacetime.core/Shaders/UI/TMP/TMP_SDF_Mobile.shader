@@ -80,7 +80,7 @@ SubShader {
 	ColorMask [_ColorMask]
 
 	Pass {
-		CGPROGRAM
+		HLSLPROGRAM
 		#pragma vertex VertShader
 		#pragma fragment PixShader
 		#pragma shader_feature __ OUTLINE_ON
@@ -91,7 +91,7 @@ SubShader {
 
 		#include "TMP_SDF_Mobile/TMP_SDF_Mobile_Input.hlsl"
 		#include "TMP_SDF_Mobile/TMP_SDF_Mobile_ForwardPass.hlsl"
-		ENDCG
+		ENDHLSL
 	}
 }
 
