@@ -46,7 +46,7 @@ SubShader{
 	ColorMask[_ColorMask]
 
 	Pass {
-		CGPROGRAM
+		HLSLPROGRAM
 		#pragma vertex vert
 		#pragma fragment frag
 
@@ -56,7 +56,7 @@ SubShader{
 
 		#include "TMP_Bitmap_Custom_Atlas/TMP_Bitmap_Custom_Atlas_Input.hlsl"
 		#include "TMP_Bitmap_Custom_Atlas/TMP_Bitmap_Custom_Atlas_ForwardPass.hlsl"
-		ENDCG
+		ENDHLSL
 	}
 }
 
