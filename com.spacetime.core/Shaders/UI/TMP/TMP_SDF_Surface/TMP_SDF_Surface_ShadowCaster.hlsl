@@ -11,12 +11,13 @@
 		};
 
 CBUFFER_START(UnityPerMaterial)
-float4 _MainTex_ST;
-float4 _OutlineTex_ST;
 float _OutlineWidth;
 float _FaceDilate;
 float _ScaleRatioA;
 CBUFFER_END
+// 非材质属性变量，不放入 UnityPerMaterial。
+float4 _MainTex_ST;
+float4 _OutlineTex_ST;
 		v2f vert( appdata_base v )
 		{
 			v2f o;

@@ -72,7 +72,7 @@ SubShader {
 	LOD 300
 	Cull [_CullMode]
 
-	HLSLPROGRAM
+	CGPROGRAM
 	#pragma surface PixShader BlinnPhong alpha:blend vertex:VertShader nolightmap nodirlightmap
 	#pragma target 3.0
 	#pragma shader_feature __ GLOW_ON
@@ -80,7 +80,7 @@ SubShader {
 
 	#include "TMP_SDF_Surface/TMP_SDF_Surface_Input.hlsl"
 	#include "TMP_SDF_Surface/TMP_SDF_Surface_ForwardPass.hlsl"
-	ENDHLSL
+	ENDCG
 
 	// Pass to render object as a shadow caster
 	Pass
@@ -94,12 +94,12 @@ SubShader {
 		ZTest LEqual
 		Cull Off
 
-		HLSLPROGRAM
+		CGPROGRAM
 		#pragma vertex vert
 		#pragma fragment frag
 		#pragma multi_compile_shadowcaster
 		#include "TMP_SDF_Surface/TMP_SDF_Surface_ShadowCaster.hlsl"
-		ENDHLSL
+		ENDCG
 	}
 }
 
