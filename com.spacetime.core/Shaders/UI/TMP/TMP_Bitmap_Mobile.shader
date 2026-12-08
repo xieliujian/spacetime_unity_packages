@@ -45,7 +45,7 @@ SubShader {
 	ColorMask[_ColorMask]
 
 	Pass {
-		CGPROGRAM
+		HLSLPROGRAM
 		#pragma vertex vert
 		#pragma fragment frag
 		#pragma fragmentoption ARB_precision_hint_fastest
@@ -56,7 +56,7 @@ SubShader {
 
 		#include "TMP_Bitmap_Mobile/TMP_Bitmap_Mobile_Input.hlsl"
 		#include "TMP_Bitmap_Mobile/TMP_Bitmap_Mobile_ForwardPass.hlsl"
-		ENDCG
+		ENDHLSL
 	}
 }
 
