@@ -33,6 +33,15 @@ float _VertexOffsetX;
 float _VertexOffsetY;
 float _CullMode;
 CBUFFER_END
+// TMPro.hlsl 公共函数引用的参数，本 shader 没有对应材质属性。
+float _Bevel;
+float _BevelOffset;
+float _BevelWidth;
+float _BevelClamp;
+float _BevelRoundness;
+float4 _SpecularColor;
+float _SpecularPower;
+float _Reflectivity;
 // 贴图采样器不能放进常量缓冲，单独声明。
 sampler2D _FaceTex;
 sampler2D _OutlineTex;
