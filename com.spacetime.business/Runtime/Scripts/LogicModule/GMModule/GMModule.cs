@@ -288,16 +288,97 @@ namespace ST.Business.GM
             RegisterPanelUIData();
         }
 
-        /// <summary>通知模块面板已经打开。</summary>
+        /// <summary>通知模块面板已经打开，并输出面板显示状态。</summary>
         public void NotifyPanelOpened()
         {
             m_IsPanelOpen = true;
+            STLogger.LogInfo("[GM] 面板已打开");
+
+            UIModule uiModule = UIModule.S;
+            bool hasUIModule = uiModule != null;
+            if (!hasUIModule)
+            {
+                return;
+            }
+
+            GMBoxPanel panel = uiModule.FindPanel<GMBoxPanel>();
+            LogPanelState(panel);
         }
 
         /// <summary>通知模块面板已经关闭。</summary>
         public void NotifyPanelClosed()
         {
             m_IsPanelOpen = false;
+            STLogger.LogInfo("[GM] 面板已关闭");
+        }
+
+        /// <summary>输出面板实例的尺寸、缩放与 Canvas 状态，便于定位显示问题。</summary>
+        /// <param name="panel">当前打开的 GM 面板实例，未找到时为 <c>null</c>。</param>
+        void LogPanelState(GMBoxPanel panel)
+        {
+            bool hasPanel = panel != null;
+            if (!hasPanel)
+            {
+                STLogger.LogWarning("[GM] 未找到 GMBoxPanel 实例");
+                return;
+            }
+
+            RectTransform rect = panel.GetComponent<RectTransform>();
+            bool hasRect = rect != null;
+            string sizeText = "no-rect";
+            string scaleText = "no-rect";
+            string positionText = "no-rect";
+            if (hasRect)
+            {
+                sizeText = rect.rect.size.ToString();
+                scaleText = rect.lossyScale.ToString();
+                positionText = rect.position.ToString();
+            }
+
+            STLogger.LogInfoF("[GM] 面板状态 active={0} layer={1} size={2} scale={3} pos={4}",
+                panel.gameObject.activeInHierarchy,
+                panel.gameObject.layer,
+                sizeText,
+                scaleText,
+                positionText);
+
+            Canvas canvas = panel.GetComponent<Canvas>();
+            bool hasCanvas = canvas != null;
+            bool isCanvasEnabled = hasCanvas && canvas.enabled;
+            int sortingOrder = -1;
+            bool isOverrideSorting = false;
+            string renderModeText = "null";
+            string canvasCameraName = "null";
+            if (hasCanvas)
+            {
+                sortingOrder = canvas.sortingOrder;
+                isOverrideSorting = canvas.overrideSorting;
+                renderModeText = canvas.renderMode.ToString();
+
+                Camera canvasCamera = canvas.worldCamera;
+                bool hasCanvasCamera = canvasCamera != null;
+                if (hasCanvasCamera)
+                {
+                    canvasCameraName = canvasCamera.name;
+                }
+            }
+
+            STLogger.LogInfoF("[GM] 面板 Canvas={0} order={1} override={2} camera={3} mode={4}",
+                isCanvasEnabled,
+                sortingOrder,
+                isOverrideSorting,
+                canvasCameraName,
+                renderModeText);
+
+            Camera mainCamera = Camera.main;
+            bool hasMainCamera = mainCamera != null;
+            string mainCameraName = "null";
+            if (hasMainCamera)
+            {
+                mainCameraName = mainCamera.name;
+            }
+
+            STLogger.LogInfoF("[GM] 相机 main={0} 面板相机={1}", mainCameraName, canvasCameraName);
         }
 
         /// <summary>把面板 UIData 注册到 UI 配置表。</summary>

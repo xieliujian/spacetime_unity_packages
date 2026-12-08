@@ -42,6 +42,8 @@ namespace ST.Business.GM
             bool isTogglePressed = Input.GetKeyDown(m_ToggleKey);
             if (isTogglePressed)
             {
+                bool isPanelOpen = m_IsPanelOpen;
+                STLogger.LogInfoF("[GM] 检测到快捷键 {0}，面板当前状态={1}", m_ToggleKey, isPanelOpen);
                 ToggleGMBox();
                 return;
             }
