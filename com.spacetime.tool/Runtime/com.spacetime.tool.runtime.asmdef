@@ -1,3 +1,6 @@
 {
-	"name": "com.spacetime.tool.runtime"
+	"name": "com.spacetime.tool.runtime",
+	"references": [
+		"com.spacetime.core.runtime"
+	]
 }
