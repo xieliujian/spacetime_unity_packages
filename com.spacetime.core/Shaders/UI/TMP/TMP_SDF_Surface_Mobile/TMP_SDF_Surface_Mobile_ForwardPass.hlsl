@@ -1,6 +1,0 @@
-#ifndef TMP_SDF_SURFACE_MOBILE_FORWARD_PASS_INCLUDED
-#define TMP_SDF_SURFACE_MOBILE_FORWARD_PASS_INCLUDED
-
-#include "../Common/TMPro_Surface.hlsl"
-
-#endif
