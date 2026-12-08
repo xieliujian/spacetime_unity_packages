@@ -96,7 +96,7 @@ SubShader {
 		#include "UnityUI.cginc"
 		#include "Common/TMPro_Properties.hlsl"
 
-		#include "Common/TMPro_Mobile.hlsl"
+		#include "TMP_SDF_Mobile_SSD/TMPro_Mobile.hlsl"
 
 		ENDCG
 	}
