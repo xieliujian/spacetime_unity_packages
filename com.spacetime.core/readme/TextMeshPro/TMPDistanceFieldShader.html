@@ -379,6 +379,7 @@
       <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">概览</button>
       <button class="tab" role="tab" id="tab-basics" aria-controls="panel-basics" aria-selected="false">理解 SDF</button>
       <button class="tab" role="tab" id="tab-quad" aria-controls="panel-quad" aria-selected="false">4 个顶点画字</button>
+      <button class="tab" role="tab" id="tab-minimal" aria-controls="panel-minimal" aria-selected="false">最简绘制</button>
       <button class="tab" role="tab" id="tab-data" aria-controls="panel-data" aria-selected="false">数据与参数</button>
       <button class="tab" role="tab" id="tab-vertex" aria-controls="panel-vertex" aria-selected="false">顶点阶段</button>
       <button class="tab" role="tab" id="tab-pixel" aria-controls="panel-pixel" aria-selected="false">片元阶段</button>
@@ -663,6 +664,63 @@ color    = faceColor * coverage    // 覆盖率当作透明度，和字面颜色
       </div>
     </section>
 
+    <section id="panel-minimal" role="tabpanel" aria-labelledby="tab-minimal" tabindex="0" hidden>
+      <h1>最简绘制：两行片元画出字</h1>
+      <p class="lead">去掉描边、Underlay、透视校正与 UI 裁剪，只保留距离和阈值，依然可以把字画出来。这就是整套着色器的骨架。</p>
+
+      <pre><code>// 片元：采样距离，换算到像素域，减去阈值得到覆盖率
+half d = tex2D(_MainTex, input.texcoord0.xy).a * input.param.x;
+half4 c = input.faceColor * saturate(d - input.param.w);</code></pre>
+
+      <h2>顶点只需要两个数</h2>
+      <p>最简实现里，顶点阶段只负责算出 <code>scale</code> 与 <code>bias</code>，其余参数可以全部省掉。</p>
+      <pre><code>// scale 把距离值换算成屏幕像素
+float scale = abs(input.texcoord1.y) * _GradientScale * (_Sharpness + 1);
+
+// bias 是字形边缘对应的阈值，weight 取 0 时就是 0.5 * scale - 0.5
+float bias = 0.5 * scale - 0.5;
+
+// 只填 scale 与 bias，其余两个分量不用
+output.param = float4(scale, 0, 0, bias);</code></pre>
+
+      <h2>param.w 会不会是 0</h2>
+      <p>通常不会。距离图里字形边缘的值是 0.5，乘上 <code>scale</code> 后边缘位于 <code>0.5 * scale</code>。阈值必须落在那里，覆盖率才会在边缘归零，所以 <code>bias</code> 基本等于 <code>0.5 * scale - 0.5</code>，只有 <code>scale</code> 恰好为 1 时才是 0。</p>
+      <table>
+        <thead>
+          <tr><th>scale</th><th>param.w = 0.5 * scale - 0.5</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>0</td><td>只有这种情况阈值是 0</td></tr>
+          <tr><td>2</td><td>0.5</td><td>小字号</td></tr>
+          <tr><td>10</td><td>4.5</td><td>常见字号</td></tr>
+          <tr><td>20</td><td>9.5</td><td>大字号</td></tr>
+          <tr><td>40</td><td>19.5</td><td>标题字</td></tr>
+        </tbody>
+      </table>
+
+      <h2>把 param.w 写成 0 会怎样</h2>
+      <p>覆盖率变成 <code>saturate(0.5 * scale)</code>，只要 <code>scale</code> 大于 2，边缘就已经饱和成 1。结果字形整体变粗，抗锯齿消失，笔画之间的空隙也会被吃掉。下面用 <code>scale = 10</code> 对比。</p>
+      <table>
+        <thead>
+          <tr><th>采样 alpha</th><th>d = alpha * 10</th><th>用 bias = 4.5</th><th>用 bias = 0</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>0.40</td><td>4.0</td><td>0</td><td>1</td></tr>
+          <tr><td>0.45</td><td>4.5</td><td>0</td><td>1</td></tr>
+          <tr><td>0.50</td><td>5.0</td><td>0.5</td><td>1</td></tr>
+          <tr><td>0.55</td><td>5.5</td><td>1</td><td>1</td></tr>
+        </tbody>
+      </table>
+      <p>正确的 bias 让边缘停在 alpha 0.5 附近，错误的 0 把所有像素都推到实心，字就糊成一团。</p>
+
+      <div class="callout warn">
+        <p><strong>结论</strong>：<code>input.param.w</code> 在常规字重下等于 <code>0.5 * scale - 0.5</code>，随字号增大而增大。只有在 <code>scale</code> 为 1 时才等于 0。</p>
+      </div>
+
+      <h2>完整版里的 bias 还包含字重</h2>
+      <p>加上粗体与膨胀后，公式变成 <code>bias = (0.5 - weight) * scale - 0.5</code>。<code>weight</code> 由 <code>_WeightNormal</code>、<code>_WeightBold</code>、<code>_FaceDilate</code> 与 <code>_ScaleRatioA</code> 合成，用来整体加粗或变细。这也是为什么面板里调 Dilate 会改变字的粗细。</p>
+    </section>
+
     <section id="panel-data" role="tabpanel" aria-labelledby="tab-data" tabindex="0" hidden>
       <h1>数据与参数</h1>
       <p class="lead">着色器本身不生成字体数据，全部依赖 TMP 在运行时写入图集、顶点通道与材质参数。</p>
@@ -920,7 +978,7 @@ c += float4(_UnderlayColor.rgb * _UnderlayColor.a, _UnderlayColor.a)
 
     <footer class="pager">
       <button id="prevBtn" type="button">上一页</button>
-      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 8 页</span>
+      <span class="page-info" id="pageInfo" aria-live="polite">第 1 / 9 页</span>
       <button id="nextBtn" type="button">下一页</button>
     </footer>
   </main>
