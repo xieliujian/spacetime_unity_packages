@@ -24,6 +24,9 @@ namespace ST.Core
         /// <summary>图集产物目录。</summary>
         const string UI_ATLAS_DIR = "Assets/UI/Atlas";
 
+        /// <summary>UI 普通纹理目录。</summary>
+        const string UI_TEXTURE_DIR = "Assets/UI/Texture";
+
         /// <summary>默认 UI 材质路径，随 Shader Bundle 一起打包。</summary>
         const string UI_DEFAULT_MATERIAL_PATH = "Packages/com.spacetime.core/Shaders/UI/Default/UIDefault.mat";
 
@@ -46,9 +49,10 @@ namespace ST.Core
             int reboundCount = RebindPrefabSprites(defaultUIMaterial);
             int prefabCount = AssignPrefabBundleNames();
             int atlasCount = AssignAtlasBundleNames();
+            int textureCount = AssignTextureBundleNames();
             string message = string.Format(
-                "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，命名 prefab {3} 个，命名图集 {4} 个。",
-                atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount);
+                "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，命名 prefab {3} 个，命名图集 {4} 个，命名纹理 {5} 个。",
+                atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount, textureCount);
             context.LogInfo(message);
         }
 
@@ -379,6 +383,48 @@ namespace ST.Core
             {
                 assetPaths.Add(assetPath);
             }
+        }
+
+        /// <summary>
+        /// 给 Assets/UI/Texture 下的纹理按所在目录设置组 Bundle 名。
+        /// 例如 Assets/UI/Texture/icon/item 下的纹理统一命名为 ui/texture/icon/item。
+        /// </summary>
+        /// <returns>实际发生变更的纹理数量。</returns>
+        static int AssignTextureBundleNames()
+        {
+            bool isRootMissing = !AssetDatabase.IsValidFolder(UI_TEXTURE_DIR);
+            if (isRootMissing)
+            {
+                return 0;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { UI_TEXTURE_DIR });
+            int changedCount = 0;
+            for (int i = 0; i < guids.Length; ++i)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (string.IsNullOrEmpty(assetPath))
+                {
+                    continue;
+                }
+
+                string directory = Path.GetDirectoryName(assetPath);
+                if (string.IsNullOrEmpty(directory))
+                {
+                    continue;
+                }
+
+                string normalizedDirectory = directory.Replace('\\', '/');
+                string relativeDirectory = normalizedDirectory.Substring(UI_ROOT.Length + 1);
+                string bundleName = BuildDefine.PREFIX_UI + relativeDirectory.ToLowerInvariant();
+                bool isChanged = SetAssetBundleName(assetPath, bundleName);
+                if (isChanged)
+                {
+                    ++changedCount;
+                }
+            }
+
+            return changedCount;
         }
 
         /// <summary>设置单个资源的 Bundle 名，变更后立即保存。</summary>
