@@ -542,3 +542,27 @@ gm.RegisterCommand("reloadui", (args) =>
 ---
 
 [← 返回主页](../../README.md)
+
+---
+
+## 屏幕安全区与刘海适配
+
+`ScreenNotch` 提供跨平台查询接口，单位均为屏幕像素。
+
+```csharp
+bool hasNotch = ScreenNotch.hasNotch;
+int notchSize = ScreenNotch.notchSize;
+ScreenCutoutInsets insets = ScreenNotch.insets;
+```
+
+`UIScreenAdapter` 挂在 UIRoot 节点上，绑定普通层和顶层面板根节点后，会按 `Canvas.scaleFactor` 把安全区换算成 Canvas 本地坐标，并刷新子节点中的 `UIBreakSafeArea`。
+
+`UIBreakSafeArea` 用于全屏背景、通栏底图等需要重新伸进刘海区域的节点。它只接管左右偏移，需要保留上下偏移时勾选 `m_PreserveVerticalOffsets`。
+
+平台实现：
+
+- Android 优先调用 `com.spacetime.sdkbase.ScreenAdaptation`，未接入 sdkbase AAR 时使用内置 JNI 的 DisplayCutout 和厂商兜底。
+- iOS 调用 `Runtime/Plugins/iOS/ScreenAdaptation.mm`，并与 Unity `Screen.safeArea` 取并集。
+- 编辑器和其他平台使用 `Screen.safeArea`。
+
+这些接口应在 Unity 主线程调用，避免在后台线程访问 UIKit 或 Android Activity。

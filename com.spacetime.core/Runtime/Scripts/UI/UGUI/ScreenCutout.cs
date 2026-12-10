@@ -156,7 +156,11 @@ namespace ST.Core.UI
 
             ScreenCutoutInsets safeAreaInsets = GetSafeAreaInsets(safeArea, screenWidth, screenHeight);
 
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if UNITY_IOS && !UNITY_EDITOR
+            ScreenCutoutInsets iosInsets = IOSScreenCutout.GetInsets();
+            ScreenCutoutInsets iosResult = ScreenCutoutInsets.Combine(safeAreaInsets, iosInsets);
+            return iosResult;
+#elif UNITY_ANDROID && !UNITY_EDITOR
             ScreenCutoutInsets androidInsets = AndroidScreenCutout.GetInsets(screenWidth, screenHeight);
             ScreenCutoutInsets result = ScreenCutoutInsets.Combine(safeAreaInsets, androidInsets);
             return result;

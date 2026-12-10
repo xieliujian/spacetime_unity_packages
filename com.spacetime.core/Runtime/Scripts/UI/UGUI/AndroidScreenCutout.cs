@@ -17,6 +17,8 @@ namespace ST.Core.UI
         static bool s_HasLoggedError;
         /// <summary>缓存的状态栏高度，-1 表示尚未读取。</summary>
         static int s_StatusBarHeight = -1;
+        /// <summary>sdkbase Java 桥是否不可用，避免重复查找类。</summary>
+        static bool s_SdkBridgeUnavailable;
 
         /// <summary>
         /// 读取当前 Android 屏幕的刘海尺寸。
@@ -26,6 +28,11 @@ namespace ST.Core.UI
         /// <returns>刘海四边内缩，单位为像素。</returns>
         internal static ScreenCutoutInsets GetInsets(int screenWidth, int screenHeight)
         {
+            ScreenCutoutInsets sdkInsets;
+            bool hasSdkInsets = TryGetSdkInsets(out sdkInsets);
+            if (hasSdkInsets)
+                return sdkInsets;
+
             ScreenCutoutInsets windowInsets = GetWindowInsets(screenWidth, screenHeight);
             bool hasWindowCutout = windowInsets.hasCutout;
             if (hasWindowCutout)
@@ -33,6 +40,48 @@ namespace ST.Core.UI
 
             ScreenCutoutInsets vendorInsets = GetVendorInsets(screenWidth, screenHeight);
             return vendorInsets;
+        }
+
+        /// <summary>
+        /// 优先调用 sdkbase 的 Java ScreenAdaptation，未接入 SDK 时返回 false。
+        /// </summary>
+        /// <param name="insets">输出 Java 层返回的四边像素内缩。</param>
+        /// <returns>Java 层检测到刘海时返回 true。</returns>
+        static bool TryGetSdkInsets(out ScreenCutoutInsets insets)
+        {
+            insets = default(ScreenCutoutInsets);
+            if (s_SdkBridgeUnavailable)
+                return false;
+
+            try
+            {
+                using (AndroidJavaClass unityPlayer = new AndroidJavaClass(
+                    "com.unity3d.player.UnityPlayer"))
+                using (AndroidJavaObject activity = unityPlayer.GetStatic<AndroidJavaObject>(
+                    "currentActivity"))
+                {
+                    if (activity == null)
+                        return false;
+
+                    using (AndroidJavaClass adaptation = new AndroidJavaClass(
+                        "com.spacetime.sdkbase.ScreenAdaptation"))
+                    {
+                        int[] values = adaptation.CallStatic<int[]>("getSafeAreaInsets", activity);
+                        if (values == null || values.Length < 4)
+                            return false;
+
+                        ScreenCutoutInsets result = new ScreenCutoutInsets(
+                            values[0], values[2], values[1], values[3]);
+                        insets = result;
+                        return result.hasCutout;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                s_SdkBridgeUnavailable = true;
+                return false;
+            }
         }
 
         /// <summary>
