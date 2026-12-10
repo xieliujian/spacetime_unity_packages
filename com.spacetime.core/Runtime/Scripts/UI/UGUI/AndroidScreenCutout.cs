@@ -20,6 +20,64 @@ namespace ST.Core.UI
         /// <summary>sdkbase Java 桥是否不可用，避免重复查找类。</summary>
         static bool s_SdkBridgeUnavailable;
 
+        /// <summary>缓存的 UnityPlayer Java 类。</summary>
+        static AndroidJavaClass s_UnityPlayerClass;
+        /// <summary>缓存的 SDKBase 刘海适配 Java 类。</summary>
+        static AndroidJavaClass s_ScreenAdaptationClass;
+        /// <summary>缓存的华为刘海 Java 类。</summary>
+        static AndroidJavaClass s_HuaweiNotchClass;
+        /// <summary>缓存的 vivo 刘海特性 Java 类。</summary>
+        static AndroidJavaClass s_VivoFeatureClass;
+        /// <summary>缓存的系统属性 Java 类。</summary>
+        static AndroidJavaClass s_SystemPropertiesClass;
+        /// <summary>Java 类是否已经完成初始化。</summary>
+        static bool s_IsJavaClassInitialized;
+
+        /// <summary>
+        /// 初始化并缓存运行时反复使用的 Java 类，缺失的厂商类保留为 null。
+        /// </summary>
+        internal static void Initialize()
+        {
+            bool isInitialized = s_IsJavaClassInitialized;
+            if (isInitialized)
+            {
+                return;
+            }
+
+            s_IsJavaClassInitialized = true;
+            s_UnityPlayerClass = TryCreateJavaClass("com.unity3d.player.UnityPlayer");
+            s_ScreenAdaptationClass = TryCreateJavaClass("com.spacetime.sdkbase.ScreenAdaptation");
+            s_HuaweiNotchClass = TryCreateJavaClass("com.huawei.android.util.HwNotchSizeUtil");
+            s_VivoFeatureClass = TryCreateJavaClass("android.util.FtFeature");
+            s_SystemPropertiesClass = TryCreateJavaClass("android.os.SystemProperties");
+
+            bool hasSdkBridge = s_ScreenAdaptationClass != null;
+            if (!hasSdkBridge)
+            {
+                s_SdkBridgeUnavailable = true;
+            }
+        }
+
+        /// <summary>
+        /// 尝试创建 Java 类包装，类不存在时返回 null。
+        /// </summary>
+        /// <param name="className">完整 Java 类名。</param>
+        /// <returns>可复用的 Java 类包装，失败时为 null。</returns>
+        static AndroidJavaClass TryCreateJavaClass(string className)
+        {
+            AndroidJavaClass result;
+            try
+            {
+                result = new AndroidJavaClass(className);
+            }
+            catch (Exception)
+            {
+                result = null;
+            }
+
+            return result;
+        }
+
         /// <summary>
         /// 读取当前 Android 屏幕的刘海尺寸。
         /// </summary>
@@ -28,6 +86,8 @@ namespace ST.Core.UI
         /// <returns>刘海四边内缩，单位为像素。</returns>
         internal static ScreenCutoutInsets GetInsets(int screenWidth, int screenHeight)
         {
+            Initialize();
+
             ScreenCutoutInsets sdkInsets;
             bool hasSdkInsets = TryGetSdkInsets(out sdkInsets);
             if (hasSdkInsets)
@@ -50,31 +110,35 @@ namespace ST.Core.UI
         static bool TryGetSdkInsets(out ScreenCutoutInsets insets)
         {
             insets = default(ScreenCutoutInsets);
-            if (s_SdkBridgeUnavailable)
+            bool isSdkBridgeUnavailable = s_SdkBridgeUnavailable;
+            if (isSdkBridgeUnavailable)
+                return false;
+
+            AndroidJavaClass unityPlayerClass = s_UnityPlayerClass;
+            AndroidJavaClass adaptationClass = s_ScreenAdaptationClass;
+            bool hasUnityPlayerClass = unityPlayerClass != null;
+            bool hasAdaptationClass = adaptationClass != null;
+            bool canRead = hasUnityPlayerClass && hasAdaptationClass;
+            if (!canRead)
                 return false;
 
             try
             {
-                using (AndroidJavaClass unityPlayer = new AndroidJavaClass(
-                    "com.unity3d.player.UnityPlayer"))
-                using (AndroidJavaObject activity = unityPlayer.GetStatic<AndroidJavaObject>(
+                using (AndroidJavaObject activity = unityPlayerClass.GetStatic<AndroidJavaObject>(
                     "currentActivity"))
                 {
                     if (activity == null)
                         return false;
 
-                    using (AndroidJavaClass adaptation = new AndroidJavaClass(
-                        "com.spacetime.sdkbase.ScreenAdaptation"))
-                    {
-                        int[] values = adaptation.CallStatic<int[]>("getSafeAreaInsets", activity);
-                        if (values == null || values.Length < 4)
-                            return false;
+                    int[] values = adaptationClass.CallStatic<int[]>("getSafeAreaInsets", activity);
+                    bool hasValues = values != null && values.Length >= 4;
+                    if (!hasValues)
+                        return false;
 
-                        ScreenCutoutInsets result = new ScreenCutoutInsets(
-                            values[0], values[2], values[1], values[3]);
-                        insets = result;
-                        return result.hasCutout;
-                    }
+                    ScreenCutoutInsets result = new ScreenCutoutInsets(
+                        values[0], values[2], values[1], values[3]);
+                    insets = result;
+                    return result.hasCutout;
                 }
             }
             catch (Exception)
@@ -92,11 +156,14 @@ namespace ST.Core.UI
         /// <returns>刘海四边内缩，未检测到时返回零值。</returns>
         static ScreenCutoutInsets GetWindowInsets(int screenWidth, int screenHeight)
         {
+            AndroidJavaClass unityPlayerClass = s_UnityPlayerClass;
+            bool hasUnityPlayerClass = unityPlayerClass != null;
+            if (!hasUnityPlayerClass)
+                return default(ScreenCutoutInsets);
+
             try
             {
-                using (AndroidJavaClass unityPlayer = new AndroidJavaClass(
-                    "com.unity3d.player.UnityPlayer"))
-                using (AndroidJavaObject activity = unityPlayer.GetStatic<AndroidJavaObject>(
+                using (AndroidJavaObject activity = unityPlayerClass.GetStatic<AndroidJavaObject>(
                     "currentActivity"))
                 {
                     if (activity == null)
@@ -257,25 +324,26 @@ namespace ST.Core.UI
         {
             side = 0f;
 
+            AndroidJavaClass notchClass = s_HuaweiNotchClass;
+            bool hasNotchClass = notchClass != null;
+            if (!hasNotchClass)
+                return false;
+
             try
             {
-                using (AndroidJavaClass notchClass = new AndroidJavaClass(
-                    "com.huawei.android.util.HwNotchSizeUtil"))
-                {
-                    bool hasNotch = notchClass.CallStatic<bool>("hasNotchInScreen");
-                    if (!hasNotch)
-                        return false;
+                bool hasNotch = notchClass.CallStatic<bool>("hasNotchInScreen");
+                if (!hasNotch)
+                    return false;
 
-                    int[] notchSize = notchClass.CallStatic<int[]>("getNotchSize");
-                    if (notchSize == null || notchSize.Length < 2)
-                        return false;
+                int[] notchSize = notchClass.CallStatic<int[]>("getNotchSize");
+                if (notchSize == null || notchSize.Length < 2)
+                    return false;
 
-                    int notchWidth = notchSize[0];
-                    int notchHeight = notchSize[1];
-                    side = Mathf.Min(notchWidth, notchHeight);
-                    bool hasSide = side > 0f;
-                    return hasSide;
-                }
+                int notchWidth = notchSize[0];
+                int notchHeight = notchSize[1];
+                side = Mathf.Min(notchWidth, notchHeight);
+                bool hasSide = side > 0f;
+                return hasSide;
             }
             catch (Exception exception)
             {
@@ -346,20 +414,22 @@ namespace ST.Core.UI
         {
             side = 0f;
 
+            AndroidJavaClass featureClass = s_VivoFeatureClass;
+            bool hasFeatureClass = featureClass != null;
+            if (!hasFeatureClass)
+                return false;
+
             try
             {
-                using (AndroidJavaClass featureClass = new AndroidJavaClass("android.util.FtFeature"))
-                {
-                    bool hasNotch = featureClass.CallStatic<bool>(
-                        "isFeatureSupport", VIVO_NOTCH_FEATURE);
-                    if (!hasNotch)
-                        return false;
+                bool hasNotch = featureClass.CallStatic<bool>(
+                    "isFeatureSupport", VIVO_NOTCH_FEATURE);
+                if (!hasNotch)
+                    return false;
 
-                    int statusBarHeight = GetStatusBarHeight();
-                    side = statusBarHeight;
-                    bool hasSide = statusBarHeight > 0;
-                    return hasSide;
-                }
+                int statusBarHeight = GetStatusBarHeight();
+                side = statusBarHeight;
+                bool hasSide = statusBarHeight > 0;
+                return hasSide;
             }
             catch (Exception exception)
             {
@@ -378,19 +448,20 @@ namespace ST.Core.UI
         {
             value = string.Empty;
 
+            AndroidJavaClass systemProperties = s_SystemPropertiesClass;
+            bool hasSystemProperties = systemProperties != null;
+            if (!hasSystemProperties)
+                return false;
+
             try
             {
-                using (AndroidJavaClass systemProperties = new AndroidJavaClass(
-                    "android.os.SystemProperties"))
-                {
-                    string propertyValue = systemProperties.CallStatic<string>("get", key);
-                    bool hasValue = !string.IsNullOrEmpty(propertyValue);
-                    if (!hasValue)
-                        return false;
+                string propertyValue = systemProperties.CallStatic<string>("get", key);
+                bool hasValue = !string.IsNullOrEmpty(propertyValue);
+                if (!hasValue)
+                    return false;
 
-                    value = propertyValue;
-                    return true;
-                }
+                value = propertyValue;
+                return true;
             }
             catch (Exception exception)
             {
@@ -411,11 +482,14 @@ namespace ST.Core.UI
 
             s_StatusBarHeight = 0;
 
+            AndroidJavaClass unityPlayerClass = s_UnityPlayerClass;
+            bool hasUnityPlayerClass = unityPlayerClass != null;
+            if (!hasUnityPlayerClass)
+                return s_StatusBarHeight;
+
             try
             {
-                using (AndroidJavaClass unityPlayer = new AndroidJavaClass(
-                    "com.unity3d.player.UnityPlayer"))
-                using (AndroidJavaObject activity = unityPlayer.GetStatic<AndroidJavaObject>(
+                using (AndroidJavaObject activity = unityPlayerClass.GetStatic<AndroidJavaObject>(
                     "currentActivity"))
                 {
                     if (activity == null)

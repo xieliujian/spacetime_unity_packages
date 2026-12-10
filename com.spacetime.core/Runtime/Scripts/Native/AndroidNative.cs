@@ -7,6 +7,12 @@ namespace ST.Core.Native
     /// <summary>Android 原生桥接实现，复用 UI 层的 JNI 刘海读取。</summary>
     public sealed class AndroidNative : NativeBridgeBase
     {
+        /// <summary>创建桥接并初始化复用的 Java 类。</summary>
+        public AndroidNative()
+        {
+            AndroidScreenCutout.Initialize();
+        }
+
         /// <summary>平台名称。</summary>
         public override string platformName
         {
