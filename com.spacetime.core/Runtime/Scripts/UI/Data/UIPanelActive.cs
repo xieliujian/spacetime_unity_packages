@@ -236,6 +236,13 @@ namespace ST.Core.UI
                 rt.offsetMax = Vector2.zero;
             }
 
+            UIBreakSafeArea panelBreakSafeArea = go.GetComponent<UIBreakSafeArea>();
+            bool hasPanelBreakSafeArea = panelBreakSafeArea != null;
+            if (hasPanelBreakSafeArea)
+            {
+                panelBreakSafeArea.Refresh();
+            }
+
             // 2. 移除嵌套 Canvas 上的 CanvasScaler。
             //    CanvasScaler(ScaleWithScreenSize) 在嵌套 Canvas 上以父容器尺寸为基准计算缩放，
             //    若父容器尺寸为 0 则 scale = 0 / referenceResolution = 0，导致面板不可见。
