@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using ST.Core.Launch;
+using ST.Core.UI;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
@@ -58,6 +59,8 @@ namespace ST.Core
 
             RawImage background = CreateStretchImage(root.transform, "Background", uiLayer);
             background.color = new Color(1f, 1f, 1f, 1f);
+            UIBreakSafeArea backgroundSafeArea = background.gameObject.AddComponent<UIBreakSafeArea>();
+            backgroundSafeArea.Refresh();
 
             RawImage logo = CreateCenteredImage(root.transform, "Logo", uiLayer);
             logo.color = new Color(1f, 1f, 1f, 0f);

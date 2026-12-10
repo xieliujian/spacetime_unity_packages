@@ -32,6 +32,44 @@ namespace ST.Core.UI
         }
 
         /// <summary>
+        /// 预加载面板 Prefab 并完成创建流程，面板实例保持隐藏，等待后续打开复用。
+        /// </summary>
+        /// <param name="uiID">面板类型 ID。</param>
+        public void PreloadPanel(int uiID)
+        {
+            UIData data = UIDataTable.GetData(uiID);
+            bool hasData = data != null;
+            if (!hasData)
+            {
+                STLogger.LogWarningF("[UIModule] UIData not registered while preload, uiID={0}", uiID);
+                return;
+            }
+
+            UIPanelActive running = FindRunningByUIID(uiID);
+            bool isRunning = running != null;
+            UIPanelActive cached = FindCached(uiID);
+            bool isCached = cached != null;
+            bool isPrepared = isRunning || isCached;
+            if (isPrepared)
+            {
+                return;
+            }
+
+            bool hasResourceLoad = m_ResourceLoad != null;
+            bool hasUIRoot = m_UIRoot != null;
+            bool canPreload = hasResourceLoad && hasUIRoot;
+            if (!canPreload)
+            {
+                STLogger.LogWarning("[UIModule] Preload skipped because dependencies are missing.");
+                return;
+            }
+
+            UIPanelActive panelActive = new UIPanelActive(uiID, data.sortLayer, m_ResourceLoad, m_UIRoot);
+            m_CachedActives.Add(panelActive);
+            panelActive.Preload();
+        }
+
+        /// <summary>
         /// 打开流程主体：校验配置、处理单例、复用缓存实例或新建实例，再执行打开并重排。
         /// </summary>
         /// <param name="uiID">面板类型 ID。</param>

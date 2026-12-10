@@ -26,6 +26,7 @@ namespace ST.Core.UI
         bool          m_IsVisible  = true;       // 当前可见性，默认可见
         bool          m_IsInteract = true;       // 当前交互性，默认可交互
         bool          m_IsLoading;               // 是否正在异步加载 Prefab
+        bool          m_OpenRequested;           // 加载期间是否已经请求打开
         object[]      m_PendingArgs;             // 加载期间暂存的打开参数，就绪后补发
 
         // 插入顺序，供 UIModule 稳定排序使用
@@ -91,6 +92,34 @@ namespace ST.Core.UI
         // ─── 面板打开 / 关闭 ───────────────────────────────────────────────
 
         /// <summary>
+        /// 预加载面板 Prefab 并执行创建流程，实例化完成后保持隐藏。
+        /// </summary>
+        internal void Preload()
+        {
+            bool hasPanel = m_Panel != null;
+            bool isLoading = m_IsLoading;
+            bool isPrepared = hasPanel || isLoading;
+            if (isPrepared)
+            {
+                return;
+            }
+
+            UIData data = UIDataTable.GetData(m_UIID);
+            bool hasData = data != null;
+            if (!hasData)
+            {
+                STLogger.LogWarningF("[UIPanelActive] UIData not found while preload, uiID={0}", m_UIID);
+                return;
+            }
+
+            m_IsLoading = true;
+            m_ResourceLoad.LoadResourceAsync(
+                data.path, data.filename, data.suffix,
+                OnPrefabLoaded,
+                ResourceType.GameObject);
+        }
+
+        /// <summary>
         /// 打开面板。若 Prefab 已缓存则直接复用，否则异步加载后再执行生命周期。
         /// </summary>
         internal void Open(object[] args)
@@ -103,13 +132,24 @@ namespace ST.Core.UI
             }
 
             m_PendingArgs = args;
-            m_IsLoading   = true;
+            m_OpenRequested = true;
+
+            bool isLoading = m_IsLoading;
+            if (isLoading)
+            {
+                return;
+            }
+
+            m_IsLoading = true;
 
             UIData data = UIDataTable.GetData(m_UIID);
-            if (data == null)
+            bool hasData = data != null;
+            if (!hasData)
             {
-                STLogger.LogWarning($"[UIPanelActive] UIData not found, uiID={m_UIID}");
+                STLogger.LogWarningF("[UIPanelActive] UIData not found, uiID={0}", m_UIID);
                 m_IsLoading = false;
+                m_OpenRequested = false;
+                m_PendingArgs = null;
                 return;
             }
 
@@ -120,23 +160,67 @@ namespace ST.Core.UI
         }
 
         /// <summary>
-        /// 面板 Prefab 异步加载完成后的回调：实例化、修正嵌套 Canvas、绑定面板并执行创建与打开流程。
+        /// 面板 Prefab 异步加载完成后的回调：实例化并创建面板，按是否收到打开请求决定立即显示或保留为预加载实例。
         /// </summary>
         /// <param name="asset">资源模块回传的 Prefab 对象，类型不符时记录日志并退出。</param>
         void OnPrefabLoaded(object asset)
         {
             m_IsLoading = false;
 
-            var prefab = asset as GameObject;
-            if (prefab == null)
+            UIModule uiModule = UIModule.S;
+            bool hasUIModule = uiModule != null;
+            bool isTracked = hasUIModule && uiModule.IsPanelTracked(this);
+            if (!isTracked)
             {
-                STLogger.LogWarning($"[UIPanelActive] Prefab load failed, uiID={m_UIID}");
+                m_OpenRequested = false;
+                m_PendingArgs = null;
                 return;
             }
 
-            // 按排序层级选择挂载根节点，再把 Prefab 实例化为面板节点
+            var prefab = asset as GameObject;
+            bool hasPrefab = prefab != null;
+            if (!hasPrefab)
+            {
+                STLogger.LogWarningF("[UIPanelActive] Prefab load failed, uiID={0}", m_UIID);
+                m_OpenRequested = false;
+                m_PendingArgs = null;
+                return;
+            }
+
+            AbstractPanel panel = PreparePanel(prefab);
+            bool hasPanel = panel != null;
+            if (!hasPanel)
+            {
+                m_OpenRequested = false;
+                m_PendingArgs = null;
+                return;
+            }
+
+            bool isRunning = uiModule.IsPanelRunning(this);
+            bool shouldOpen = m_OpenRequested && isRunning;
+            if (!shouldOpen)
+            {
+                panel.gameObject.SetActive(false);
+                return;
+            }
+
+            panel.gameObject.SetActive(true);
+            panel.InternalOpen(m_PendingArgs);
+            m_PendingArgs = null;
+            m_OpenRequested = false;
+
+            uiModule.NotifyPanelReady(this);
+        }
+
+        /// <summary>
+        /// 实例化 Prefab、修正嵌套 Canvas 并执行面板创建流程。
+        /// </summary>
+        /// <param name="prefab">已加载的面板 Prefab。</param>
+        /// <returns>创建完成的面板；缺少面板组件时返回 null。</returns>
+        AbstractPanel PreparePanel(GameObject prefab)
+        {
             var root = m_UIRoot != null ? m_UIRoot.GetPanelRoot(m_SortLayer) : null;
-            var go   = UnityEngine.Object.Instantiate(prefab, root, false);
+            var go = UnityEngine.Object.Instantiate(prefab, root, false);
 
             // ── 嵌套 Canvas 修正 ──────────────────────────────────────────
             // 1. 强制拉伸填满父容器（PanelRoot / TopPanelRoot）。
@@ -146,10 +230,10 @@ namespace ST.Core.UI
             if (rt != null)
             {
                 rt.localScale = Vector3.one;
-                rt.anchorMin  = Vector2.zero;
-                rt.anchorMax  = Vector2.one;
-                rt.offsetMin  = Vector2.zero;
-                rt.offsetMax  = Vector2.zero;
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
             }
 
             // 2. 移除嵌套 Canvas 上的 CanvasScaler。
@@ -161,25 +245,22 @@ namespace ST.Core.UI
                 UnityEngine.Object.Destroy(nestedScaler);
 
             var panel = go.GetComponent<AbstractPanel>();
-            if (panel == null)
+            bool hasPanel = panel != null;
+            if (!hasPanel)
             {
-                STLogger.LogWarning($"[UIPanelActive] AbstractPanel component missing, uiID={m_UIID}");
+                STLogger.LogWarningF("[UIPanelActive] AbstractPanel component missing, uiID={0}", m_UIID);
                 UnityEngine.Object.Destroy(go);
-                return;
+                return null;
             }
 
-            m_Panel             = panel;
-            m_Panel.uiID        = m_UIID;
+            m_Panel = panel;
+            m_Panel.uiID = m_UIID;
             m_Panel.panelActive = this;
 
             DiscoverInnerPages();
 
             m_Panel.InternalCreate();
-            m_Panel.InternalOpen(m_PendingArgs);
-            m_PendingArgs = null;
-
-            // 通知 UIModule 重新排序（面板就绪后 sortingOrder 才能被赋值）
-            UIModule.S?.NotifyPanelReady(this);
+            return m_Panel;
         }
 
         /// <summary>关闭面板。<paramref name="destroy"/> 为 <c>true</c> 时销毁 GameObject，否则仅 SetActive(false)。</summary>
@@ -201,7 +282,11 @@ namespace ST.Core.UI
         {
             if (m_Panel == null) return;
 
-            m_Panel.InternalClose();
+            bool isOpened = m_Panel.isOpened;
+            if (isOpened)
+            {
+                m_Panel.InternalClose();
+            }
 
             if (destroy)
             {
@@ -396,7 +481,12 @@ namespace ST.Core.UI
             {
                 var info = m_PageInfos[i];
                 if (info.page == null) continue;
-                info.page.InternalClose();
+                bool isPageOpened = info.page.isOpened;
+                if (isPageOpened)
+                {
+                    info.page.InternalClose();
+                }
+
                 if (destroy)
                 {
                     info.page.InternalDispose();

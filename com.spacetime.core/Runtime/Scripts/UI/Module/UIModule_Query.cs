@@ -129,6 +129,22 @@
             return null;
         }
 
+        /// <summary>面板是否仍在运行列表中。</summary>
+        internal bool IsPanelRunning(UIPanelActive active)
+        {
+            bool isRunning = m_RunningActives.Contains(active);
+            return isRunning;
+        }
+
+        /// <summary>面板是否仍在运行列表或缓存列表中。</summary>
+        internal bool IsPanelTracked(UIPanelActive active)
+        {
+            bool isRunning = m_RunningActives.Contains(active);
+            bool isCached = m_CachedActives.Contains(active);
+            bool isTracked = isRunning || isCached;
+            return isTracked;
+        }
+
         /// <summary>统计缓存列表中指定 uiID 的面板数量。</summary>
         int CountCached(int uiID)
         {

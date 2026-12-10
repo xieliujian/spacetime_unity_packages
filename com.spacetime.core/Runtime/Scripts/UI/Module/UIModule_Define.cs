@@ -30,7 +30,7 @@ namespace ST.Core.UI
         readonly Dictionary<int, UIPanelActive> m_RunningActivesMap =
             new Dictionary<int, UIPanelActive>(CommonDefine.s_ListConst_16);
 
-        /// <summary>关闭后缓存的面板，下次打开时优先复用。</summary>
+        /// <summary>预加载或关闭后缓存的面板，打开时优先复用。</summary>
         readonly List<UIPanelActive> m_CachedActives =
             new List<UIPanelActive>(CommonDefine.s_ListConst_16);
 
