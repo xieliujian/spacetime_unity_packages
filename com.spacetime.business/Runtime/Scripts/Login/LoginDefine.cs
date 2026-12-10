@@ -42,8 +42,6 @@
         public const float TOAST_DURATION = 2.2f; // 浮动提示显示时长
         public const float PREVIEW_LOGIN_DELAY = 0.8f; // 演示登录等待时长
         public const float PANEL_FADE_DURATION = 0.25f; // 登录面板淡入时长
-        public const float BACKGROUND_ZOOM_DURATION = 12f; // 背景缓慢缩放周期
-        public const float BACKGROUND_ZOOM_SCALE = 1.04f; // 背景最大缩放比例
 
         // 布局尺寸
         public const int LOGIN_CONTENT_WIDTH = 520; // 登录主内容宽度

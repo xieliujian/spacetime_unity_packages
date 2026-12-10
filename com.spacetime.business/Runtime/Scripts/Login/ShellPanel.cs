@@ -27,7 +27,6 @@ namespace ST.Business.Login
 
         CanvasGroup m_CanvasGroup; // 根节点透明度
         Coroutine m_FadeRoutine; // 淡入协程
-        Coroutine m_ZoomRoutine; // 背景缩放协程
 
         /// <summary>设置左下角版本号。</summary>
         /// <param name="text">版本号文本。</param>
@@ -44,42 +43,6 @@ namespace ST.Business.Login
             m_VersionText.gameObject.SetActive(!isTextEmpty);
         }
 
-        /// <summary>开始背景缩放动画。</summary>
-        public void Play()
-        {
-            bool isRunning = m_ZoomRoutine != null;
-            if (isRunning)
-            {
-                return;
-            }
-
-            m_ZoomRoutine = StartCoroutine(PlayZoom());
-        }
-
-        /// <summary>暂停背景缩放动画。</summary>
-        public void Pause()
-        {
-            bool isRunning = m_ZoomRoutine != null;
-            if (!isRunning)
-            {
-                return;
-            }
-
-            StopCoroutine(m_ZoomRoutine);
-            m_ZoomRoutine = null;
-            bool hasBackground = m_Background != null;
-            if (hasBackground)
-            {
-                m_Background.rectTransform.localScale = Vector3.one;
-            }
-        }
-
-        /// <summary>恢复背景缩放动画。</summary>
-        public void Resume()
-        {
-            Play();
-        }
-
         /// <summary>面板创建时构建背景与版本号。</summary>
         protected override void OnCreate()
         {
@@ -87,19 +50,17 @@ namespace ST.Business.Login
             BuildUI();
         }
 
-        /// <summary>面板打开时开始动画并清空背景层版本号。</summary>
+        /// <summary>面板打开时清空背景层版本号并开始淡入。</summary>
         /// <param name="args">打开参数。</param>
         protected override void OnOpen(object[] args)
         {
             SetVersionText(string.Empty);
-            Play();
             StartFadeIn();
         }
 
-        /// <summary>面板关闭时停止动画。</summary>
+        /// <summary>面板关闭时停止淡入。</summary>
         protected override void OnClose()
         {
-            Pause();
             bool isFadeRunning = m_FadeRoutine != null;
             if (isFadeRunning)
             {
@@ -113,7 +74,6 @@ namespace ST.Business.Login
         {
             StopAllCoroutines();
             m_FadeRoutine = null;
-            m_ZoomRoutine = null;
         }
 
         /// <summary>检查预制体上已经摆好的背景与版本号引用，预制体不再运行时创建界面。</summary>
@@ -152,25 +112,6 @@ namespace ST.Business.Login
             }
 
             m_FadeRoutine = StartCoroutine(FadeIn());
-        }
-
-        /// <summary>背景持续缩放。</summary>
-        IEnumerator PlayZoom()
-        {
-            while (true)
-            {
-                bool hasBackground = m_Background != null;
-                if (hasBackground)
-                {
-                    float time = Time.unscaledTime / LoginDefine.BACKGROUND_ZOOM_DURATION;
-                    float ratio = Mathf.PingPong(time, 1f);
-                    float scaleValue = Mathf.Lerp(1f, LoginDefine.BACKGROUND_ZOOM_SCALE, ratio);
-                    Vector3 scale = new Vector3(scaleValue, scaleValue, 1f);
-                    m_Background.rectTransform.localScale = scale;
-                }
-
-                yield return null;
-            }
         }
 
         /// <summary>CanvasGroup 透明度渐变。</summary>
