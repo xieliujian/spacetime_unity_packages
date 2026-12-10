@@ -566,3 +566,18 @@ ScreenCutoutInsets insets = ScreenNotch.insets;
 - 编辑器和其他平台使用 `Screen.safeArea`。
 
 这些接口应在 Unity 主线程调用，避免在后台线程访问 UIKit 或 Android Activity。
+## NativeModule
+
+ST.Core.Native.NativeModule 是平台原生能力的统一入口。
+
+bool hasNotch = NativeModule.HasNotchInScreen();
+int notchSize = NativeModule.GetNotchSize();
+NativeScreenInsets insets = NativeModule.GetSafeAreaInsets();
+
+平台实现：
+
+- AndroidNative，Android JNI 桥接，复用 AndroidScreenCutout。
+- IOSNative，iOS P/Invoke 桥接，复用 Plugins/iOS/ScreenAdaptation.mm。
+- NullNative，编辑器和未支持平台。
+
+ScreenNotch 仍然是对 UI 层暴露的安全区入口，会合并 Unity Screen.safeArea 和原生桥接结果。NativeModule 只返回原生层结果，适合支付、广告和其他原生 SDK 初始化时使用。
