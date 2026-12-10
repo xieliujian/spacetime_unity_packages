@@ -92,7 +92,16 @@ namespace ST.Core.UI
             if (!hasCutout || canvas == null)
                 return 0;
 
-            float scaleFactor = canvas.scaleFactor;
+            // 嵌套 Canvas 的 scaleFactor 可能取到设备缩放值，统一使用根 Canvas 的缩放系数。
+            Canvas rootCanvas = canvas.rootCanvas;
+            bool hasRootCanvas = rootCanvas != null;
+            Canvas scaleCanvas = canvas;
+            if (hasRootCanvas)
+            {
+                scaleCanvas = rootCanvas;
+            }
+
+            float scaleFactor = scaleCanvas.scaleFactor;
             bool hasValidScale = scaleFactor > 0f;
             if (!hasValidScale)
                 return 0;
