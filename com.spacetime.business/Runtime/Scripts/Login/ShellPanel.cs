@@ -13,6 +13,9 @@ namespace ST.Business.Login
     /// </summary>
     public class ShellPanel : AbstractPanel
     {
+        const float BACKGROUND_BASE_WIDTH = 2340f; // 背景基准宽度
+        const float BACKGROUND_BASE_HEIGHT = 1080f; // 背景基准高度
+
         [SerializeField]
         Texture2D m_BackgroundTexture; // 登录背景贴图
 
@@ -27,6 +30,9 @@ namespace ST.Business.Login
 
         CanvasGroup m_CanvasGroup; // 根节点透明度
         Coroutine m_FadeRoutine; // 淡入协程
+        RectTransform m_BackgroundRect; // 背景矩形
+        float m_LastBackgroundWidth; // 上次背景宽度
+        float m_LastBackgroundHeight; // 上次背景高度
 
         /// <summary>设置左下角版本号。</summary>
         /// <param name="text">版本号文本。</param>
@@ -55,7 +61,14 @@ namespace ST.Business.Login
         protected override void OnOpen(object[] args)
         {
             SetVersionText(string.Empty);
+            UpdateBackgroundScale();
             StartFadeIn();
+        }
+
+        /// <summary>持续检查面板尺寸，按源工程规则缩放背景铺满屏幕。</summary>
+        void Update()
+        {
+            UpdateBackgroundScale();
         }
 
         /// <summary>面板关闭时停止淡入。</summary>
@@ -95,11 +108,59 @@ namespace ST.Business.Login
 
             bool hasBackground = m_Background != null;
             bool hasVersionText = m_VersionText != null;
+            if (hasBackground)
+            {
+                m_BackgroundRect = m_Background.rectTransform;
+            }
+
             bool isPrefabIncomplete = !hasBackground || !hasVersionText;
             if (isPrefabIncomplete)
             {
                 STLogger.LogError("[Login] ShellPanelNew 预制体缺少 Background 或 VersionText 节点。");
             }
+        }
+
+        /// <summary>按宽高比取较大缩放值，保证 2340×1080 背景覆盖整个面板。</summary>
+        void UpdateBackgroundScale()
+        {
+            RectTransform panelRect = transform as RectTransform;
+            RectTransform backgroundRect = m_BackgroundRect;
+            bool hasPanelRect = panelRect != null;
+            bool hasBackgroundRect = backgroundRect != null;
+            bool canScale = hasPanelRect && hasBackgroundRect;
+            if (!canScale)
+            {
+                return;
+            }
+
+            Rect rect = panelRect.rect;
+            float width = rect.width;
+            float height = rect.height;
+            bool hasValidSize = width > 0f && height > 0f;
+            if (!hasValidSize)
+            {
+                return;
+            }
+
+            bool isSameWidth = Mathf.Approximately(width, m_LastBackgroundWidth);
+            bool isSameHeight = Mathf.Approximately(height, m_LastBackgroundHeight);
+            bool isUnchanged = isSameWidth && isSameHeight;
+            if (isUnchanged)
+            {
+                return;
+            }
+
+            float scale = height / BACKGROUND_BASE_HEIGHT;
+            bool isWideScreen = width > BACKGROUND_BASE_WIDTH;
+            if (isWideScreen)
+            {
+                scale = width / BACKGROUND_BASE_WIDTH;
+            }
+
+            Vector3 scaleVector = new Vector3(scale, scale, 1f);
+            backgroundRect.localScale = scaleVector;
+            m_LastBackgroundWidth = width;
+            m_LastBackgroundHeight = height;
         }
 
         /// <summary>根节点淡入。</summary>
