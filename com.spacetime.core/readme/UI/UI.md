@@ -557,7 +557,9 @@ ScreenCutoutInsets insets = ScreenNotch.insets;
 
 `UIScreenAdapter` 挂在 UIRoot 节点上，绑定普通层和顶层面板根节点后，会按 `Canvas.scaleFactor` 把安全区换算成 Canvas 本地坐标，并刷新子节点中的 `UIBreakSafeArea`。
 
-`UIBreakSafeArea` 用于全屏背景、通栏底图等需要重新伸进刘海区域的节点。它只接管左右偏移，需要保留上下偏移时勾选 `m_PreserveVerticalOffsets`。
+面板根节点的内缩取自动刘海与手动内缩 `m_OffsetX` 中的较大值，`m_OffsetX` 变化时立即重新应用，编辑器里可以直接拖动它预览真机刘海效果。
+
+`UIBreakSafeArea` 用于全屏背景、通栏底图等需要重新伸进刘海区域的节点，它取到的也是同一个有效内缩，所以底板在编辑器和真机上表现一致。该组件只接管左右偏移，需要保留上下偏移时勾选 `m_PreserveVerticalOffsets`。
 
 平台实现：
 
