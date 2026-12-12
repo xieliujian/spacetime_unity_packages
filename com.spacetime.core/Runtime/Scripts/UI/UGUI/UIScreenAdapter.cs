@@ -84,15 +84,23 @@ namespace ST.Core.UI
         }
 
         /// <summary>
-        /// 把像素内缩换算成指定 Canvas 的本地坐标。
+        /// 把像素内缩换算成指定 Canvas 的本地坐标，并合入手动设置的最小内缩。
         /// </summary>
         /// <param name="canvas">目标 Canvas，可为空。</param>
-        /// <returns>Canvas 本地坐标下的水平内缩值。</returns>
+        /// <returns>Canvas 本地坐标下的有效水平内缩值。</returns>
         public static int GetOffsetX(Canvas canvas)
         {
+            UIScreenAdapter instance = s_Instance;
+            int manualOffset = 0;
+            bool hasInstance = instance != null;
+            if (hasInstance)
+            {
+                manualOffset = instance.m_OffsetX;
+            }
+
             bool hasCutout = s_CutoutSidePixels > 0f && s_NotchPercent > 0f;
             if (!hasCutout || canvas == null)
-                return 0;
+                return manualOffset;
 
             // 嵌套 Canvas 的 scaleFactor 可能取到设备缩放值，统一使用根 Canvas 的缩放系数。
             Canvas rootCanvas = canvas.rootCanvas;
@@ -106,10 +114,11 @@ namespace ST.Core.UI
             float scaleFactor = scaleCanvas.scaleFactor;
             bool hasValidScale = scaleFactor > 0f;
             if (!hasValidScale)
-                return 0;
+                return manualOffset;
 
             float scaledOffset = (s_CutoutSidePixels * s_NotchPercent) / scaleFactor;
-            int result = Mathf.RoundToInt(scaledOffset);
+            int cutoutOffset = Mathf.RoundToInt(scaledOffset);
+            int result = Mathf.Max(cutoutOffset, manualOffset);
             return result;
         }
 
