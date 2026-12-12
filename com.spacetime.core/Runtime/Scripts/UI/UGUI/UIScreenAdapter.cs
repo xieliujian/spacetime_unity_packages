@@ -34,6 +34,8 @@ namespace ST.Core.UI
         /// <summary>当前屏幕是否存在刘海。</summary>
         static bool s_HasNotch;
 
+        /// <summary>最近一次写入面板根节点的手动水平内缩。</summary>
+        int m_AppliedOffsetX;
         /// <summary>最近一次刷新时的屏幕宽度。</summary>
         int m_ScreenWidth;
         /// <summary>最近一次刷新时的屏幕高度。</summary>
@@ -131,24 +133,20 @@ namespace ST.Core.UI
             m_NextRefreshTime = 0f;
         }
 
-        /// <summary>按固定间隔检查分辨率、朝向和刘海变化。</summary>
+        /// <summary>按固定间隔检查分辨率、朝向和刘海变化，并立即响应手动内缩修改。</summary>
         void Update()
         {
             float currentTime = Time.unscaledTime;
             bool isRefreshDue = currentTime >= m_NextRefreshTime;
-            if (!isRefreshDue)
-                return;
-
-            m_NextRefreshTime = currentTime + REFRESH_INTERVAL;
-
-            ScreenCutoutInsets cutoutInsets = ScreenCutout.Refresh();
-            bool sizeChanged = m_ScreenWidth != Screen.width || m_ScreenHeight != Screen.height;
-            bool orientationChanged = m_LastOrientation != Screen.orientation;
-            bool cutoutChanged = !IsSameInsets(cutoutInsets, m_LastCutoutInsets);
-            bool needsUpdate = sizeChanged || orientationChanged || cutoutChanged;
-
+            bool isOffsetChanged = m_AppliedOffsetX != m_OffsetX;
+            bool needsUpdate = isRefreshDue || isOffsetChanged;
             if (!needsUpdate)
                 return;
+
+            if (isRefreshDue)
+            {
+                m_NextRefreshTime = currentTime + REFRESH_INTERVAL;
+            }
 
             UpdateScreen(false);
         }
@@ -174,7 +172,9 @@ namespace ST.Core.UI
             ScreenOrientation currentOrientation = Screen.orientation;
             ScreenCutoutInsets cutoutInsets = ScreenCutout.Refresh();
 
+            bool isOffsetUnchanged = m_AppliedOffsetX == m_OffsetX;
             bool isUnchanged = !force
+                && isOffsetUnchanged
                 && screenWidth == m_ScreenWidth
                 && screenHeight == m_ScreenHeight
                 && currentOrientation == m_LastOrientation
@@ -187,6 +187,7 @@ namespace ST.Core.UI
             m_ScreenHeight = screenHeight;
             m_LastOrientation = currentOrientation;
             m_LastCutoutInsets = cutoutInsets;
+            m_AppliedOffsetX = m_OffsetX;
             s_CurrentOrientation = currentOrientation;
             s_CutoutSidePixels = cutoutInsets.horizontal;
             s_HasNotch = s_CutoutSidePixels > 0f;
