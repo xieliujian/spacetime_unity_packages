@@ -505,12 +505,6 @@ namespace ST.Business.Login
                 return LoginEnterResult.NoServer;
             }
 
-            bool isAgree = m_IsAgreeProtocol;
-            if (!isAgree)
-            {
-                return LoginEnterResult.AgreementRequired;
-            }
-
             bool isAccountEmpty = string.IsNullOrEmpty(m_Account);
             bool isNeedInput = m_IsNeedInputAccount;
             if (isNeedInput && isAccountEmpty)

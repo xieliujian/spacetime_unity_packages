@@ -366,12 +366,6 @@ namespace ST.Business.Login
                 return;
             }
 
-            if (result == LoginEnterResult.AgreementRequired)
-            {
-                ShowToast("请先阅读并同意用户协议");
-                return;
-            }
-
             if (result == LoginEnterResult.AccountRequired)
             {
                 ShowToast("请输入有效账号");

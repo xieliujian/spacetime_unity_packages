@@ -44,10 +44,6 @@ namespace ST.Business.Login
 
             m_CanvasGroup.alpha = 0f;
 
-            Image shade = LoginUIUtility.CreateImage("Shade", transform, new Color(0f, 0f, 0f, 0.10f),
-                LoginUIUtility.GetWhiteSprite(), Image.Type.Simple);
-            LoginUIUtility.Stretch(shade.rectTransform);
-
             bool hasStaticLayout = m_TitleText != null;
             if (hasStaticLayout)
             {
