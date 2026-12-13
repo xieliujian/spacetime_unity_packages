@@ -21,6 +21,9 @@ namespace ST.Core
         /// <summary>版本号参数名。</summary>
         const string ARG_VERSION = "-BUILD_VERSION";
 
+        /// <summary>应用图标在工程内的资源路径。</summary>
+        const string APP_ICON_ASSET_PATH = "Assets/UI/Internal/Icon/icon.png";
+
         /// <summary>玩家包必须启用的 UI AssetBundle 宏。</summary>
         const string DEFINE_UI_ASSETBUNDLE = "UI_ASSETBUNDLE";
 
@@ -138,6 +141,7 @@ namespace ST.Core
                 PlayerSettings.SplashScreen.showUnityLogo = false;
 
                 SyncSplashTextures();
+                ApplyAppIcon(BuildTargetGroup.Standalone);
 
                 string[] defines = hasConfig ? BuildDefines(config) : new[] { DEFINE_UI_ASSETBUNDLE };
                 string bundleIdentifier = PlayerSettings.GetApplicationIdentifier(
@@ -395,6 +399,24 @@ namespace ST.Core
             }
 
             STLogger.LogInfoF("[PlayerBuilder] 闪屏源图已同步：{0} 张", copiedCount);
+        }
+
+        /// <summary>把工程内的应用图标写入 Unity 平台图标设置，不依赖 ProjectSettings 手工配置。</summary>
+        /// <param name="group">目标平台分组。</param>
+        static void ApplyAppIcon(BuildTargetGroup group)
+        {
+            Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>(APP_ICON_ASSET_PATH);
+            bool hasIcon = icon != null;
+            if (!hasIcon)
+            {
+                STLogger.LogWarningF("[PlayerBuilder] 应用图标不存在，跳过图标设置：{0}", APP_ICON_ASSET_PATH);
+                return;
+            }
+
+            Texture2D[] icons = new Texture2D[] { icon };
+            PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, icons);
+            PlayerSettings.SetIconsForTargetGroup(group, icons);
+            STLogger.LogInfoF("[PlayerBuilder] 应用图标已设置：{0}", group);
         }
 
         /// <summary>解析闪屏源图目录，优先用工程内 junction，CI 环境回退到美术工程目录。</summary>
