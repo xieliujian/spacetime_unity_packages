@@ -7,7 +7,7 @@
     {
         // 路径定义
         public const string k_PrefabPath = "Internal/Splash/SplashPanel"; // Resources 下的闪屏预制体路径
-        public const string k_SourceDirInAssets = "UI/Internal/Splash"; // 工程内置的闪屏源图目录，相对 Assets
+        public const string k_SourceDirInAssets = "UI/BuildAsset/Splash"; // 不参与 UI 打包的闪屏源图目录，相对 Assets
         public const string k_TargetDirInAssets = "StreamingAssets"; // 打包时贴图复制到的目录，相对 Assets
 
         // 节奏定义

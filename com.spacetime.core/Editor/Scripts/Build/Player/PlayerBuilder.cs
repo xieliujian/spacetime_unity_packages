@@ -22,7 +22,12 @@ namespace ST.Core
         const string ARG_VERSION = "-BUILD_VERSION";
 
         /// <summary>应用图标在工程内的资源路径。</summary>
-        const string APP_ICON_ASSET_PATH = "Assets/BuildIcon/icon.png";
+        /// <summary>应用图标在工程内的目录，相对 Assets。</summary>
+        const string APP_ICON_DIR_IN_ASSETS = "UI/BuildAsset/Icon";
+        /// <summary>应用图标文件名。</summary>
+        const string APP_ICON_FILE_NAME = "icon.png";
+        /// <summary>应用图标在工程内的资源路径。</summary>
+        const string APP_ICON_ASSET_PATH = "Assets/UI/BuildAsset/Icon/icon.png";
 
         /// <summary>玩家包必须启用的 UI AssetBundle 宏。</summary>
         const string DEFINE_UI_ASSETBUNDLE = "UI_ASSETBUNDLE";
@@ -405,11 +410,18 @@ namespace ST.Core
         /// <param name="group">目标平台分组。</param>
         static void ApplyAppIcon(BuildTargetGroup group)
         {
+            bool hasAsset = EnsureAppIconAsset();
+            if (!hasAsset)
+            {
+                STLogger.LogWarningF("[PlayerBuilder] 应用图标不存在，跳过图标设置：{0}", APP_ICON_ASSET_PATH);
+                return;
+            }
+
             Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>(APP_ICON_ASSET_PATH);
             bool hasIcon = icon != null;
             if (!hasIcon)
             {
-                STLogger.LogWarningF("[PlayerBuilder] 应用图标不存在，跳过图标设置：{0}", APP_ICON_ASSET_PATH);
+                STLogger.LogWarningF("[PlayerBuilder] 应用图标未导入，跳过图标设置：{0}", APP_ICON_ASSET_PATH);
                 return;
             }
 
@@ -417,6 +429,56 @@ namespace ST.Core
             PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, icons);
             PlayerSettings.SetIconsForTargetGroup(group, icons);
             STLogger.LogInfoF("[PlayerBuilder] 应用图标已设置：{0}", group);
+        }
+
+        /// <summary>确保应用图标已导入工程，CI 上没有 junction 时从美术工程复制。</summary>
+        /// <returns>图标文件可用时返回 true。</returns>
+        static bool EnsureAppIconAsset()
+        {
+            string assetsDir = Path.Combine(Application.dataPath, APP_ICON_DIR_IN_ASSETS);
+            string targetFile = Path.Combine(assetsDir, APP_ICON_FILE_NAME);
+            bool isTargetExists = File.Exists(targetFile);
+            if (isTargetExists)
+            {
+                return true;
+            }
+
+            string sourceDir = ResolveAppIconSourceDir();
+            bool isSourceEmpty = string.IsNullOrEmpty(sourceDir);
+            if (isSourceEmpty)
+            {
+                return false;
+            }
+
+            Directory.CreateDirectory(assetsDir);
+            string sourceFile = Path.Combine(sourceDir, APP_ICON_FILE_NAME);
+            File.Copy(sourceFile, targetFile, true);
+            AssetDatabase.ImportAsset(APP_ICON_ASSET_PATH);
+            STLogger.LogInfoF("[PlayerBuilder] 应用图标已从美术工程复制：{0}", sourceFile);
+            bool isCopied = File.Exists(targetFile);
+            return isCopied;
+        }
+
+        /// <summary>解析应用图标源目录，优先用工程内 junction，CI 环境回退到美术工程目录。</summary>
+        /// <returns>图标目录，缺失时为空字符串。</returns>
+        static string ResolveAppIconSourceDir()
+        {
+            string assetsDir = Path.Combine(Application.dataPath, APP_ICON_DIR_IN_ASSETS);
+            bool isAssetsDirExists = Directory.Exists(assetsDir);
+            if (isAssetsDirExists)
+            {
+                return assetsDir;
+            }
+
+            string artDir = Path.GetFullPath(Path.Combine(
+                Application.dataPath, "..", "..", "art", "ui", "Assets", APP_ICON_DIR_IN_ASSETS));
+            bool isArtDirExists = Directory.Exists(artDir);
+            if (isArtDirExists)
+            {
+                return artDir;
+            }
+
+            return string.Empty;
         }
 
         /// <summary>解析闪屏源图目录，优先用工程内 junction，CI 环境回退到美术工程目录。</summary>

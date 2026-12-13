@@ -21,6 +21,9 @@ namespace ST.Core
         /// <summary>UI 资源根目录。</summary>
         const string UI_ROOT = "Assets/UI";
 
+        /// <summary>不参与 UI 打包的构建资源目录，存放应用图标与闪屏源图。</summary>
+        const string UI_BUILD_ASSET_DIR = "Assets/UI/BuildAsset";
+
         /// <summary>图集产物目录。</summary>
         const string UI_ATLAS_DIR = "Assets/UI/Atlas";
 
@@ -125,6 +128,12 @@ namespace ST.Core
 
                 bool isAtlasPrefab = assetPath.StartsWith(UI_ATLAS_DIR + "/", StringComparison.Ordinal);
                 if (isAtlasPrefab)
+                {
+                    continue;
+                }
+
+                bool isBuildAsset = assetPath.StartsWith(UI_BUILD_ASSET_DIR + "/", StringComparison.Ordinal);
+                if (isBuildAsset)
                 {
                     continue;
                 }
@@ -294,6 +303,12 @@ namespace ST.Core
 
                 bool isAtlasPrefab = assetPath.StartsWith(UI_ATLAS_DIR + "/", StringComparison.Ordinal);
                 if (isAtlasPrefab)
+                {
+                    continue;
+                }
+
+                bool isBuildAsset = assetPath.StartsWith(UI_BUILD_ASSET_DIR + "/", StringComparison.Ordinal);
+                if (isBuildAsset)
                 {
                     continue;
                 }
