@@ -22,7 +22,7 @@ namespace ST.Core
         const string ARG_VERSION = "-BUILD_VERSION";
 
         /// <summary>应用图标在工程内的资源路径。</summary>
-        const string APP_ICON_ASSET_PATH = "Assets/UI/Internal/Icon/icon.png";
+        const string APP_ICON_ASSET_PATH = "Assets/BuildIcon/icon.png";
 
         /// <summary>玩家包必须启用的 UI AssetBundle 宏。</summary>
         const string DEFINE_UI_ASSETBUNDLE = "UI_ASSETBUNDLE";
