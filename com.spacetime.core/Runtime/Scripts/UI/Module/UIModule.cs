@@ -37,10 +37,9 @@
             m_UIRoot = uiRoot;
         }
 
-        /// <summary>初始化时注册默认 UI Shader，面板仍按需懒加载。</summary>
+        /// <summary>UI 模块初始化时不执行默认 Shader 替换，材质由打包阶段写入 prefab。</summary>
         public override void DoInit()
         {
-            UIDefaultShader.Register();
         }
 
         /// <summary>UIModule 不参与逐帧逻辑更新。</summary>
