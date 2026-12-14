@@ -37,9 +37,10 @@
             m_UIRoot = uiRoot;
         }
 
-        /// <summary>UI 模块初始化时不执行默认 Shader 替换，材质由打包阶段写入 prefab。</summary>
+        /// <summary>资源模块就绪后一次性注册默认 UI Shader。</summary>
         public override void DoInit()
         {
+            UIDefaultShader.Register(m_ResourceLoad);
         }
 
         /// <summary>UIModule 不参与逐帧逻辑更新。</summary>
@@ -67,6 +68,7 @@
             }
 
             m_CachedActives.Clear();
+            UIDefaultShader.Reset();
         }
     }
 }

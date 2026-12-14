@@ -172,6 +172,9 @@ namespace ST.Core
                 case ResourceType.TextAsset:
                     nativeType = typeof(UnityEngine.TextAsset);
                     break;
+                case ResourceType.Shader:
+                    nativeType = typeof(UnityEngine.Shader);
+                    break;
             }
 
             return nativeType;

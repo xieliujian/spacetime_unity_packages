@@ -32,7 +32,7 @@ namespace ST.Core.Editor.UI
                 return;
             }
 
-            Graphic.SetDefaultGraphicShader(shader);
+            UIDefaultShader.RegisterShader(shader);
             Canvas.ForceUpdateCanvases();
             SceneView.RepaintAll();
         }
