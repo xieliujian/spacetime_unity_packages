@@ -41,14 +41,38 @@ namespace ST.Core
             List<ComputeShader> computeShaders = new List<ComputeShader>(CommonDefine.s_ListConst_16);
             CollectAssets("t:ComputeShader", directory, computeShaders);
 
-            GameObject root = new GameObject("ShaderContainer", typeof(ShaderContainer));
+            string prefabPath = directory + "/" + CONTAINER_FILE_NAME;
+            GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            bool hasExistingPrefab = existingPrefab != null;
+            GameObject root = null;
+            if (hasExistingPrefab)
+            {
+                root = PrefabUtility.LoadPrefabContents(prefabPath);
+            }
+            else
+            {
+                root = new GameObject("ShaderContainer", typeof(ShaderContainer));
+            }
+
             ShaderContainer container = root.GetComponent<ShaderContainer>();
+            bool hasContainer = container != null;
+            if (!hasContainer)
+            {
+                container = root.AddComponent<ShaderContainer>();
+            }
+
             container.shaders = shaders.ToArray();
             container.computeShaders = computeShaders.ToArray();
 
-            string prefabPath = directory + "/" + CONTAINER_FILE_NAME;
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
-            Object.DestroyImmediate(root);
+            if (hasExistingPrefab)
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+            else
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         /// <summary>按类型收集目录资产并按路径排序。</summary>
