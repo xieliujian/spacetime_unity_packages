@@ -2,6 +2,8 @@
 
 [← 返回 UI 总览](UI.md)
 
+> HTML 阅读版：[UIDefaultShaderRuntime.html](UIDefaultShaderRuntime.html)
+
 > 适用 Unity 2022.3 + URP 14.0.11 + 内嵌 `com.unity.ugui` 1.0.0
 > Shader：`SpaceTime/UI/Default`
 
