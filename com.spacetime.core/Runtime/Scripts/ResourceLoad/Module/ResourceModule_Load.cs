@@ -12,7 +12,10 @@ namespace ST.Core
         /// <returns>加载到的全部子资源，失败时可能为 <c>null</c>。</returns>
         public object[] LoadAllResourceSync(string path, string filename, string suffix)
         {
+            #region LR Modify xlj 支持按完整 AssetBundle 路径加载资源
             string realPath = path + filename;
+            // 【新】同时支持目录加文件名与完整 Bundle 路径两种形式。
+            string bundlePath = ResolveAssetBundlePath(path, realPath);
             object[] assets = null;
 
 #if UNITY_EDITOR
@@ -22,13 +25,18 @@ namespace ST.Core
             }
             else
             {
-                assets = m_AssetBundleLoad.LoadAllSync(realPath);
+                // 【旧】assets = m_AssetBundleLoad.LoadAllSync(realPath);
+                // 【新】
+                assets = m_AssetBundleLoad.LoadAllSync(bundlePath);
             }
 #else
-            assets = m_AssetBundleLoad.LoadAllSync(realPath);
+            // 【旧】assets = m_AssetBundleLoad.LoadAllSync(realPath);
+            // 【新】
+            assets = m_AssetBundleLoad.LoadAllSync(bundlePath);
 #endif
 
             return assets;
+            #endregion
         }
 
         /// <summary>同步加载单个资源。</summary>
@@ -40,7 +48,10 @@ namespace ST.Core
         public object LoadResourceSync(string path, string filename, string suffix,
             ResourceType restype = ResourceType.Default)
         {
+            #region LR Modify xlj 支持按完整 AssetBundle 路径加载资源
             string realPath = path + filename;
+            // 【新】同时支持目录加文件名与完整 Bundle 路径两种形式。
+            string bundlePath = ResolveAssetBundlePath(path, realPath);
             Type type = Type2Native(restype);
             Type originType = type;
             BeforeLoad(ref realPath, ref type);
@@ -54,14 +65,19 @@ namespace ST.Core
             }
             else
             {
-                obj = m_AssetBundleLoad.LoadSync(realPath, filename, type);
+                // 【旧】obj = m_AssetBundleLoad.LoadSync(realPath, filename, type);
+                // 【新】
+                obj = m_AssetBundleLoad.LoadSync(bundlePath, filename, type);
             }
 #else
-            obj = m_AssetBundleLoad.LoadSync(realPath, filename, type);
+            // 【旧】obj = m_AssetBundleLoad.LoadSync(realPath, filename, type);
+            // 【新】
+            obj = m_AssetBundleLoad.LoadSync(bundlePath, filename, type);
 #endif
 
             object decoratedObj = AfterLoad(realPath, originType, obj);
             return decoratedObj;
+            #endregion
         }
 
         /// <summary>异步加载单个资源。</summary>
@@ -73,7 +89,10 @@ namespace ST.Core
         public void LoadResourceAsync(string path, string filename, string suffix,
             ResourceLoadComplete callback, ResourceType restype = ResourceType.Default)
         {
+            #region LR Modify xlj 支持按完整 AssetBundle 路径加载资源
             string realPath = path + filename;
+            // 【新】同时支持目录加文件名与完整 Bundle 路径两种形式。
+            string bundlePath = ResolveAssetBundlePath(path, realPath);
             Type type = Type2Native(restype);
             Type originType = type;
             BeforeLoad(ref realPath, ref type);
@@ -88,17 +107,22 @@ namespace ST.Core
             }
             else
             {
-                m_AssetBundleLoad.LoadAsync(realPath, filename, type, (obj) =>
+                // 【旧】m_AssetBundleLoad.LoadAsync(realPath, filename, type, (obj) =>
+                // 【新】
+                m_AssetBundleLoad.LoadAsync(bundlePath, filename, type, (obj) =>
                 {
                     ResourceAsyncCallback(realPath, originType, obj, callback);
                 });
             }
 #else
-            m_AssetBundleLoad.LoadAsync(realPath, filename, type, (obj) =>
+            // 【旧】m_AssetBundleLoad.LoadAsync(realPath, filename, type, (obj) =>
+            // 【新】
+            m_AssetBundleLoad.LoadAsync(bundlePath, filename, type, (obj) =>
             {
                 ResourceAsyncCallback(realPath, originType, obj, callback);
             });
 #endif
+            #endregion
         }
 
         /// <summary>异步加载场景。</summary>
@@ -182,5 +206,25 @@ namespace ST.Core
 
             return nativeType;
         }
+
+        #region LR Modify xlj 支持按完整 AssetBundle 路径加载资源
+        /// <summary>解析 AssetBundle 查询键，路径已指向 Bundle 文件时不再拼接资源名。</summary>
+        /// <param name="path">调用方传入的目录前缀或完整 Bundle 路径。</param>
+        /// <param name="realPath">传统逻辑下由目录前缀与资源名拼接出的路径。</param>
+        /// <returns>用于查询 AssetBundle 字典的路径键。</returns>
+        static string ResolveAssetBundlePath(string path, string realPath)
+        {
+            string bundlePath = realPath;
+            bool hasPath = !string.IsNullOrEmpty(path);
+            bool isBundlePath = hasPath
+                && path.EndsWith(".assetbundle", StringComparison.OrdinalIgnoreCase);
+            if (isBundlePath)
+            {
+                bundlePath = path;
+            }
+
+            return bundlePath;
+        }
+        #endregion
     }
 }
