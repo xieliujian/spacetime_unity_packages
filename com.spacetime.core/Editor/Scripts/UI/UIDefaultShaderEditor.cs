@@ -19,7 +19,29 @@ namespace ST.Core.Editor.UI
         {
             EditorApplication.delayCall -= Register;
             EditorApplication.delayCall += Register;
+
+            #region LR Modify xlj 退出播放后恢复编辑器默认 Shader 预览
+            // 【新】播放器关闭时会恢复原 Shader，回到编辑态后重新注册包内 Shader。
+            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            #endregion
         }
+
+        #region LR Modify xlj 退出播放后恢复编辑器默认 Shader 预览
+        /// <summary>进入编辑态后重新注册 AssetDatabase 中的默认 UI Shader。</summary>
+        /// <param name="state">播放模式状态变化。</param>
+        static void OnPlayModeStateChanged(PlayModeStateChange state)
+        {
+            bool isEnteredEditMode = state == PlayModeStateChange.EnteredEditMode;
+            if (!isEnteredEditMode)
+            {
+                return;
+            }
+
+            EditorApplication.delayCall -= Register;
+            EditorApplication.delayCall += Register;
+        }
+        #endregion
 
         /// <summary>加载 core Shader 并更新编辑器共享默认材质。</summary>
         static void Register()
