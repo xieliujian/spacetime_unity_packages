@@ -138,7 +138,9 @@ namespace ST.Core
 
             WinBuildConfig config = LoadConfig(GetArgumentValue(ARG_CONFIG));
             string buildVersion = GetArgumentValue(ARG_VERSION);
+            #region LR Modify xlj Jenkins Debug 构建开关
             bool isDebugEnabled = GetArgumentBool(ARG_DEBUG, DEFAULT_DEBUG_BUILD);
+            #endregion
             PlayerSettingsSnapshot snapshot = CaptureSettings();
             BuildResult buildResult = BuildResult.Unknown;
             ulong totalSize = 0;

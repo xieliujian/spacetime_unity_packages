@@ -143,7 +143,9 @@ namespace ST.Core
                 targetArch = DEFAULT_ANDROID_ARCH;
             }
 
+            #region LR Modify xlj Jenkins Debug 构建开关
             bool isDebugEnabled = GetArgumentBool(ARG_DEBUG, DEFAULT_DEBUG_BUILD);
+            #endregion
             AndroidSettingsSnapshot snapshot = CaptureAndroidSettings();
             BuildResult buildResult = BuildResult.Unknown;
             ulong totalSize = 0;
