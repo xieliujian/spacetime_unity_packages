@@ -30,12 +30,6 @@ namespace ST.Core
         /// <summary>UI 普通纹理目录。</summary>
         const string UI_TEXTURE_DIR = "Assets/UI/Texture";
 
-        /// <summary>工程侧默认 UI 材质路径。</summary>
-        const string UI_DEFAULT_MATERIAL_PATH = "Assets/UI/UIDefault.mat";
-
-        /// <summary>默认 UI 材质所在的共享 Bundle。</summary>
-        const string UI_DEFAULT_MATERIAL_BUNDLE = "ui/material/default";
-
         /// <summary>图集 Bundle 名中间段。</summary>
         const string ATLAS_BUNDLE_SEGMENT = "atlas/";
 
@@ -51,8 +45,7 @@ namespace ST.Core
         {
             int slicedSpriteCount;
             int atlasSpriteCount = CountAtlasSprites(out slicedSpriteCount);
-            Material defaultUIMaterial = LoadDefaultUIMaterial(context);
-            int reboundCount = RebindPrefabGraphics(defaultUIMaterial);
+            int reboundCount = RebindPrefabSprites();
             int prefabCount = AssignPrefabBundleNames();
             int atlasCount = AssignAtlasBundleNames();
             int textureCount = AssignTextureBundleNames();
@@ -60,35 +53,6 @@ namespace ST.Core
                 "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，命名 prefab {3} 个，命名图集 {4} 个，命名纹理 {5} 个。",
                 atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount, textureCount);
             context.LogInfo(message);
-        }
-
-        /// <summary>加载工程侧默认 UI 材质，并确保它进入共享 Bundle。</summary>
-        /// <param name="context">本次打包上下文。</param>
-        /// <returns>默认 UI 材质；缺失时为 null。</returns>
-        static Material LoadDefaultUIMaterial(ResourceBuildContext context)
-        {
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(UI_DEFAULT_MATERIAL_PATH);
-            bool isMaterialNull = material == null;
-            if (isMaterialNull)
-            {
-                string missingMessage = string.Format("UI 默认材质缺失：{0}", UI_DEFAULT_MATERIAL_PATH);
-                context.AddError(missingMessage);
-                return null;
-            }
-
-            Shader shader = material.shader;
-            bool isShaderNull = shader == null;
-            if (isShaderNull)
-            {
-                string shaderMissingMessage = string.Format("UI 默认材质未绑定 Shader：{0}",
-                    UI_DEFAULT_MATERIAL_PATH);
-                context.AddError(shaderMissingMessage);
-                return null;
-            }
-
-            SetAssetBundleName(UI_DEFAULT_MATERIAL_PATH, UI_DEFAULT_MATERIAL_BUNDLE);
-            Material bundleMaterial = AssetDatabase.LoadAssetAtPath<Material>(UI_DEFAULT_MATERIAL_PATH);
-            return bundleMaterial;
         }
 
         /// <summary>统计图集里的 sprite 数量与九宫格数量，用于日志排查。</summary>
@@ -114,10 +78,9 @@ namespace ST.Core
             return spriteCount;
         }
 
-        /// <summary>把 prefab 里的散图 sprite 换成同名图集 sprite，并补齐默认 UI 材质。</summary>
-        /// <param name="defaultUIMaterial">工程侧默认 UI 材质。</param>
+        /// <summary>把 prefab 里的散图 sprite 换成同名图集 sprite。</summary>
         /// <returns>发生变更的 prefab 数量。</returns>
-        static int RebindPrefabGraphics(Material defaultUIMaterial)
+        static int RebindPrefabSprites()
         {
             Dictionary<string, Sprite> spriteMap = BuildAtlasSpriteMap();
             bool isMapEmpty = spriteMap.Count == 0;
@@ -154,7 +117,7 @@ namespace ST.Core
                     continue;
                 }
 
-                bool isChanged = PreparePrefab(assetPath, spriteMap, defaultUIMaterial);
+                bool isChanged = PreparePrefab(assetPath, spriteMap);
                 if (isChanged)
                 {
                     ++changedCount;
@@ -205,13 +168,11 @@ namespace ST.Core
             return spriteMap;
         }
 
-        /// <summary>替换单个 prefab 的图集 sprite，并补齐未指定材质的 Graphic。</summary>
+        /// <summary>替换单个 prefab 的图集 sprite。</summary>
         /// <param name="assetPath">prefab 资源路径。</param>
         /// <param name="spriteMap">图集 sprite 映射。</param>
-        /// <param name="defaultUIMaterial">工程侧默认 UI 材质。</param>
         /// <returns>发生变更返回 true。</returns>
-        static bool PreparePrefab(string assetPath, Dictionary<string, Sprite> spriteMap,
-            Material defaultUIMaterial)
+        static bool PreparePrefab(string assetPath, Dictionary<string, Sprite> spriteMap)
         {
             GameObject root = PrefabUtility.LoadPrefabContents(assetPath);
             bool isRootNull = root == null;
@@ -221,27 +182,12 @@ namespace ST.Core
             }
 
             bool isChanged = false;
-            Graphic[] graphics = root.GetComponentsInChildren<Graphic>(true);
-            for (int i = 0; i < graphics.Length; ++i)
+            Image[] images = root.GetComponentsInChildren<Image>(true);
+            for (int i = 0; i < images.Length; ++i)
             {
-                Graphic graphic = graphics[i];
-                bool isTextMeshProGraphic = IsTextMeshProGraphic(graphic);
-                if (isTextMeshProGraphic)
-                {
-                    continue;
-                }
-
-                Image image = graphic as Image;
-                bool hasImage = image != null;
-                bool isSpriteChanged = false;
-                if (hasImage)
-                {
-                    isSpriteChanged = RebindImageSprite(image, spriteMap);
-                }
-
-                bool isMaterialChanged = AssignGraphicMaterial(graphic, defaultUIMaterial);
-                bool isGraphicChanged = isSpriteChanged || isMaterialChanged;
-                if (isGraphicChanged)
+                Image image = images[i];
+                bool isSpriteChanged = RebindImageSprite(image, spriteMap);
+                if (isSpriteChanged)
                 {
                     isChanged = true;
                 }
@@ -254,27 +200,6 @@ namespace ST.Core
 
             PrefabUtility.UnloadPrefabContents(root);
             return isChanged;
-        }
-
-        /// <summary>判断 Graphic 是否由 TextMeshPro 提供。</summary>
-        /// <param name="graphic">待判断的 Graphic。</param>
-        /// <returns>属于 TMPro 命名空间时返回 true。</returns>
-        static bool IsTextMeshProGraphic(Graphic graphic)
-        {
-            Type graphicType = graphic.GetType();
-            while (graphicType != null)
-            {
-                string typeNamespace = graphicType.Namespace;
-                bool isTextMeshProType = typeNamespace == "TMPro";
-                if (isTextMeshProType)
-                {
-                    return true;
-                }
-
-                graphicType = graphicType.BaseType;
-            }
-
-            return false;
         }
 
         /// <summary>把 Image 的散图 sprite 换成同名图集 sprite。</summary>
@@ -304,30 +229,6 @@ namespace ST.Core
             }
 
             image.sprite = atlasSprite;
-            return true;
-        }
-
-        /// <summary>给使用 UGUI 默认材质的 Graphic 写入工程侧共享材质。</summary>
-        /// <param name="graphic">待处理的 Graphic。</param>
-        /// <param name="defaultUIMaterial">工程侧默认 UI 材质。</param>
-        /// <returns>发生变更返回 true。</returns>
-        static bool AssignGraphicMaterial(Graphic graphic, Material defaultUIMaterial)
-        {
-            bool isMaterialNull = defaultUIMaterial == null;
-            if (isMaterialNull)
-            {
-                return false;
-            }
-
-            Material currentMaterial = graphic.material;
-            Material graphicDefaultMaterial = graphic.defaultMaterial;
-            bool isDefaultMaterial = currentMaterial == graphicDefaultMaterial;
-            if (!isDefaultMaterial)
-            {
-                return false;
-            }
-
-            graphic.material = defaultUIMaterial;
             return true;
         }
 
