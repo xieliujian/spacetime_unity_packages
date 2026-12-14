@@ -154,18 +154,26 @@ namespace ST.Core.UI
             if (screenWidth <= 0 || screenHeight <= 0)
                 return default(ScreenCutoutInsets);
 
-            ScreenCutoutInsets safeAreaInsets = GetSafeAreaInsets(safeArea, screenWidth, screenHeight);
-
 #if UNITY_IOS && !UNITY_EDITOR
+
+            ScreenCutoutInsets safeAreaInsets = GetSafeAreaInsets(safeArea, screenWidth, screenHeight);
             ScreenCutoutInsets iosInsets = IOSScreenCutout.GetInsets();
             ScreenCutoutInsets iosResult = ScreenCutoutInsets.Combine(safeAreaInsets, iosInsets);
             return iosResult;
+
 #elif UNITY_ANDROID && !UNITY_EDITOR
+
+            ScreenCutoutInsets safeAreaInsets = GetSafeAreaInsets(safeArea, screenWidth, screenHeight);
             ScreenCutoutInsets androidInsets = AndroidScreenCutout.GetInsets(screenWidth, screenHeight);
             ScreenCutoutInsets result = ScreenCutoutInsets.Combine(safeAreaInsets, androidInsets);
             return result;
+
 #else
-            return safeAreaInsets;
+
+            // Editor 和桌面端的 Screen.safeArea 可能使用游戏视图尺寸，和 Screen.width 不一致。
+            // 该差异会被误判为左右刘海并缩小面板根节点，桌面端固定返回无内缩。
+            return default(ScreenCutoutInsets);
+
 #endif
         }
 

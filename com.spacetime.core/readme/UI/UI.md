@@ -567,7 +567,7 @@ ScreenCutoutInsets insets = ScreenNotch.insets;
 
 - Android 优先调用 `com.spacetime.sdkbase.ScreenAdaptation`，未接入 sdkbase AAR 时使用内置 JNI 的 DisplayCutout 和厂商兜底。
 - iOS 调用 `Plugins/iOS/ScreenAdaptation.mm`，并与 Unity `Screen.safeArea` 取并集。
-- 编辑器和其他平台使用 `Screen.safeArea`。
+- 编辑器和其他平台不使用 `Screen.safeArea`，避免游戏视图尺寸与应用分辨率不一致时产生伪刘海。编辑器通过 `m_OffsetX` 预览适配效果。
 
 这些接口应在 Unity 主线程调用，避免在后台线程访问 UIKit 或 Android Activity。
 ## NativeModule
