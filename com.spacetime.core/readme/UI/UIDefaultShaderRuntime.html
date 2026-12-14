@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>UI 默认 Shader 运行时接入 · com.spacetime.core</title>
+<title>UI 默认 Shader 接入 · com.spacetime.core</title>
 <style>
   :root {
     color-scheme: dark;
@@ -527,320 +527,70 @@
   <main>
     <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
       <div class="hero">
-        <p class="eyebrow">SPACETIME UI · RUNTIME SHADER</p>
-        <h1>UI 默认 Shader 运行时接入</h1>
-        <p class="lead">
-          <code>com.spacetime.core</code> 通过运行时替换 UGUI 共享默认材质的 Shader 接入
-          <code>SpaceTime/UI/Default</code>。包内与工程侧都无需维护 <code>UIDefault.mat</code>。
-        </p>
+        <p class="eyebrow">SPACETIME UI · SHADER CONTAINER</p>
+        <h1>UI 默认 Shader 接入</h1>
+        <p class="lead">UI prefab 的 <code>m_Material</code> 保持为空。Shader 打包按大类生成 <code>ShaderContainer.prefab</code>，UI 运行时从 UI 大类容器找到 <code>SpaceTime/UI/Default</code>，一次性更新 UGUI 共享默认材质。</p>
         <div class="meta-row">
-          <span class="meta">Unity 2022.3</span>
-          <span class="meta">URP 14.0.11</span>
-          <span class="meta">内嵌 com.unity.ugui 1.0.0</span>
-          <span class="meta">离线单文件</span>
+          <span class="meta">Unity 2022.3</span><span class="meta">URP 14.0.11</span><span class="meta">四类 ShaderContainer</span><span class="meta">离线单文件</span>
         </div>
       </div>
-
-      <h2>当前约定</h2>
+      <h2>核心约定</h2>
       <div class="cards cards-two">
-        <article class="card">
-          <h3>core 只提供 Shader</h3>
-          <p>Shader 位于 <code>Shaders/UI/Default/UIDefault.shader</code>，包内不包含默认材质。</p>
-        </article>
-        <article class="card">
-          <h3>默认材质共享替换</h3>
-          <p><code>UIDefaultShader.Register()</code> 调用 <code>Graphic.SetDefaultGraphicShader()</code> 更新共享默认材质。</p>
-        </article>
-        <article class="card">
-          <h3>prefab 保持空材质</h3>
-          <p>UI prefab 与默认图元保留 <code>m_Material: {fileID: 0}</code>，跟随默认 Shader。</p>
-        </article>
-        <article class="card">
-          <h3>常驻列表保持精简</h3>
-          <p><code>m_AlwaysIncludedShaders</code> 不加入该 Shader，避免扩大所有包的包体与常驻内存。</p>
-        </article>
+        <article class="card"><h3>prefab 不写材质</h3><p>Image 等默认图元继续保存 <code>m_Material: {fileID: 0}</code>。</p></article>
+        <article class="card"><h3>按大类维护容器</h3><p>Character、Particle、Scene、UI 各有一个已提交的 <code>ShaderContainer.prefab</code>。</p></article>
+        <article class="card"><h3>运行时查找一次</h3><p><code>UIModule.DoInit()</code> 从 UI Shader Bundle 加载容器并注册默认 Shader。</p></article>
+        <article class="card"><h3>无需 Always Included</h3><p>Shader 通过大类容器与 Bundle 依赖加载，不扩大全部包的常驻内容。</p></article>
       </div>
-
-      <div class="callout info">
-        <strong>参考工程链路</strong>
-        <p>
-          参考工程 <code>F:\proj_se\develop\client\project</code> 同样通过修改 UGUI 默认材质使用的 Shader 接入。
-          当前包已将这段逻辑收口到 <code>UIDefaultShader.Register()</code> 与 <code>Graphic.SetDefaultGraphicShader()</code>，
-          工程侧不再需要单独的 <code>CommonResHolder.InitUIDefaultMat()</code>。
-        </p>
-      </div>
-
-      <div class="callout ok">
-        <strong>阅读方式</strong>
-        <p>
-          使用左侧页签或 <span class="kbd">←</span> <span class="kbd">→</span> 切换章节。每页只展示当前主题，
-          顶部品牌栏固定显示，打印时会展开全部页签内容并切换为白底黑字。
-        </p>
-      </div>
-
-      <h2>相关文档</h2>
-      <div class="source-list">
-        <a href="UIDefaultShaderRuntime.md">UIDefaultShaderRuntime.md<span>与本文同内容的 Markdown 版本</span></a>
-        <a href="UI.md">UI 模块总览<span>返回 com.spacetime.core UI 文档目录</span></a>
-      </div>
+      <div class="callout ok"><strong>静态共享材质</strong><p><code>Graphic.defaultGraphicMaterial</code> 是 UGUI 静态共享材质。成功修改一次后，后续所有默认 Graphic 自动使用新 Shader。</p></div>
+      <h2>相关文档</h2><div class="source-list"><a href="UIDefaultShaderRuntime.md">UIDefaultShaderRuntime.md<span>Markdown 版本</span></a><a href="UI.md">UI 模块总览<span>返回 UI 文档</span></a></div>
     </section>
 
     <section id="panel-pipeline" role="tabpanel" aria-labelledby="tab-pipeline" tabindex="0" hidden>
-      <div class="hero">
-        <p class="eyebrow">01 · PIPELINE</p>
-        <h1>运行链路</h1>
-        <p class="lead">默认 Shader 的注册由 core 包完成，UGUI 通过共享默认材质把结果应用到所有未指定材质的 UI 图元。</p>
+      <div class="hero"><p class="eyebrow">01 · PIPELINE</p><h1>Shader 与 UI 分步构建</h1><p class="lead">Windows 资源构建先执行 Shader 任务，再执行 UI 任务。ShaderContainer 随对应大类 Bundle 一起生成。</p></div>
+      <h2>Shader 阶段</h2>
+      <div class="flow">
+        <div class="flow-step"><div class="step-no">1</div><div><strong>ShaderBuilder.Prepare()</strong><span>打包前刷新四个大类容器</span></div></div><div class="flow-arrow">↓</div>
+        <div class="flow-step"><div class="step-no">2</div><div><strong>ShaderContainerBuilder.RefreshAll()</strong><span>扫描 Shader 与 ComputeShader，更新 existing prefab ID</span></div></div><div class="flow-arrow">↓</div>
+        <div class="flow-step"><div class="step-no">3</div><div><strong>BuildAssetBundles</strong><span>容器与 Shader 写入 depend/shader_&lt;大类&gt;.assetbundle</span></div></div>
       </div>
+      <h2>UI 阶段</h2><div class="flow"><div class="flow-step"><div class="step-no">1</div><div><strong>spacetime_template_Windows_Res_UI</strong><span>基于已生成的 Shader 资源构建 UI Bundle</span></div></div><div class="flow-arrow">↓</div><div class="flow-step"><div class="step-no">2</div><div><strong>UI prefab</strong><span>保持空 m_Material，依赖运行时目标 Shader</span></div></div></div>
+      <h2>Windows builds.txt 示例</h2><pre><code>depend/shader_ui.assetbundle
+  UIDefault.shader
+  ShaderContainer.prefab
 
-      <h2>调用链</h2>
-      <div class="flow" aria-label="默认 Shader 注册流程">
-        <div class="flow-step">
-          <div class="step-no">1</div>
-          <div><strong>UIModule.DoInit()</strong><span>UI 模块初始化时启动注册</span></div>
-        </div>
-        <div class="flow-arrow" aria-hidden="true">↓</div>
-        <div class="flow-step">
-          <div class="step-no">2</div>
-          <div><strong>UIDefaultShader.Register()</strong><span>查找 SpaceTime/UI/Default</span></div>
-        </div>
-        <div class="flow-arrow" aria-hidden="true">↓</div>
-        <div class="flow-step">
-          <div class="step-no">3</div>
-          <div><strong>Shader.Find("SpaceTime/UI/Default")</strong><span>取得已加载的 Shader 资源</span></div>
-        </div>
-        <div class="flow-arrow" aria-hidden="true">↓</div>
-        <div class="flow-step">
-          <div class="step-no">4</div>
-          <div><strong>Graphic.SetDefaultGraphicShader(shader)</strong><span>写入 UGUI 默认 Shader 状态</span></div>
-        </div>
-        <div class="flow-arrow" aria-hidden="true">↓</div>
-        <div class="flow-step">
-          <div class="step-no">5</div>
-          <div><strong>Graphic.defaultGraphicMaterial</strong><span>后续默认图元共享使用更新后的材质</span></div>
-        </div>
-      </div>
-
-      <h2>入口代码</h2>
-      <pre><code>public static void Register()
-{
-    Shader uiShader = Shader.Find(UIDefine.UI_DEFAULT_SHADER_NAME);
-    if (uiShader == null)
-    {
-        STLogger.LogWarningF("默认 UI Shader 未找到: {0}", UIDefine.UI_DEFAULT_SHADER_NAME);
-        return;
-    }
-
-    Graphic.SetDefaultGraphicShader(uiShader);
-}</code></pre>
-
-      <h2>职责划分</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>资源或入口</th><th>职责</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>UIDefault.shader</code></td><td>提供 <code>SpaceTime/UI/Default</code> 实现</td></tr>
-            <tr><td><code>UIDefaultShader.cs</code></td><td>查找 Shader，并调用 <code>Graphic.SetDefaultGraphicShader()</code></td></tr>
-            <tr><td><code>UIModule.cs</code></td><td>在 <code>DoInit()</code> 中注册默认 UI Shader</td></tr>
-            <tr><td><code>UIDefaultShaderEditor.cs</code></td><td>编辑器加载后延迟注册并刷新当前 Graphic</td></tr>
-            <tr><td><code>Graphic.cs</code></td><td>保存自定义默认 Shader，按需创建或更新共享默认材质</td></tr>
-            <tr><td><code>UIBuilder.cs</code></td><td>构建前只重绑图集 Sprite，不再加载或写入默认材质</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="callout warn">
-        <strong>查找失败时保留现状</strong>
-        <p><code>Shader.Find</code> 返回 <code>null</code> 时只会记录警告并返回。应检查 <code>SpaceTime/UI/Default</code> 的资源依赖和加载时机。</p>
-      </div>
+depend/shader_scene.assetbundle
+  ShaderContainer.prefab</code></pre>
     </section>
 
     <section id="panel-material" role="tabpanel" aria-labelledby="tab-material" tabindex="0" hidden>
-      <div class="hero">
-        <p class="eyebrow">02 · MATERIAL</p>
-        <h1>材质与 prefab 约定</h1>
-        <p class="lead">默认材质由 UGUI 共享，prefab 只需保留空材质引用；独立材质继续用于需要特殊渲染参数的组件。</p>
-      </div>
-
-      <h2>默认材质引用</h2>
-      <pre><code>m_Material: {fileID: 0}</code></pre>
-
-      <h2>组件处理方式</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>对象</th><th>约定</th><th>结果</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>Image</code></td><td><code>m_Material</code> 为空</td><td>跟随 <code>Graphic.defaultGraphicMaterial</code></td></tr>
-            <tr><td><code>RawImage</code></td><td><code>m_Material</code> 为空</td><td>跟随默认材质</td></tr>
-            <tr><td><code>Text</code> / InputField 光标</td><td>保持默认材质</td><td>跟随默认材质</td></tr>
-            <tr><td><code>TextMeshPro</code></td><td>使用字体资源材质</td><td>不参与默认 UI Shader 替换</td></tr>
-            <tr><td>自定义 <code>Graphic</code></td><td>无独立材质时保持空引用</td><td>继承默认 Shader 注册结果</td></tr>
-            <tr><td>显式指定材质的组件</td><td>保留自己的 Material</td><td>不受默认 Shader 替换影响</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2>资源约定</h2>
-      <ul>
-        <li><code>com.spacetime.core</code> 不包含 <code>UIDefault.mat</code> 及其 <code>.meta</code>。</li>
-        <li>工程侧无需创建替代材质，prefab 的默认图元保持 <code>m_Material: {fileID: 0}</code>。</li>
-        <li>运行时创建的默认 UI 图元不额外设置 <code>material</code>，由默认 Shader 注册统一处理。</li>
-        <li><code>UIBuilder</code> 只负责按名称把散图 Sprite 重绑为图集 Sprite。</li>
-        <li><code>m_AlwaysIncludedShaders</code> 不加入 <code>SpaceTime/UI/Default</code>。</li>
-      </ul>
-
-      <div class="callout info">
-        <strong>为什么不需要每个 prefab 配置材质</strong>
-        <p>
-          UGUI 会在组件未指定材质时使用 <code>Graphic.defaultGraphicMaterial</code>。
-          运行时修改共享材质的 Shader 后，所有默认图元都会获得同一套默认渲染行为。
-        </p>
-      </div>
-
-      <div class="callout danger">
-        <strong>Always Included Shader 的成本</strong>
-        <p>把该 Shader 写入常驻列表，会让它无条件进入所有包，并增加包体大小与常驻内存。它应通过正常的 Shader 或资源 Bundle 依赖加载。</p>
-      </div>
+      <div class="hero"><p class="eyebrow">02 · NO MATERIAL ASSET</p><h1>材质与 prefab 约定</h1><p class="lead">core 包和 UI 工程都不保留 <code>UIDefault.mat</code>。默认图元通过 UGUI 静态默认材质跟随运行时注册结果。</p></div>
+      <h2>prefab 保存值</h2><pre><code>m_Material: {fileID: 0}</code></pre>
+      <div class="table-wrap"><table><thead><tr><th>对象</th><th>处理方式</th></tr></thead><tbody><tr><td>Image / RawImage / Text</td><td>m_Material 为空，使用 Graphic.defaultGraphicMaterial</td></tr><tr><td>RaycastArea 等自定义 Graphic</td><td>继承 UGUI 默认材质</td></tr><tr><td>TextMeshProUGUI</td><td>使用 fontSharedMaterial，不参与 UI 默认材质替换</td></tr><tr><td>显式材质 Graphic</td><td>保留自身材质</td></tr></tbody></table></div>
+      <div class="callout info"><strong>为什么不创建材质</strong><p>默认 UI Shader 的替换对象是 UGUI 已存在的共享默认材质。运行时修改它的 <code>shader</code> 即可覆盖默认图元，无需为 prefab 创建材质资源。</p></div>
+      <div class="callout warn"><strong>源码 Inspector 的 Material 为空</strong><p>这是当前设计：源码 prefab 不保存材质引用，最终 Shader 由运行时 ShaderContainer 注册决定。</p></div>
     </section>
 
     <section id="panel-lifecycle" role="tabpanel" aria-labelledby="tab-lifecycle" tabindex="0" hidden>
-      <div class="hero">
-        <p class="eyebrow">03 · LIFECYCLE</p>
-        <h1>注册与生命周期</h1>
-        <p class="lead">UGUI 的共享默认材质可能已经创建，也可能尚未创建；<code>SetDefaultGraphicShader</code> 会分别处理这两种状态。</p>
-      </div>
-
-      <h2>UGUI 默认材质的三种状态</h2>
-      <div class="cards">
-        <article class="card">
-          <h3>尚未创建</h3>
-          <p>记录目标 Shader。首次访问 <code>defaultGraphicMaterial</code> 时直接创建使用该 Shader 的共享材质。</p>
-        </article>
-        <article class="card">
-          <h3>已经使用内置材质</h3>
-          <p>识别出当前仍为内置默认材质，重新创建共享材质并替换为自定义 Shader 版本。</p>
-        </article>
-        <article class="card">
-          <h3>已经使用自定义材质</h3>
-          <p>直接把共享默认材质的 <code>shader</code> 更新为新值，继续保留同一个共享材质实例。</p>
-        </article>
-      </div>
-
-      <h2>运行时顺序</h2>
-      <ol class="steps">
-        <li>模块与依赖资源完成初始化。</li>
-        <li><code>UIModule.DoInit()</code> 执行 <code>UIDefaultShader.Register()</code>。</li>
-        <li>默认图形创建时取得已经更新 Shader 的共享默认材质。</li>
-        <li><code>RectMask2D</code> 或 <code>Mask</code> 在替换后创建裁剪材质，会复制更新后的默认材质。</li>
-      </ol>
-
-      <div class="callout ok">
-        <strong>推荐接入时机</strong>
-        <p>运行时应在业务 UI 创建前完成 <code>UIModule</code> 初始化，避免首批图元先采样内置默认材质，再由刷新逻辑纠正。</p>
-      </div>
-
-      <h2>编辑器预览</h2>
-      <p><code>UIDefaultShaderEditor</code> 通过 <code>[InitializeOnLoadMethod]</code> 延迟调用注册，并执行以下刷新：</p>
-      <ul>
-        <li>对当前场景 Graphic 调用 <code>SetMaterialDirty()</code>。</li>
-        <li>调用 <code>Canvas.ForceUpdateCanvases()</code>。</li>
-        <li>调用 <code>SceneView.RepaintAll()</code>，同步 Scene 与 Game 视图。</li>
-      </ul>
-
-      <div class="callout warn">
-        <strong>Shader 必须可被正常加载</strong>
-        <p><code>UIDefaultShader.Register()</code> 依赖 <code>Shader.Find</code>。请通过已有资源依赖或 Shader Bundle 链路保证该 Shader 在注册时可用。</p>
-      </div>
+      <div class="hero"><p class="eyebrow">03 · LIFECYCLE</p><h1>注册与生命周期</h1><p class="lead">默认 Shader 注册在 Shader Bundle 加载后执行一次；Bundle 卸载前恢复原 Shader。</p></div>
+      <h2>运行时调用</h2><div class="flow"><div class="flow-step"><div class="step-no">1</div><div><strong>UIModule.DoInit()</strong><span>ResourceModule 已初始化</span></div></div><div class="flow-arrow">↓</div><div class="flow-step"><div class="step-no">2</div><div><strong>UIDefaultShader.Register()</strong><span>加载 depend/shader_ui.assetbundle 的 ShaderContainer</span></div></div><div class="flow-arrow">↓</div><div class="flow-step"><div class="step-no">3</div><div><strong>FindShader("SpaceTime/UI/Default")</strong><span>从 UI 大类容器快速查找</span></div></div><div class="flow-arrow">↓</div><div class="flow-step"><div class="step-no">4</div><div><strong>Graphic.SetDefaultGraphicShader()</strong><span>更新静态共享默认材质</span></div></div></div>
+      <div class="callout ok"><strong>执行一次即可</strong><p>UGUI 默认材质是静态共享实例。成功注册后无需逐帧或逐对象赋值。</p></div>
+      <div class="callout warn"><strong>关闭时恢复</strong><p><code>UIModule.DoClose()</code> 调用 <code>UIDefaultShader.Reset()</code>，在 Shader Bundle 卸载前恢复注册前 Shader。</p></div>
+      <h2>编辑器预览</h2><p>Editor 脚本使用 <code>AssetDatabase.LoadAssetAtPath&lt;Shader&gt;()</code> 加载 core Shader，调用同一个 <code>RegisterShader()</code> 方法，并刷新 Canvas 与 SceneView。</p>
     </section>
 
     <section id="panel-scope" role="tabpanel" aria-labelledby="tab-scope" tabindex="0" hidden>
-      <div class="hero">
-        <p class="eyebrow">04 · SCOPE</p>
-        <h1>生效范围</h1>
-        <p class="lead">默认 Shader 替换只接管没有显式材质的 Graphic；显式材质与 TMP 字体材质保持各自链路。</p>
-      </div>
-
-      <h2>受影响的组件</h2>
-      <ul>
-        <li><code>Image</code> 与 <code>RawImage</code></li>
-        <li><code>Text</code> 与 <code>InputField</code> 的光标</li>
-        <li>未指定独立材质、继承 <code>Graphic</code> 的自定义图形组件</li>
-        <li>替换后创建的 <code>RectMask2D</code>、<code>Mask</code> 裁剪材质</li>
-      </ul>
-
-      <h2>保持独立链路的组件</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>对象</th><th>材质来源</th><th>说明</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>TextMeshProUGUI</code></td><td><code>fontSharedMaterial</code></td><td>使用字体资源与 SDF 材质，不经过默认 UI 材质</td></tr>
-            <tr><td>显式配置 <code>Material</code> 的 Graphic</td><td>组件自身的 <code>m_Material</code></td><td>保持独立 Shader 与属性配置</td></tr>
-            <tr><td>Spine、特效等非 UGUI Graphic</td><td>各自渲染组件材质</td><td>不经过 <code>Graphic.defaultGraphicMaterial</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2>主界面接入示例</h2>
-      <p><code>MainPanel.prefab</code> 的背景、标题条、信息卡和按钮全部静态序列化，5 个 <code>Image</code> 的 <code>m_Material</code> 都为空。</p>
-      <pre><code>// prefab 中默认图元
-m_Material: {fileID: 0}
-
-// 7 个 TMP 文本继续保存字体资源引用
-m_fontAsset: fzhjtSDFDynamic
-m_sharedMaterial: fzhjtSDFDynamic 的默认材质</code></pre>
-      <p>运行时 <code>MainPanel.OnCreate()</code> 绑定按钮事件，并把静态文本统一切换到登录界面使用的运行时 TMP 字体。</p>
+      <div class="hero"><p class="eyebrow">04 · CONTAINERS</p><h1>四类 ShaderContainer</h1><p class="lead">每个大类容器只保存本目录下的 Shader 与 ComputeShader，Bundle 与容器一一对应。</p></div>
+      <div class="table-wrap"><table><thead><tr><th>大类</th><th>容器</th><th>Bundle</th></tr></thead><tbody><tr><td>Character</td><td>Shaders/Character/ShaderContainer.prefab</td><td>depend/shader_character.assetbundle</td></tr><tr><td>Particle</td><td>Shaders/Particle/ShaderContainer.prefab</td><td>depend/shader_particle.assetbundle</td></tr><tr><td>Scene</td><td>Shaders/Scene/ShaderContainer.prefab</td><td>depend/shader_scene.assetbundle</td></tr><tr><td>UI</td><td>Shaders/UI/ShaderContainer.prefab</td><td>depend/shader_ui.assetbundle</td></tr></tbody></table></div>
+      <h2>提交规则</h2><ul><li>4 个 <code>ShaderContainer.prefab</code> 通过独立仓库 <code>spacetime_unity_packages</code> 提交。</li><li>模板仓库只记录子模块指针。</li><li>打包前自动刷新容器内容，已有 prefab 的根节点与组件 ID 保持不变。</li><li>容器重复刷新应产生零差异。</li></ul>
+      <div class="callout danger"><strong>Always Included Shaders</strong><p>不把 Shader 加入常驻列表。容器、Shader 和 UI Bundle 通过正常依赖加载。</p></div>
     </section>
 
     <section id="panel-verify" role="tabpanel" aria-labelledby="tab-verify" tabindex="0" hidden>
-      <div class="hero">
-        <p class="eyebrow">05 · VERIFY</p>
-        <h1>验证清单与常见问题</h1>
-        <p class="lead">修改默认 Shader 链路、预制体或构建脚本后，按下面的清单确认资源、运行时与打包行为一致。</p>
-      </div>
-
-      <h2>验证清单</h2>
-      <ul class="checklist">
-        <li>core 包目录不包含 <code>UIDefault.mat</code> 及其 <code>.meta</code>。</li>
-        <li>UI prefab 的默认图元 <code>m_Material</code> 为空，不引用 <code>UIDefault.mat</code>。</li>
-        <li><code>UIBuilder.Prepare</code> 日志只统计图集与 Sprite 重绑，不再出现“UI 默认材质缺失”。</li>
-        <li>编辑器进入 Play 模式后，<code>Graphic.defaultGraphicMaterial.shader.name</code> 为 <code>SpaceTime/UI/Default</code>。</li>
-        <li>运行时默认 <code>Image</code> 使用 <code>SpaceTime/UI/Default</code>，不会回落到内置 <code>UI/Default</code>。</li>
-        <li><code>MainPanel</code> 的 5 个 Image 与 7 个 TMP 文本引用完整，按钮与数据文本字段均有绑定。</li>
-        <li><code>ProjectSettings/GraphicsSettings.asset</code> 的 <code>m_AlwaysIncludedShaders</code> 中没有该 Shader。</li>
-      </ul>
-
-      <h2>常见问题</h2>
-      <details open>
-        <summary>为什么删除 <code>UIDefault.mat</code>，只改默认 Shader 就够？</summary>
-        <p>UGUI 为未指定材质的图元共享 <code>Graphic.defaultGraphicMaterial</code>。运行时替换它的 Shader 后，所有默认图元都会使用新实现，无需为每个 prefab 保存独立材质。</p>
-      </details>
-      <details>
-        <summary>为什么不能把 Shader 加入 Always Included Shaders？</summary>
-        <p>Always Included 会让 Shader 无条件进入所有包，并增加包体和常驻内存。默认 Shader 应沿用正常的 Shader 与资源 Bundle 依赖。</p>
-      </details>
-      <details>
-        <summary>prefab 已经指定了其他材质会怎样？</summary>
-        <p>显式材质优先于默认材质，不受 <code>UIDefaultShader.Register()</code> 影响。只有需要单独调节属性或使用其他 Shader 的组件才应配置独立材质。</p>
-      </details>
-      <details>
-        <summary>主界面为什么放到 prefab 里？</summary>
-        <p>静态层级在编辑器中即可检查材质、字体、布局和引用，运行时只绑定按钮与刷新数据。这样可以减少创建时序差异，并让 prefab 审核结果与最终资源保持一致。</p>
-      </details>
-
-      <h2>相关源码</h2>
-      <div class="source-list">
-        <a href="../../Runtime/Scripts/UI/UIDefaultShader.cs">UIDefaultShader.cs<span>运行时注册入口</span></a>
-        <a href="../../Runtime/Scripts/UI/Module/UIModule.cs">UIModule.cs<span>在 DoInit 中调用 Register</span></a>
-        <a href="../../Editor/Scripts/UI/UIDefaultShaderEditor.cs">UIDefaultShaderEditor.cs<span>编辑器预览刷新</span></a>
-        <a href="../../../com.unity.ugui/Runtime/UI/Core/Graphic.cs">Graphic.cs<span>SetDefaultGraphicShader 与共享默认材质</span></a>
-        <a href="../../Editor/Scripts/Build/Builders/UIBuilder.cs">UIBuilder.cs<span>只重绑图集 Sprite</span></a>
-        <a href="UIDefaultShaderRuntime.md">UIDefaultShaderRuntime.md<span>Markdown 版本</span></a>
-      </div>
+      <div class="hero"><p class="eyebrow">05 · VERIFY</p><h1>Windows 资源验证</h1><p class="lead">Windows Jenkins 按 Shader、UI 顺序分别构建资源和发布 Bundle。</p></div>
+      <h2>构建顺序</h2><ol class="steps"><li><code>spacetime_template_Windows_Res_Shader</code></li><li>检查四个大类 Shader Bundle 和容器</li><li><code>spacetime_template_Windows_Res_UI</code></li><li>检查 UI Bundle 与资源数据库</li></ol>
+      <h2>验证清单</h2><ul class="checklist"><li>core 包和工程均不存在 <code>UIDefault.mat</code>。</li><li>UI prefab 的默认图元保持空 <code>m_Material</code>。</li><li>四个大类各有一个 <code>ShaderContainer.prefab</code>。</li><li><code>builds.txt</code> 中每个大类 Bundle 均包含对应容器。</li><li>UI 容器能够找到 <code>SpaceTime/UI/Default</code>。</li><li>运行时注册生命周期内只执行一次，关闭时恢复。</li><li>TMP 文本使用字体材质，Canvas 刷新无容量异常。</li><li><code>m_AlwaysIncludedShaders</code> 不包含该 Shader。</li></ul>
+      <h2>常见问题</h2><details open><summary>源码 Inspector 的 Material 为什么为空？</summary><p>UI prefab 不保存材质。运行时通过 ShaderContainer 修改 UGUI 静态默认材质，Inspector 编辑器预览由 Editor 脚本单独更新。</p></details><details><summary>为什么每个大类一个容器？</summary><p>容器只收集本目录 Shader，Bundle 依赖范围清晰，运行时查找也无需加载全部大类的 Shader 表。</p></details><details><summary>容器什么时候生成？</summary><p>ShaderBuilder.Prepare() 在 Shader 打包前自动刷新。容器 prefab 本身提交到独立包仓库。</p></details>
+      <h2>相关源码</h2><div class="source-list"><a href="../../Runtime/Scripts/UI/UIDefaultShader.cs">UIDefaultShader.cs<span>运行时默认 Shader 注册</span></a><a href="../../Runtime/Scripts/ResourceLoad/Shader/ShaderContainer.cs">ShaderContainer.cs<span>大类 Shader 查找器</span></a><a href="../../Editor/Scripts/Build/Builders/ShaderContainerBuilder.cs">ShaderContainerBuilder.cs<span>容器生成与刷新</span></a><a href="UIDefaultShaderRuntime.md">UIDefaultShaderRuntime.md<span>Markdown 版本</span></a></div>
     </section>
 
     <footer class="pager">

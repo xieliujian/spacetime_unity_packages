@@ -2,7 +2,7 @@
 
 [← 返回主页](../../README.md)
 
-> 说明：本文用于对照参考工程 `F:\proj_se\develop\client\project` 的原始替换链路与改名影响面。当前 core 包的正式接入方式见 [UI 默认 Shader 运行时接入](UIDefaultShaderRuntime.md)。
+> 说明：本文用于对照参考工程 `F:\proj_se\develop\client\project` 的原始替换链路与改名影响面。当前 core 包的正式接入方式见 [UI 默认 Shader 打包期接入](UIDefaultShaderRuntime.md)。
 
 > 适用 Unity 2022.3 + URP 14.0.11 + 内嵌 `com.unity.ugui` 1.0.0
 > 示例工程 `F:\proj_se\develop\client\project`
