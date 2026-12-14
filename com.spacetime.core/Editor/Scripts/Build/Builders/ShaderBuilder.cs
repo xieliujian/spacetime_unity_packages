@@ -22,6 +22,13 @@ namespace ST.Core
         {
         }
 
+        /// <summary>打包前按大类刷新 ShaderContainer，确保 Bundle 内容器与 Shader 目录一致。</summary>
+        /// <param name="context">本次打包上下文。</param>
+        public override void Prepare(ResourceBuildContext context)
+        {
+            ShaderContainerBuilder.RefreshAll();
+        }
+
         /// <summary>判断 Bundle 是否属于 shader 共享依赖。</summary>
         /// <param name="bundleName">AssetBundle 逻辑路径。</param>
         public override bool IsBundleAccepted(string bundleName)
