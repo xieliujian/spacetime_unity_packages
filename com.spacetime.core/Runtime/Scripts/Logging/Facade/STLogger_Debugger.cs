@@ -26,6 +26,15 @@ namespace ST.Core.Logging
             /// <param name="message">断言说明，可为空字符串。</param>
             public delegate void OnAssertFailDelegate(string message);
 
+            #region LR Modify xlj Release 仅保留 Info 与 Error 日志
+            /// <summary>是否允许输出 Warning 与 Debug 级别日志。</summary>
+#if UNITY_EDITOR || DEBUG_MODE
+            const bool VERBOSE_LOG_ENABLED = true;
+#else
+            const bool VERBOSE_LOG_ENABLED = false;
+#endif
+            #endregion
+
             /// <summary>是否输出 Exception / Fatal 级别日志，默认 <c>true</c>。</summary>
             public static bool isLogException = true;
 
@@ -35,11 +44,17 @@ namespace ST.Core.Logging
             /// <summary>是否输出 Info 级别日志，默认 <c>true</c>。</summary>
             public static bool isLogInfo = true;
 
-            /// <summary>是否输出 Warning 级别日志，默认 <c>true</c>。</summary>
-            public static bool isLogWarning = true;
+            #region LR Modify xlj Release 仅保留 Info 与 Error 日志
+            /// <summary>是否输出 Warning 级别日志，编辑器与 DEBUG_MODE 构建默认开启。</summary>
+            // public static bool isLogWarning = true; 【旧】
+            public static bool isLogWarning = VERBOSE_LOG_ENABLED; // 【新】
+            #endregion
 
-            /// <summary>是否输出 Debug 级别日志，默认 <c>true</c>。</summary>
-            public static bool isLogDebug = true;
+            #region LR Modify xlj Release 仅保留 Info 与 Error 日志
+            /// <summary>是否输出 Debug 级别日志，编辑器与 DEBUG_MODE 构建默认开启。</summary>
+            // public static bool isLogDebug = true; 【旧】
+            public static bool isLogDebug = VERBOSE_LOG_ENABLED; // 【新】
+            #endregion
 
             /// <summary>Fatal 日志输出后触发的回调，可为 <c>null</c>。</summary>
             public static OnFatalDelegate onFatalDelegate { get; set; }
@@ -59,8 +74,12 @@ namespace ST.Core.Logging
                 isLogException = isLog;
                 isLogError = isLog;
                 isLogInfo = isLog;
-                isLogWarning = isLog;
-                isLogDebug = isLog;
+                #region LR Modify xlj Release 仅保留 Info 与 Error 日志
+                // isLogWarning = isLog; 【旧】
+                // isLogDebug = isLog; 【旧】
+                isLogWarning = isLog && VERBOSE_LOG_ENABLED; // 【新】
+                isLogDebug = isLog && VERBOSE_LOG_ENABLED; // 【新】
+                #endregion
             }
 
             /// <summary>在 <see cref="isLogDebug"/> 为 <c>true</c> 时输出 Debug 日志。</summary>

@@ -23,14 +23,22 @@ namespace ST.Business.GM
             }
 
             RegisterPanelUIData();
+            #region LR Modify xlj GM 调试信息面板仅调试构建启用
+#if UNITY_EDITOR || DEBUG_MODE
             RegisterDebugInfoUIData();
             TryOpenDebugInfo();
+#endif
+            #endregion
         }
 
         /// <summary>逐帧统计帧率并检测面板快捷键与移动端三指点击。</summary>
         public override void DoUpdate()
         {
+            #region LR Modify xlj GM 调试信息面板仅调试构建启用
+#if UNITY_EDITOR || DEBUG_MODE
             TryOpenDebugInfo();
+#endif
+            #endregion
             UpdateFps();
 
             bool isHotkeyEnabled = m_EnableHotkey;
@@ -75,7 +83,11 @@ namespace ST.Business.GM
         public override void DoClose()
         {
             CloseGMBox();
+            #region LR Modify xlj GM 调试信息面板仅调试构建启用
+#if UNITY_EDITOR || DEBUG_MODE
             CloseDebugInfo();
+#endif
+            #endregion
 
             m_CommandMap.Clear();
             m_CommandOrder.Clear();
@@ -95,6 +107,8 @@ namespace ST.Business.GM
             }
         }
 
+        #region LR Modify xlj GM 调试信息面板仅调试构建启用
+#if UNITY_EDITOR || DEBUG_MODE
         /// <summary>注册调试信息面板的 UIData。</summary>
         void RegisterDebugInfoUIData()
         {
@@ -158,5 +172,7 @@ namespace ST.Business.GM
 
             m_IsDebugInfoOpened = false;
         }
+#endif
+        #endregion
     }
 }
