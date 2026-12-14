@@ -21,6 +21,14 @@ namespace ST.Core
         /// <summary>版本号参数名。</summary>
         const string ARG_VERSION = "-BUILD_VERSION";
 
+        #region LR Modify xlj Jenkins Debug 构建开关
+        /// <summary>是否启用 Debug 构建的参数名。</summary>
+        const string ARG_DEBUG = "-BUILD_DEBUG";
+
+        /// <summary>未传 Debug 参数时默认启用。</summary>
+        const bool DEFAULT_DEBUG_BUILD = true;
+        #endregion
+
         /// <summary>应用图标在工程内的资源路径。</summary>
         /// <summary>应用图标在工程内的目录，相对 Assets。</summary>
         const string APP_ICON_DIR_IN_ASSETS = "UI/BuildAsset/Icon";
@@ -130,6 +138,7 @@ namespace ST.Core
 
             WinBuildConfig config = LoadConfig(GetArgumentValue(ARG_CONFIG));
             string buildVersion = GetArgumentValue(ARG_VERSION);
+            bool isDebugEnabled = GetArgumentBool(ARG_DEBUG, DEFAULT_DEBUG_BUILD);
             PlayerSettingsSnapshot snapshot = CaptureSettings();
             BuildResult buildResult = BuildResult.Unknown;
             ulong totalSize = 0;
@@ -164,7 +173,16 @@ namespace ST.Core
                 options.locationPathName = absoluteOutputPath;
                 options.target = BuildTarget.StandaloneWindows64;
                 options.targetGroup = BuildTargetGroup.Standalone;
-                options.options = BuildOptions.None;
+                #region LR Modify xlj Windows Debug 构建开关
+                // options.options = BuildOptions.None; 【旧】
+                BuildOptions buildOptions = BuildOptions.None;
+                if (isDebugEnabled)
+                {
+                    buildOptions = BuildOptions.Development;
+                }
+
+                options.options = buildOptions; // 【新】
+                #endregion
                 options.extraScriptingDefines = defines;
 
                 BuildReport report = BuildPipeline.BuildPlayer(options);
@@ -551,6 +569,33 @@ namespace ST.Core
 
             return string.Empty;
         }
+
+        #region LR Modify xlj Jenkins Debug 构建开关
+        /// <summary>读取布尔参数，缺失或格式无效时使用默认值。</summary>
+        /// <param name="key">参数名。</param>
+        /// <param name="defaultValue">默认值。</param>
+        /// <returns>解析后的布尔值。</returns>
+        static bool GetArgumentBool(string key, bool defaultValue)
+        {
+            bool result = defaultValue;
+            string argumentValue = GetArgumentValue(key);
+            bool isArgumentValueMissing = string.IsNullOrEmpty(argumentValue);
+            if (isArgumentValueMissing)
+            {
+                return result;
+            }
+
+            bool isParsed = bool.TryParse(argumentValue, out result);
+            if (!isParsed)
+            {
+                STLogger.LogWarningF("[PlayerBuilder] 布尔参数格式无效：{0}={1}，使用默认值 {2}",
+                    key, argumentValue, defaultValue);
+                result = defaultValue;
+            }
+
+            return result;
+        }
+        #endregion
 
         /// <summary>批处理模式下以失败码退出。</summary>
         static void ExitBatchModeWithFailure()

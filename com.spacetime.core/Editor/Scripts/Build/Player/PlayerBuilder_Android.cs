@@ -143,6 +143,7 @@ namespace ST.Core
                 targetArch = DEFAULT_ANDROID_ARCH;
             }
 
+            bool isDebugEnabled = GetArgumentBool(ARG_DEBUG, DEFAULT_DEBUG_BUILD);
             AndroidSettingsSnapshot snapshot = CaptureAndroidSettings();
             BuildResult buildResult = BuildResult.Unknown;
             ulong totalSize = 0;
@@ -182,7 +183,16 @@ namespace ST.Core
                 options.locationPathName = absoluteOutputPath;
                 options.target = BuildTarget.Android;
                 options.targetGroup = BuildTargetGroup.Android;
-                options.options = BuildOptions.None;
+                #region LR Modify xlj Android Debug 构建开关
+                // options.options = BuildOptions.None; 【旧】
+                BuildOptions buildOptions = BuildOptions.None;
+                if (isDebugEnabled)
+                {
+                    buildOptions = BuildOptions.Development;
+                }
+
+                options.options = buildOptions; // 【新】
+                #endregion
                 options.extraScriptingDefines = defines;
 
                 BuildReport report = BuildPipeline.BuildPlayer(options);
