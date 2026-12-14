@@ -30,8 +30,8 @@ namespace ST.Core
         /// <summary>UI 普通纹理目录。</summary>
         const string UI_TEXTURE_DIR = "Assets/UI/Texture";
 
-        /// <summary>默认 UI 材质路径，随 Shader Bundle 一起打包。</summary>
-        const string UI_DEFAULT_MATERIAL_PATH = "Packages/com.spacetime.core/Shaders/UI/Default/UIDefault.mat";
+        /// <summary>工程侧默认 UI 材质路径，供 UI prefab 显式引用。</summary>
+        const string UI_DEFAULT_MATERIAL_PATH = "Assets/UI/UIDefault.mat";
 
         /// <summary>图集 Bundle 名中间段。</summary>
         const string ATLAS_BUNDLE_SEGMENT = "atlas/";

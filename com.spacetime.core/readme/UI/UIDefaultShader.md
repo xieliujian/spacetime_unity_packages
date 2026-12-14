@@ -140,11 +140,11 @@ return !opaque && untaggedShaderName == "UI/Default" && shader == Canvas.GetDefa
 
 包内命名已按工程约定统一，shader 名为 `SpaceTime/UI/Default`，文件为 `Shaders/UI/Default/UIDefault.shader`，include 目录为 `Shaders/UI/Default/UIDefault/`，GUID 保持 `63f678fcbc0a93d4b91dd00e027dcdc3` 不变。改名后 `Shader.Find("UI/Default")` 稳定返回 Unity 内置 shader，两份资源不再互相遮蔽。
 
-包内 UI shader 目录按族划分，族目录平级放在 `Shaders/UI` 下。族内 shader 入口为 `<Name>.shader`，实现文件收在同名子目录 `<Name>/`，默认材质与入口平级。上游整套移植的资源按原样放在族内子目录，例如后续并入文本族的 `TMP/`。跨族共用的 hlsl 放在 `Shaders/UI/Common/`，只被单个 shader 引用的实现文件放进该 shader 自己的目录。
+包内 UI shader 目录按族划分，族目录平级放在 `Shaders/UI` 下。族内 shader 入口为 `<Name>.shader`，实现文件收在同名子目录 `<Name>/`。包内只提供 shader 与实现文件，默认材质由工程侧维护。上游整套移植的资源按原样放在族内子目录，例如后续并入文本族的 `TMP/`。跨族共用的 hlsl 放在 `Shaders/UI/Common/`，只被单个 shader 引用的实现文件放进该 shader 自己的目录。
 
-当前落地的是 `Default` 族，目录内容为 `Shaders/UI/Default/UIDefault.shader`、`Shaders/UI/Default/UIDefault.mat` 和 `Shaders/UI/Default/UIDefault/` 下的两个 hlsl 文件。`Text`、`Progress`、`Mask`、`Effect` 等族目录在对应 shader 搬进包时再建，避免出现空目录。
+当前落地的是 `Default` 族，目录内容为 `Shaders/UI/Default/UIDefault.shader` 和 `Shaders/UI/Default/UIDefault/` 下的两个 hlsl 文件。工程侧的默认 UI 材质放在 `Assets/UI/UIDefault.mat`，通过显式引用该 shader 进入资源包。`Text`、`Progress`、`Mask`、`Effect` 等族目录在对应 shader 搬进包时再建，避免出现空目录。
 
-`ShaderBuilder` 按 `Shaders/UI` 递归收集 Shader、ComputeShader 与 Material，族目录只影响组织方式，所有 UI shader 与材质仍然进入 `depend/shader_ui.assetbundle`。
+`ShaderBuilder` 按 `Shaders/UI` 递归收集 Shader、ComputeShader 与 Material，族目录只影响组织方式。当前包内没有默认材质资源，`SpaceTime/UI/Default` 通过工程侧材质引用进入对应 UI 资源包。
 
 材质面板通过 `CustomEditor "LWGUI.LWGUI"` 使用 LWGUI 分组，属性按基础、混合与裁剪、模板三组排布，依赖工程内的 LWGUI-2.x 包。工程缺少 LWGUI 时 Unity 回退默认材质面板，shader 渲染不受影响。
 
