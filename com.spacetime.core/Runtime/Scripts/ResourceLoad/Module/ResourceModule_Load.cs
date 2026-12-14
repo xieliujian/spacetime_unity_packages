@@ -175,6 +175,9 @@ namespace ST.Core
                 case ResourceType.Shader:
                     nativeType = typeof(UnityEngine.Shader);
                     break;
+                case ResourceType.GameObject:
+                    nativeType = typeof(UnityEngine.GameObject);
+                    break;
             }
 
             return nativeType;

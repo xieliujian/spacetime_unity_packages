@@ -10,8 +10,11 @@ namespace ST.Core.UI
         /// <summary>UI Shader 所在的共享 Bundle。</summary>
         const string UI_SHADER_BUNDLE = "depend/shader_ui.assetbundle"; // Shader 共享包
 
-        /// <summary>Shader 资源名。</summary>
-        const string UI_DEFAULT_SHADER_ASSET = "UIDefault"; // UIDefault.shader 资源名
+        /// <summary>ShaderContainer 资源名。</summary>
+        const string SHADER_CONTAINER_ASSET = "ShaderContainer"; // 大类容器预制体资源名
+
+        /// <summary>默认 UI Shader 名。</summary>
+        const string UI_DEFAULT_SHADER_NAME = "SpaceTime/UI/Default"; // 目标默认 UI Shader
 
         static Shader s_OriginalShader; // 注册前共享默认材质使用的 Shader
         static bool s_IsRegistered; // 是否已成功注册
@@ -42,14 +45,28 @@ namespace ST.Core.UI
                 return;
             }
 
-            object loadedShader = resourceModule.LoadResourceSync(UI_SHADER_BUNDLE,
-                UI_DEFAULT_SHADER_ASSET, string.Empty, ResourceType.Shader);
-            Shader shader = loadedShader as Shader;
+            object loadedContainer = resourceModule.LoadResourceSync(UI_SHADER_BUNDLE,
+                SHADER_CONTAINER_ASSET, string.Empty, ResourceType.GameObject);
+            GameObject containerObject = loadedContainer as GameObject;
+            bool hasContainerObject = containerObject != null;
+            ShaderContainer container = null;
+            if (hasContainerObject)
+            {
+                container = containerObject.GetComponent<ShaderContainer>();
+            }
+
+            bool hasContainer = container != null;
+            Shader shader = null;
+            if (hasContainer)
+            {
+                shader = container.FindShader(UI_DEFAULT_SHADER_NAME);
+            }
+
             bool hasShader = shader != null;
             if (!hasShader)
             {
                 STLogger.LogErrorF("注册默认 UI Shader 失败：{0} 中找不到 {1}。",
-                    UI_SHADER_BUNDLE, UI_DEFAULT_SHADER_ASSET);
+                    UI_SHADER_BUNDLE, UI_DEFAULT_SHADER_NAME);
                 return;
             }
 

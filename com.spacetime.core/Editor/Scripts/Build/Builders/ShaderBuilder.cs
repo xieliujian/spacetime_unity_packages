@@ -128,10 +128,30 @@ namespace ST.Core
             List<string> assets = new List<string>(CommonDefine.s_ListConst_16);
             CollectAssetsByType("t:Shader", directory, usedAssets, context, assets);
             CollectAssetsByType("t:ComputeShader", directory, usedAssets, context, assets);
+            AddShaderContainer(directory, usedAssets, assets);
             // 材质随 Shader 一起进包，UI prefab 引用该材质后即可生成对 Shader Bundle 的依赖。
             CollectAssetsByType("t:Material", directory, usedAssets, context, assets);
             assets.Sort(StringComparer.Ordinal);
             return assets;
+        }
+
+        /// <summary>把大类 ShaderContainer 预制体加入同一 Shader Bundle。</summary>
+        /// <param name="directory">大类 Shader 目录。</param>
+        /// <param name="usedAssets">已被占用的资产路径。</param>
+        /// <param name="assets">接收资产路径的列表。</param>
+        static void AddShaderContainer(string directory, HashSet<string> usedAssets, List<string> assets)
+        {
+            string containerPath = directory + "/ShaderContainer.prefab";
+            bool isContainerExists = AssetDatabase.LoadAssetAtPath<GameObject>(containerPath) != null;
+            bool isUsed = usedAssets.Contains(containerPath) || assets.Contains(containerPath);
+            bool shouldAdd = isContainerExists && !isUsed;
+            if (!shouldAdd)
+            {
+                return;
+            }
+
+            usedAssets.Add(containerPath);
+            assets.Add(containerPath);
         }
 
         /// <summary>收集指定类型的资产并跳过已占用路径。</summary>
