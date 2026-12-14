@@ -664,8 +664,12 @@ namespace TMPro
             }
             else
             {
-                m_GlyphIndexList.Capacity = (glyphCount);
-                m_GlyphIndexList.Clear();                
+                // 【旧】先设置 Capacity 会在当前元素数大于 glyphCount 时抛出异常。
+                // m_GlyphIndexList.Capacity = (glyphCount);
+                // m_GlyphIndexList.Clear();
+                // 【新】先清空元素，再按本次字形数量调整容量。
+                m_GlyphIndexList.Clear();
+                m_GlyphIndexList.Capacity = glyphCount;
             }
             #endregion
 
