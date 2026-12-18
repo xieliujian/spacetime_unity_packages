@@ -133,10 +133,12 @@ namespace ST.Core.Launch
             {
                 m_IsPlayFinished = true;
                 m_IsClosed = true;
+                StartCoroutine(NotifyNativeSplashReadyAfterFrame());
                 return;
             }
 
             m_PlayRoutine = StartCoroutine(PlayAll());
+            StartCoroutine(NotifyNativeSplashReadyAfterFrame());
         }
 
         /// <summary>请求整体淡出，播放中调用会中断当前序列。</summary>
@@ -226,6 +228,13 @@ namespace ST.Core.Launch
 
             m_PlayRoutine = null;
             m_IsPlayFinished = true;
+        }
+
+        /// <summary>等当前帧完成渲染后再通知原生层移除启动遮罩。</summary>
+        IEnumerator NotifyNativeSplashReadyAfterFrame()
+        {
+            yield return null;
+            NativeModule.NotifySplashReady();
         }
 
         /// <summary>把前景与背景一起淡出，完成后关闭对象。</summary>

@@ -1,4 +1,5 @@
 ﻿#if UNITY_IOS && !UNITY_EDITOR
+using System.Runtime.InteropServices;
 using ST.Core.UI;
 using UnityEngine;
 
@@ -7,6 +8,10 @@ namespace ST.Core.Native
     /// <summary>iOS 原生桥接实现，复用 Plugins/iOS 的安全区实现。</summary>
     public sealed class IOSNative : NativeBridgeBase
     {
+        /// <summary>通知原生层移除 Unity 启动期间使用的启动图遮罩。</summary>
+        [DllImport("__Internal")]
+        static extern void STScreenRemoveLaunchOverlay();
+
         /// <summary>平台名称。</summary>
         public override string platformName
         {
@@ -46,6 +51,12 @@ namespace ST.Core.Native
             NativeScreenInsets result = new NativeScreenInsets(
                 cutout.left, cutout.top, cutout.right, cutout.bottom);
             return result;
+        }
+
+        /// <summary>通知原生层游戏闪屏首帧已经显示并移除原生启动遮罩。</summary>
+        public override void NotifySplashReady()
+        {
+            STScreenRemoveLaunchOverlay();
         }
     }
 }

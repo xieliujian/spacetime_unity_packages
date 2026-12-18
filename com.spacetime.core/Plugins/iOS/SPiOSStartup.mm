@@ -13,7 +13,6 @@ static UIImageView* s_SPSplashOverlay = nil;
 - (void)sp_showGameUI;
 - (void)sp_configureAudioSession;
 - (void)sp_installSplashOverlay;
-- (void)sp_removeSplashOverlayAfterFirstFrame;
 @end
 
 @implementation UnityAppController (SPSplashOverlay)
@@ -70,7 +69,15 @@ static UIImageView* s_SPSplashOverlay = nil;
         }
     });
 
-    [self sp_removeSplashOverlayAfterFirstFrame];
+    // 正常情况下由游戏闪屏首帧通过 NativeModule.NotifySplashReady 触发移除，这里只做异常兜底。
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (s_SPSplashOverlay != nil)
+        {
+            NSLog(@"[SPSplash] 未收到游戏闪屏就绪消息，超时后移除原生启动遮罩");
+            [s_SPSplashOverlay removeFromSuperview];
+            s_SPSplashOverlay = nil;
+        }
+    });
 }
 
 - (void)sp_configureAudioSession
@@ -127,20 +134,28 @@ static UIImageView* s_SPSplashOverlay = nil;
     NSLog(@"[SPSplash] 已安装原生启动遮罩 frame=%@", NSStringFromCGRect(overlay.frame));
 }
 
-- (void)sp_removeSplashOverlayAfterFirstFrame
-{
-    UIImageView* overlay = s_SPSplashOverlay;
-    s_SPSplashOverlay = nil;
-    if (overlay == nil)
-    {
-        return;
-    }
-
-    // 闪屏由启动节点在首个 Update 中打开，保留遮罩到首张闪屏完成渲染后再移除。
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [overlay removeFromSuperview];
-        NSLog(@"[SPSplash] 首帧显示后已移除原生启动遮罩");
-    });
-}
-
 @end
+
+extern "C" void STScreenRemoveLaunchOverlay(void)
+{
+    void (^removeOverlay)(void) = ^{
+        UIImageView* overlay = s_SPSplashOverlay;
+        s_SPSplashOverlay = nil;
+        if (overlay == nil)
+        {
+            return;
+        }
+
+        [overlay removeFromSuperview];
+        NSLog(@"[SPSplash] 收到游戏闪屏首帧就绪消息，已移除原生启动遮罩");
+    };
+
+    if ([NSThread isMainThread])
+    {
+        removeOverlay();
+    }
+    else
+    {
+        dispatch_async(dispatch_get_main_queue(), removeOverlay);
+    }
+}

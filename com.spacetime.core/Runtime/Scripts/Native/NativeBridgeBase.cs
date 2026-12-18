@@ -29,5 +29,10 @@
             NativeScreenInsets result = default(NativeScreenInsets);
             return result;
         }
+
+        /// <summary>默认不处理闪屏首帧就绪通知。</summary>
+        public virtual void NotifySplashReady()
+        {
+        }
     }
 }

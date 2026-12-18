@@ -62,6 +62,13 @@
             return result;
         }
 
+        /// <summary>通知原生层游戏闪屏首帧已经显示。</summary>
+        public static void NotifySplashReady()
+        {
+            INativeBridge currentBridge = bridge;
+            currentBridge.NotifySplashReady();
+        }
+
         /// <summary>按编译平台创建原生桥接。</summary>
         /// <returns>平台桥接实例。</returns>
         static INativeBridge CreateBridge()

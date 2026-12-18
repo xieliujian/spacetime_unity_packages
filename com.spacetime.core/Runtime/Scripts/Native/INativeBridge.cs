@@ -17,5 +17,8 @@
         /// <summary>返回安全区四边像素内缩。</summary>
         /// <returns>安全区内缩。</returns>
         NativeScreenInsets GetSafeAreaInsets();
+
+        /// <summary>通知原生层游戏闪屏首帧已经显示。</summary>
+        void NotifySplashReady();
     }
 }
