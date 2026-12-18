@@ -44,6 +44,7 @@
 @end
 
 static SPSplashOverlayView* s_SPSplashOverlay = nil;
+static UIWindow* s_SPLaunchPlaceholderWindow = nil;
 
 static UIImage* SPLoadFirstSplashImage(void)
 {
@@ -62,6 +63,64 @@ static UIImage* SPLoadFirstSplashImage(void)
     }
 
     return [UIImage imageWithContentsOfFile:imagePath];
+}
+
+static void SPInstallLaunchPlaceholderWindow(UIApplication* application)
+{
+    if (s_SPLaunchPlaceholderWindow != nil)
+    {
+        return;
+    }
+
+    UIWindow* window = nil;
+    if (@available(iOS 13.0, *))
+    {
+        UIWindowScene* windowScene = nil;
+        for (UIScene* scene in application.connectedScenes)
+        {
+            if ([scene isKindOfClass:[UIWindowScene class]])
+            {
+                windowScene = (UIWindowScene*)scene;
+                break;
+            }
+        }
+
+        if (windowScene != nil)
+        {
+            window = [[UIWindow alloc] initWithWindowScene:windowScene];
+        }
+    }
+
+    if (window == nil)
+    {
+        window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+    }
+
+    // 系统白色启动屏退场后，先用一层纯白原生窗口兜住 Unity 初始化，避免露出空的 Metal 表面。
+    window.backgroundColor = [UIColor whiteColor];
+    window.opaque = YES;
+    UIViewController* controller = [[UIViewController alloc] init];
+    controller.view.backgroundColor = [UIColor whiteColor];
+    controller.view.opaque = YES;
+    window.rootViewController = controller;
+    window.windowLevel = UIWindowLevelNormal;
+    s_SPLaunchPlaceholderWindow = window;
+    [window makeKeyAndVisible];
+    NSLog(@"[SPSplash] 已显示 Unity 初始化前的白色原生占位窗口 frame=%@", NSStringFromCGRect(window.bounds));
+}
+
+static void SPRemoveLaunchPlaceholderWindow(void)
+{
+    if (s_SPLaunchPlaceholderWindow == nil)
+    {
+        return;
+    }
+
+    UIWindow* placeholderWindow = s_SPLaunchPlaceholderWindow;
+    s_SPLaunchPlaceholderWindow = nil;
+    placeholderWindow.hidden = YES;
+    placeholderWindow.rootViewController = nil;
+    NSLog(@"[SPSplash] Unity 窗口已接管，已移除白色原生占位窗口");
 }
 
 static void SPConfigureAudioSessionPlayback(void)
@@ -109,6 +168,8 @@ extern "C" void STScreenConfigureAudioPlayback(void)
 }
 
 @interface UnityAppController (SPSplashOverlay)
+- (BOOL)sp_application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions;
+- (void)sp_willStartWithViewController:(UIViewController*)controller;
 - (void)sp_createUI;
 - (void)sp_showGameUI;
 - (void)sp_configureAudioSession;
@@ -122,6 +183,25 @@ extern "C" void STScreenConfigureAudioPlayback(void)
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         Class controllerClass = self;
+
+        Method originalDidFinishLaunching = class_getInstanceMethod(
+            controllerClass, @selector(application:didFinishLaunchingWithOptions:));
+        Method placeholderDidFinishLaunching = class_getInstanceMethod(
+            controllerClass, @selector(sp_application:didFinishLaunchingWithOptions:));
+        if (originalDidFinishLaunching != NULL && placeholderDidFinishLaunching != NULL)
+        {
+            method_exchangeImplementations(originalDidFinishLaunching, placeholderDidFinishLaunching);
+        }
+
+        Method originalWillStart = class_getInstanceMethod(
+            controllerClass, @selector(willStartWithViewController:));
+        Method overlayWillStart = class_getInstanceMethod(
+            controllerClass, @selector(sp_willStartWithViewController:));
+        if (originalWillStart != NULL && overlayWillStart != NULL)
+        {
+            method_exchangeImplementations(originalWillStart, overlayWillStart);
+        }
+
         Method originalCreateUI = class_getInstanceMethod(controllerClass, @selector(createUI));
         Method overlayCreateUI = class_getInstanceMethod(controllerClass, @selector(sp_createUI));
         if (originalCreateUI != NULL && overlayCreateUI != NULL)
@@ -145,16 +225,39 @@ extern "C" void STScreenConfigureAudioPlayback(void)
     });
 }
 
+- (BOOL)sp_application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions
+{
+    BOOL isLocationLaunch = [launchOptions valueForKey:UIApplicationLaunchOptionsLocationKey] != nil;
+    if (!isLocationLaunch)
+    {
+        SPInstallLaunchPlaceholderWindow(application);
+    }
+
+    return [self sp_application:application didFinishLaunchingWithOptions:launchOptions];
+}
+
+- (void)sp_willStartWithViewController:(UIViewController*)controller
+{
+    [self sp_willStartWithViewController:controller];
+    // 必须在 Unity 的 createUI 调用 makeKeyAndVisible 之前覆盖根视图，防止首帧露出黑色 Metal 表面。
+    [self sp_installSplashOverlay];
+}
+
 - (void)sp_createUI
 {
     [self sp_configureAudioSession];
     [self sp_createUI];
     [self sp_installSplashOverlay];
+    if (self.window.isKeyWindow)
+    {
+        SPRemoveLaunchPlaceholderWindow();
+    }
 }
 
 - (void)sp_showGameUI
 {
     [self sp_showGameUI];
+    SPRemoveLaunchPlaceholderWindow();
 
     AVAudioSession* session = [AVAudioSession sharedInstance];
     if (session.category == nil || ![session.category isEqualToString:AVAudioSessionCategoryPlayback])
@@ -194,9 +297,6 @@ extern "C" void STScreenConfigureAudioPlayback(void)
 
 - (void)sp_installSplashOverlay
 {
-    [s_SPSplashOverlay removeFromSuperview];
-    s_SPSplashOverlay = nil;
-
     UIWindow* window = self.window;
     UIView* rootView = self.rootView;
     if (window == nil || rootView == nil)
@@ -205,7 +305,21 @@ extern "C" void STScreenConfigureAudioPlayback(void)
     }
 
     window.backgroundColor = [UIColor whiteColor];
+    window.opaque = YES;
     rootView.backgroundColor = [UIColor whiteColor];
+    rootView.opaque = YES;
+
+    if (s_SPSplashOverlay != nil && s_SPSplashOverlay.superview == rootView)
+    {
+        s_SPSplashOverlay.frame = rootView.bounds;
+        [rootView bringSubviewToFront:s_SPSplashOverlay];
+        [s_SPSplashOverlay setNeedsLayout];
+        [s_SPSplashOverlay layoutIfNeeded];
+        return;
+    }
+
+    [s_SPSplashOverlay removeFromSuperview];
+    s_SPSplashOverlay = nil;
 
     UIImage* splashImage = SPLoadFirstSplashImage();
     if (splashImage == nil)
