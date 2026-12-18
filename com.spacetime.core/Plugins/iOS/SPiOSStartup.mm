@@ -6,7 +6,63 @@
 #import "UI/UnityAppController+ViewHandling.h"
 #import "UnityAppController.h"
 
-static UIImageView* s_SPSplashOverlay = nil;
+@interface SPSplashOverlayView : UIView
+@property (nonatomic, strong) UIImageView* splashImageView;
+@end
+
+@implementation SPSplashOverlayView
+
+- (instancetype)initWithFrame:(CGRect)frame splashImage:(UIImage*)splashImage
+{
+    if ((self = [super initWithFrame:frame]))
+    {
+        self.backgroundColor = [UIColor whiteColor];
+        self.clipsToBounds = YES;
+        self.userInteractionEnabled = NO;
+        self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        self.splashImageView = [[UIImageView alloc] initWithImage:splashImage];
+        self.splashImageView.contentMode = UIViewContentModeScaleAspectFit;
+        [self addSubview:self.splashImageView];
+    }
+    return self;
+}
+
+- (void)layoutSubviews
+{
+    [super layoutSubviews];
+
+    // 与 Launch 场景的 CanvasScaler（1920x1080 参考分辨率，Expand）和 SplashPanel 的 1200x600 前景尺寸保持一致。
+    CGFloat width = CGRectGetWidth(self.bounds);
+    CGFloat height = CGRectGetHeight(self.bounds);
+    CGFloat scale = MIN(width / 1920.0, height / 1080.0);
+    CGFloat imageWidth = 1200.0 * scale;
+    CGFloat imageHeight = 600.0 * scale;
+    self.splashImageView.bounds = CGRectMake(0.0, 0.0, imageWidth, imageHeight);
+    self.splashImageView.center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+}
+
+@end
+
+static SPSplashOverlayView* s_SPSplashOverlay = nil;
+
+static UIImage* SPLoadFirstSplashImage(void)
+{
+    NSString* imagePath = [[NSBundle mainBundle] pathForResource:@"lingren_sdk_logo_cg2"
+                                                           ofType:@"png"
+                                                      inDirectory:@"Data/Raw"];
+    if (imagePath == nil)
+    {
+        imagePath = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"Data/Raw/lingren_sdk_logo_cg2.png"];
+    }
+
+    BOOL isFileExists = [[NSFileManager defaultManager] fileExistsAtPath:imagePath];
+    if (!isFileExists)
+    {
+        return nil;
+    }
+
+    return [UIImage imageWithContentsOfFile:imagePath];
+}
 
 static void SPConfigureAudioSessionPlayback(void)
 {
@@ -151,23 +207,21 @@ extern "C" void STScreenConfigureAudioPlayback(void)
     window.backgroundColor = [UIColor whiteColor];
     rootView.backgroundColor = [UIColor whiteColor];
 
-    UIImage* splashImage = [UIImage imageNamed:@"LaunchScreen-iPhonePortrait.png"];
+    UIImage* splashImage = SPLoadFirstSplashImage();
     if (splashImage == nil)
     {
+        NSLog(@"[SPSplash] 未找到首张闪屏图 Data/Raw/lingren_sdk_logo_cg2.png");
         return;
     }
 
-    UIImageView* overlay = [[UIImageView alloc] initWithImage:splashImage];
-    overlay.backgroundColor = [UIColor whiteColor];
-    overlay.contentMode = UIViewContentModeScaleAspectFill;
-    overlay.clipsToBounds = YES;
-    overlay.userInteractionEnabled = NO;
-    overlay.frame = rootView.bounds;
-    overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    SPSplashOverlayView* overlay = [[SPSplashOverlayView alloc] initWithFrame:rootView.bounds splashImage:splashImage];
     [rootView addSubview:overlay];
     [rootView bringSubviewToFront:overlay];
     s_SPSplashOverlay = overlay;
-    NSLog(@"[SPSplash] 已安装原生启动遮罩 frame=%@", NSStringFromCGRect(overlay.frame));
+    [overlay setNeedsLayout];
+    [overlay layoutIfNeeded];
+    NSLog(@"[SPSplash] 已安装原生启动遮罩 frame=%@ image=%@",
+        NSStringFromCGRect(overlay.frame), NSStringFromCGRect(overlay.splashImageView.frame));
 }
 
 @end
@@ -175,7 +229,7 @@ extern "C" void STScreenConfigureAudioPlayback(void)
 extern "C" void STScreenRemoveLaunchOverlay(void)
 {
     void (^removeOverlay)(void) = ^{
-        UIImageView* overlay = s_SPSplashOverlay;
+        UIView* overlay = s_SPSplashOverlay;
         s_SPSplashOverlay = nil;
         if (overlay == nil)
         {
