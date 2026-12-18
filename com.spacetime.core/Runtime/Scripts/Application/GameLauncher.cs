@@ -23,6 +23,14 @@ namespace ST.Core.Launch
             List<ILogicModule> modules = CreateModules();
             m_GameWorld = new GameWorld();
             m_GameWorld.DoInit(modules);
+
+            // 启动节点首帧才开始执行，先打开闪屏避免原生启动图切到 Unity 时露出相机底色
+            SplashModule splashModule = SplashModule.S;
+            bool hasSplashModule = splashModule != null;
+            if (hasSplashModule)
+            {
+                splashModule.Open();
+            }
         }
 
         /// <summary>转发 Unity 逐帧更新；派生类重写时必须调用 base.Update()。</summary>

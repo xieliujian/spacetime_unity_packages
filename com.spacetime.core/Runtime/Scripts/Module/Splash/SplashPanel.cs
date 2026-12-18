@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace ST.Core.Launch
 {
     /// <summary>
-    /// 闪屏面板，按预制体上配置的贴图顺序逐张淡入停留淡出，最后一张停在屏幕上等待整体淡出。
+    /// 闪屏面板，首张贴图启动时直接显示，随后按预制体上的顺序逐张切换，最后一张停在屏幕上等待整体淡出。
     /// <para>
     /// 贴图不进入图集，运行时从 <c>StreamingAssets/splash</c> 读原始 png 解码，
     /// 编辑器下找不到时回退到仓库里的 <c>design/splash</c> 源图目录。
@@ -125,7 +125,7 @@ namespace ST.Core.Launch
             bool hasLogo = m_RawImageLogo != null;
             if (hasLogo)
             {
-                m_RawImageLogo.color = new Color(1f, 1f, 1f, 0f);
+                m_RawImageLogo.color = new Color(1f, 1f, 1f, 1f);
             }
 
             bool hasTexture = m_LogoTextures.Count > 0;
@@ -159,11 +159,39 @@ namespace ST.Core.Launch
             m_CloseRoutine = StartCoroutine(PlayClose());
         }
 
-        /// <summary>按顺序播放全部贴图，最后一张保持可见直到整体淡出。</summary>
+        /// <summary>首张贴图立即显示，其余贴图按顺序淡入停留，最后一张保持可见直到整体淡出。</summary>
         IEnumerator PlayAll()
         {
             int textureCount = m_LogoTextures.Count;
+            int firstIndex = -1;
+            int lastIndex = -1;
             for (int i = 0; i < textureCount; ++i)
+            {
+                Texture2D texture = m_LogoTextures[i];
+                bool isTextureNull = texture == null;
+                if (isTextureNull)
+                {
+                    continue;
+                }
+
+                bool isFirstValidTexture = firstIndex < 0;
+                if (isFirstValidTexture)
+                {
+                    firstIndex = i;
+                }
+
+                lastIndex = i;
+            }
+
+            bool hasVisibleTexture = firstIndex >= 0;
+            if (!hasVisibleTexture)
+            {
+                m_PlayRoutine = null;
+                m_IsPlayFinished = true;
+                yield break;
+            }
+
+            for (int i = firstIndex; i <= lastIndex; ++i)
             {
                 Texture2D texture = m_LogoTextures[i];
                 bool isTextureNull = texture == null;
@@ -175,11 +203,20 @@ namespace ST.Core.Launch
                 m_RawImageLogo.texture = texture;
                 m_RawImageLogo.SetNativeSize();
 
-                yield return FadeAlpha(m_RawImageLogo, 0f, 1f, SplashDefine.k_FadeTime);
+                bool isFirstVisibleTexture = (i == firstIndex);
+                if (isFirstVisibleTexture)
+                {
+                    m_RawImageLogo.color = new Color(1f, 1f, 1f, 1f);
+                }
+                else
+                {
+                    yield return FadeAlpha(m_RawImageLogo, 0f, 1f, SplashDefine.k_FadeTime);
+                }
+
                 yield return new WaitForSecondsRealtime(GetHoldTime(i));
 
-                bool isLast = (i == (textureCount - 1));
-                if (isLast)
+                bool isLastVisibleTexture = (i == lastIndex);
+                if (isLastVisibleTexture)
                 {
                     continue;
                 }

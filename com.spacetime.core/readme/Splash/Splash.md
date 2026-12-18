@@ -22,8 +22,8 @@ Editor/Scripts/UI/
 
 ~~~text
 Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
-Assets/UI/Internal/Splash/lingren_base_splash_icon.png   第一张源图
-Assets/UI/Internal/Splash/lingren_sdk_logo_cg2.png       第二张源图
+Assets/UI/BuildAsset/Splash/lingren_sdk_logo_cg2.png     第一张源图（健康游戏忠告）
+Assets/UI/BuildAsset/Splash/lingren_base_splash_icon.png 第二张源图（发行商 logo）
 Assets/StreamingAssets/                                  构建同步产物，不进版本库
 ~~~
 
@@ -52,7 +52,7 @@ OpenLaunchShell 完成不代表画面消失，最后一张会停在屏幕上。C
 ~~~text
 SplashPanel（Canvas，1920×1080 设计尺寸）
   ├─ Background（RawImage，白色铺底）
-  └─ Logo（RawImage，显示闪屏贴图，初始全透明）
+  └─ Logo（RawImage，启动时立即显示首张闪屏贴图）
 ~~~
 
 面板组件上的序列化字段：
@@ -64,7 +64,7 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 | m_LogoPaths | 贴图文件名数组，按播放顺序 |
 | m_LogoTimes | 每张贴图的停留时长 |
 
-默认配置是 lingren_base_splash_icon.png 停留 2.5 秒，接着 lingren_sdk_logo_cg2.png 停留 3.5 秒，每张淡入淡出 0.25 秒。
+默认配置第一张是 lingren_sdk_logo_cg2.png（健康游戏忠告），启动时直接显示并停留 3.5 秒；随后切换到 lingren_base_splash_icon.png（发行商 logo），停留 2.5 秒。首张不从透明淡入，后续切换与整体关闭各淡入淡出 0.25 秒。
 
 面板实例化后在 Awake 里会把自身 RectTransform 强制铺满父节点，避免预制体挂在根 Canvas 下被驱动成 0 尺寸。
 
@@ -119,8 +119,7 @@ Unity.exe -batchmode -quit ^
 
 ## 尚未覆盖
 
-- 移动端原生覆盖闪屏与首帧跳过逻辑。
 - 闪屏期间展示资源加载进度。
 
-这两块在参考工程的 LaunchShellModule 里有实现，等平台扩展到移动端时再补。
+闪屏进度展示在参考工程的 LaunchShellModule 里有实现，后续需要时再补。
 
