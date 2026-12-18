@@ -136,7 +136,8 @@ static UIImageView* s_SPSplashOverlay = nil;
         return;
     }
 
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    // 闪屏由启动节点在首个 Update 中打开，保留遮罩到首张闪屏完成渲染后再移除。
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         [overlay removeFromSuperview];
         NSLog(@"[SPSplash] 首帧显示后已移除原生启动遮罩");
     });
