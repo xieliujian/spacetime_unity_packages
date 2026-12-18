@@ -1,5 +1,7 @@
 ﻿using UnityEngine;
 
+using ST.Core.Native;
+
 namespace ST.Core.UI
 {
     /// <summary>
@@ -154,18 +156,13 @@ namespace ST.Core.UI
             if (screenWidth <= 0 || screenHeight <= 0)
                 return default(ScreenCutoutInsets);
 
-#if UNITY_IOS && !UNITY_EDITOR
+#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
 
             ScreenCutoutInsets safeAreaInsets = GetSafeAreaInsets(safeArea, screenWidth, screenHeight);
-            ScreenCutoutInsets iosInsets = IOSScreenCutout.GetInsets();
-            ScreenCutoutInsets iosResult = ScreenCutoutInsets.Combine(safeAreaInsets, iosInsets);
-            return iosResult;
-
-#elif UNITY_ANDROID && !UNITY_EDITOR
-
-            ScreenCutoutInsets safeAreaInsets = GetSafeAreaInsets(safeArea, screenWidth, screenHeight);
-            ScreenCutoutInsets androidInsets = AndroidScreenCutout.GetInsets(screenWidth, screenHeight);
-            ScreenCutoutInsets result = ScreenCutoutInsets.Combine(safeAreaInsets, androidInsets);
+            NativeScreenInsets nativeInsets = NativeModule.GetSafeAreaInsets();
+            ScreenCutoutInsets bridgeInsets = new ScreenCutoutInsets(
+                nativeInsets.left, nativeInsets.right, nativeInsets.top, nativeInsets.bottom);
+            ScreenCutoutInsets result = ScreenCutoutInsets.Combine(safeAreaInsets, bridgeInsets);
             return result;
 
 #else

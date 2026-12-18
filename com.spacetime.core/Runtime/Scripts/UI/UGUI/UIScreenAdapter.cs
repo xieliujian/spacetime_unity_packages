@@ -237,7 +237,7 @@ namespace ST.Core.UI
 #if UNITY_IOS && !UNITY_EDITOR
                     STLogger.LogInfoF(
                         "[ScreenAdapter] screen={0}x{1} safeArea={2} cutout=L{3:0.#} R{4:0.#} T{5:0.#} B{6:0.#} scale={7:0.###} autoOffset={8} applied={9}",
-                        screenWidth, screenHeight, Screen.safeArea,
+                        m_ScreenWidth, m_ScreenHeight, Screen.safeArea,
                         m_LastCutoutInsets.left, m_LastCutoutInsets.right,
                         m_LastCutoutInsets.top, m_LastCutoutInsets.bottom,
                         canvas != null ? canvas.scaleFactor : 0f, autoOffset, offset);
