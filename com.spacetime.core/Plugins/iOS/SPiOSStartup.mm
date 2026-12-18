@@ -8,6 +8,50 @@
 
 static UIImageView* s_SPSplashOverlay = nil;
 
+static void SPConfigureAudioSessionPlayback(void)
+{
+    AVAudioSession* session = [AVAudioSession sharedInstance];
+    NSError* error = nil;
+    BOOL isCategorySet = [session setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault options:0 error:&error];
+    if (!isCategorySet)
+    {
+        NSLog(@"[SPAudio] 设置 AVAudioSessionCategoryPlayback 失败：%@", error);
+    }
+
+    error = nil;
+    BOOL isActive = [session setActive:YES error:&error];
+    if (!isActive)
+    {
+        NSLog(@"[SPAudio] 激活 AVAudioSession 失败：%@", error);
+    }
+
+    NSMutableArray<NSString*>* outputPorts = [NSMutableArray array];
+    for (AVAudioSessionPortDescription* port in session.currentRoute.outputs)
+    {
+        if (port.portType != nil)
+        {
+            [outputPorts addObject:port.portType];
+        }
+    }
+
+    NSLog(@"[SPAudio] AVAudioSession category=%@ mode=%@ active=%d volume=%.2f outputs=%@",
+        session.category, session.mode, isActive, session.outputVolume,
+        [outputPorts componentsJoinedByString:@","]);
+}
+
+extern "C" void STScreenConfigureAudioPlayback(void)
+{
+    if ([NSThread isMainThread])
+    {
+        SPConfigureAudioSessionPlayback();
+        return;
+    }
+
+    dispatch_sync(dispatch_get_main_queue(), ^{
+        SPConfigureAudioSessionPlayback();
+    });
+}
+
 @interface UnityAppController (SPSplashOverlay)
 - (void)sp_createUI;
 - (void)sp_showGameUI;
@@ -35,6 +79,13 @@ static UIImageView* s_SPSplashOverlay = nil;
         {
             method_exchangeImplementations(originalShowGameUI, overlayShowGameUI);
         }
+
+        [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification
+                                                          object:nil
+                                                           queue:[NSOperationQueue mainQueue]
+                                                      usingBlock:^(NSNotification* notification) {
+            SPConfigureAudioSessionPlayback();
+        }];
     });
 }
 
@@ -82,22 +133,7 @@ static UIImageView* s_SPSplashOverlay = nil;
 
 - (void)sp_configureAudioSession
 {
-    AVAudioSession* session = [AVAudioSession sharedInstance];
-    NSError* error = nil;
-    BOOL isCategorySet = [session setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeDefault options:0 error:&error];
-    if (!isCategorySet)
-    {
-        NSLog(@"[SPAudio] 设置 AVAudioSessionCategoryPlayback 失败：%@", error);
-    }
-
-    error = nil;
-    BOOL isActive = [session setActive:YES error:&error];
-    if (!isActive)
-    {
-        NSLog(@"[SPAudio] 激活 AVAudioSession 失败：%@", error);
-    }
-
-    NSLog(@"[SPAudio] AVAudioSession category=%@ mode=%@ active=%d", session.category, session.mode, isActive);
+    SPConfigureAudioSessionPlayback();
 }
 
 - (void)sp_installSplashOverlay

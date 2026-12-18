@@ -20,5 +20,8 @@
 
         /// <summary>通知原生层游戏闪屏首帧已经显示。</summary>
         void NotifySplashReady();
+
+        /// <summary>在启动音频系统前把 iOS 音频会话配置为游戏播放模式。</summary>
+        void PrepareAudioPlayback();
     }
 }

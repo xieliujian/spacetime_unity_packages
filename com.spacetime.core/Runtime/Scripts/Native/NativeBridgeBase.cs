@@ -34,5 +34,10 @@
         public virtual void NotifySplashReady()
         {
         }
+
+        /// <summary>默认不需要额外配置音频会话。</summary>
+        public virtual void PrepareAudioPlayback()
+        {
+        }
     }
 }

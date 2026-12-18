@@ -69,6 +69,13 @@
             currentBridge.NotifySplashReady();
         }
 
+        /// <summary>在启动音频系统前把 iOS 音频会话配置为游戏播放模式。</summary>
+        public static void PrepareAudioPlayback()
+        {
+            INativeBridge currentBridge = bridge;
+            currentBridge.PrepareAudioPlayback();
+        }
+
         /// <summary>按编译平台创建原生桥接。</summary>
         /// <returns>平台桥接实例。</returns>
         static INativeBridge CreateBridge()

@@ -12,6 +12,10 @@ namespace ST.Core.Native
         [DllImport("__Internal")]
         static extern void STScreenRemoveLaunchOverlay();
 
+        /// <summary>把 AVAudioSession 配置为 Playback 并激活输出。</summary>
+        [DllImport("__Internal")]
+        static extern void STScreenConfigureAudioPlayback();
+
         /// <summary>平台名称。</summary>
         public override string platformName
         {
@@ -57,6 +61,12 @@ namespace ST.Core.Native
         public override void NotifySplashReady()
         {
             STScreenRemoveLaunchOverlay();
+        }
+
+        /// <summary>在 FMOD 初始化前启用 iOS 游戏音频播放会话。</summary>
+        public override void PrepareAudioPlayback()
+        {
+            STScreenConfigureAudioPlayback();
         }
     }
 }
