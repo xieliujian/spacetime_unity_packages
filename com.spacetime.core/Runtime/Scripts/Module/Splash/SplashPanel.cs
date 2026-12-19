@@ -343,7 +343,7 @@ namespace ST.Core.Launch
             }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
-            byte[] androidContent = LRFileHandler.ReadAllBytes(fileName);
+            byte[] androidContent = AssetFileHandler.ReadAllBytes(fileName);
             bool hasAndroidContent = androidContent != null;
             if (hasAndroidContent)
             {

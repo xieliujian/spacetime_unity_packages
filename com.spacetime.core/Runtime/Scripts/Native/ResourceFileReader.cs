@@ -69,7 +69,7 @@ namespace ST.Core
                     return null;
                 }
 
-                byte[] androidContent = LRFileHandler.ReadAllBytes(relativePath);
+                byte[] androidContent = AssetFileHandler.ReadAllBytes(relativePath);
                 return androidContent;
 #else
                 return null;
@@ -124,7 +124,7 @@ namespace ST.Core
                     return false;
                 }
 
-                int fileLength = LRFileHandler.GetAssetFileLength(relativePath);
+                int fileLength = AssetFileHandler.GetAssetFileLength(relativePath);
                 bool isLengthValid = fileLength > 0;
                 return isLengthValid;
 #else

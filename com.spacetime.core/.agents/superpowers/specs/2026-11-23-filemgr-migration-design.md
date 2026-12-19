@@ -47,7 +47,7 @@
 | `TSingleton<T>` 懒加载单例 | LR.TSingleton | 无该基类 | 改静态类 |
 | `zstring` | FileMgr.cs:45 / 268 | 零引用 | 只保留 string 重载 |
 | `Debugger` `SafeFormat` | FileMgr 各处 | 只有 `STLogger` | 换日志入口 |
-| `LRFileHandler` `AndroidNative` | FilePath.cs:30 / FileMgr.cs:200 | 无原生库 | 抽 `IPlatformFileProvider` |
+| `LRFileHandler`（现 `AssetFileHandler`） `AndroidNative` | FilePath.cs:30 / FileMgr.cs:200 | 无原生库 | 抽 `IPlatformFileProvider` |
 | `ICSharpCode.SharpZipLib` | FileMgr.cs:8 | 未使用 | 删除 using |
 | `FileLogger` | UpdateModule/FileLogger.cs | 已有 `LogFileWriter` | 不迁移，复用 `LogFileWriter` |
 
@@ -358,7 +358,7 @@ public sealed class LRFileResolvePolicy : IFileResolvePolicy
 
 ### 8.4 Android 平台实现
 
-用 `LRFileHandler` 实现四个包内方法，`AndroidNative` 实现三个目录方法。全部调用点保持在 `UNITY_ANDROID && !UNITY_EDITOR` 内。
+用 `AssetFileHandler` 实现四个包内方法，`AndroidNative` 实现三个目录方法。全部调用点保持在 `UNITY_ANDROID && !UNITY_EDITOR` 内。
 
 ### 8.5 启动顺序
 

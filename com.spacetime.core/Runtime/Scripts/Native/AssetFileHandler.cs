@@ -7,25 +7,25 @@ using UnityEngine;
 namespace ST.Core.Native
 {
     /// <summary>APK 内 assets 的同步读取入口，原生实现来自 libspacetime_file.so。</summary>
-    public static class LRFileHandler
+    public static class AssetFileHandler
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
         /// <summary>原生库名，对应 Assets/Plugins/Android/libs 下的 libspacetime_file.so。</summary>
         const string DLL_NAME = "spacetime_file";
 
         /// <summary>Java 包装类名，必须与原生导出符号保持一致。</summary>
-        const string JAVA_CLASS_NAME = "com.lingren.gamety.LRFileHandler";
+        const string JAVA_CLASS_NAME = "com.spacetime.core.AssetFileHandler";
 
         /// <summary>是否已经把 AssetManager 交给原生库。</summary>
         static bool s_IsAssetManagerReady;
 
         /// <summary>取 APK 内相对路径文件长度，失败返回 -1。</summary>
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
-        static extern int LRFile_GetAssetFileLen(string relativePath);
+        static extern int AssetFile_GetAssetFileLen(string relativePath);
 
         /// <summary>把 APK 内文件读到调用方提供的原生内存，返回实际读取长度。</summary>
         [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)]
-        static extern int LRFile_ReadAssetFile(string relativePath, IntPtr nativeData, int offset, int len);
+        static extern int AssetFile_ReadAssetFile(string relativePath, IntPtr nativeData, int offset, int len);
 #endif
 
         /// <summary>当前平台是否支持同步读取 APK 内文件。</summary>
@@ -84,7 +84,7 @@ namespace ST.Core.Native
             }
 
             InitAssetManager();
-            int fileLength = LRFile_GetAssetFileLen(relativePath);
+            int fileLength = AssetFile_GetAssetFileLen(relativePath);
             bool isLengthInvalid = fileLength <= 0;
             if (isLengthInvalid)
             {
@@ -94,7 +94,7 @@ namespace ST.Core.Native
             IntPtr buffer = Marshal.AllocHGlobal(fileLength);
             try
             {
-                int readLength = LRFile_ReadAssetFile(relativePath, buffer, 0, fileLength);
+                int readLength = AssetFile_ReadAssetFile(relativePath, buffer, 0, fileLength);
                 bool isReadInvalid = readLength <= 0;
                 if (isReadInvalid)
                 {
@@ -127,7 +127,7 @@ namespace ST.Core.Native
             }
 
             InitAssetManager();
-            int fileLength = LRFile_GetAssetFileLen(relativePath);
+            int fileLength = AssetFile_GetAssetFileLen(relativePath);
             return fileLength;
 #else
             return -1;
