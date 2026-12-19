@@ -41,8 +41,7 @@ com.spacetime.core/
 │   ├── UIImageEffect.shader
 │   ├── UIImageEffectInput.hlsl
 │   ├── UIImageEffectForwardPass.hlsl
-│   ├── UIImageEffectFunctions.hlsl
-│   └── UIImageEffectVariants.shadervariants
+│   └── UIImageEffectFunctions.hlsl
 ├── Textures/UI/ImageEffect/
 │   ├── seamlessNoise.png
 │   ├── fire2.png
@@ -59,6 +58,11 @@ com.spacetime.core/
     ├── UIImageEffectMaterialInspector.cs
     ├── UIImageEffectMaterialInspector_Effects.cs
     └── UIImageEffectGradientDrawer.cs
+
+project/
+└── Assets/Shaders/UI/
+    ├── ShaderContainer.prefab
+    └── UIImageEffectVariants.shadervariants
 ```
 
 | 文件 | 职责 |
@@ -67,7 +71,7 @@ com.spacetime.core/
 | `UIImageEffectInput.hlsl` | 按关键字声明参数、贴图、UGUI 裁剪参数和实例化随机种子 |
 | `UIImageEffectForwardPass.hlsl` | 实现顶点变换、UV 处理、像素效果链和 UGUI 裁剪 |
 | `UIImageEffectFunctions.hlsl` | 模糊、随机数、范围映射等公共 HLSL 函数 |
-| `UIImageEffectVariants.shadervariants` | 收集 46 项单效果、常用组合和运行时图集归一化变体 |
+| `project/Assets/Shaders/UI/UIImageEffectVariants.shadervariants` | 工程侧变体集合，收集 46 项单效果、常用组合和运行时图集归一化变体 |
 | `UIImageEffect.cs` | 生命周期、`IMaterialModifier`、动态材质切换、Shader 注册与公开接口 |
 | `UIImageEffect_Config.cs` | 46 项效果的序列化字段、公开属性、关键字和属性 ID |
 | `UIImageEffect_Override.cs` | 把已启用效果写入动态材质 |
@@ -116,8 +120,8 @@ Shader 同时保留 `CHANGECOLOR2_ON`、`CHANGECOLOR3_ON`、`OUTBASE8DIR_ON`、
 ## 四、打包与运行时注册
 
 ```text
-ShaderBuilder 扫描 core 包
-  → 收集 Shader 与 ShaderVariantCollection
+ShaderBuilder 扫描 core 包与 project 容器目录
+  → 收集 core Shader 与 project ShaderVariantCollection
     → 更新 project/Assets/Shaders/UI/ShaderContainer.prefab
       → 打入 depend/shader_ui.assetbundle
 
@@ -142,9 +146,11 @@ UIImageEffect.RefreshEffect()
 编辑器模式和未经过 `ShaderContainer` 注册的场景会由 `Shader.Find` 回退查找
 `SpaceTime/UI/ImageEffect`。正式 Bundle 运行时应由上述注册流程注入引用。
 
-`UIImageEffectVariants.shadervariants` 默认收集 46 项单效果、运行时图集归一化组合和若干常用
-叠加组合，并覆盖运行时字段控制的 8 个子关键字。新增效果组合时，应把组合加入该集合，或
-保存带有关键字的材质资源，确保对应变体进入包体。
+`UIImageEffectVariants.shadervariants` 保存在 project 工程的
+`Assets/Shaders/UI/`，不随 core 包维护。`ShaderBuilder` 从 project 容器目录收集
+`ShaderVariantCollection` 并打入 UI Bundle。当前集合收集 46 项单效果、运行时图集归一化
+组合和若干常用叠加组合，并覆盖运行时字段控制的 8 个子关键字。新增效果组合时，应把组合
+加入 project 中的集合，或保存带有关键字的材质资源，确保对应变体进入包体。
 
 ---
 
@@ -247,7 +253,7 @@ Renderer 路径会先读取并保留已有属性块内容；UGUI Image 使用默
 | 图集 Sprite | 打包 Atlas 与 tight packing 下 `_MinXUV` 等范围正确，不采到图集外像素 |
 | 私有材质实例 | 多个节点共享同一源材质时，运行时图集 UV 不互相覆盖 |
 | ShaderContainer | UI 容器包含 ImageEffect Shader，运行时注册成功 |
-| ShaderVariantCollection | UI Bundle 携带 `UIImageEffectVariants.shadervariants` |
+| ShaderVariantCollection | project 的 `Assets/Shaders/UI/UIImageEffectVariants.shadervariants` 被打入 UI Bundle |
 | 模块关闭 | `UIDefaultShader.Reset()` 清理静态 ImageEffect Shader 引用 |
 
 ---

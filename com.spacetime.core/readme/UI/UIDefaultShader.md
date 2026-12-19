@@ -146,7 +146,7 @@ return !opaque && untaggedShaderName == "UI/Default" && shader == Canvas.GetDefa
 
 当前落地的是 `Default` 族，目录内容为 `Shaders/UI/Default/UIDefault.shader` 和 `Shaders/UI/Default/UIDefault/` 下的两个 hlsl 文件。`UIDefaultShader.Register()` 查找 `SpaceTime/UI/Default` 并调用 `Graphic.SetDefaultGraphicShader`，UI prefab 与工程侧都不需要维护 `UIDefault.mat`。`Text`、`Progress`、`Mask`、`Effect` 等族目录在对应 shader 搬进包时再建，避免出现空目录。
 
-`ShaderBuilder` 按 `Shaders/UI` 递归收集 Shader、ComputeShader 与 Material，族目录只影响组织方式。当前 `Default` 族只包含 shader 和实现文件，不包含默认材质。
+`ShaderBuilder` 从 core 的 `Shaders/UI` 递归收集 Shader、ComputeShader 与 Material，并从 project 的 `Assets/Shaders/<大类>` 收集 ShaderContainer 与 ShaderVariantCollection，族目录只影响组织方式。当前 `Default` 族只包含 shader 和实现文件，不包含默认材质。
 
 材质面板通过 `CustomEditor "LWGUI.LWGUI"` 使用 LWGUI 分组，属性按基础、混合与裁剪、模板三组排布，依赖工程内的 LWGUI-2.x 包。工程缺少 LWGUI 时 Unity 回退默认材质面板，shader 渲染不受影响。
 

@@ -43,14 +43,14 @@ project 工程按四个大类分别维护一个 `ShaderContainer.prefab`：
 | Scene | `Assets/Shaders/Scene/ShaderContainer.prefab` | `depend/shader_scene.assetbundle` |
 | UI | `Assets/Shaders/UI/ShaderContainer.prefab` | `depend/shader_ui.assetbundle` |
 
-每个容器保存本大类的 `Shader[]` 与 `ComputeShader[]`。容器 prefab 由 project 工程持有，保存在模板仓库的 `client/project/Assets/Shaders/`，core 包只保留 Shader 源码。
+每个容器保存本大类的 `Shader[]` 与 `ComputeShader[]`。容器 prefab 与 `ShaderVariantCollection` 由 project 工程持有，保存在模板仓库的 `client/project/Assets/Shaders/`，core 包只保留 Shader 源码。
 
 `ShaderBuilder.Prepare()` 从 `SHADER_CONTAINER_OUTPUT_ROOT` 读取 project 容器根目录，默认 `Assets/Shaders`，再调用 `ShaderContainerBuilder.RefreshAll()`：
 
 1. 扫描 core 包中每个大类目录下的 Shader 与 ComputeShader。
 2. 更新 project 对应 `Assets/Shaders/<大类>/ShaderContainer.prefab` 的序列化数组。
 3. 保留已有 prefab 根节点与组件 ID，避免无意义差异。
-4. ShaderBuilder 将容器与 Shader 放入同一大类 Bundle。
+4. ShaderBuilder 将容器、Shader 与 project 中的 `ShaderVariantCollection` 放入同一大类 Bundle。
 
 ---
 
@@ -136,6 +136,8 @@ depend/shader_scene.assetbundle
 
 depend/shader_ui.assetbundle
   UIDefault.shader
+  UIImageEffect.shader
+  UIImageEffectVariants.shadervariants
   ShaderContainer.prefab
 ```
 

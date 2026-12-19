@@ -551,11 +551,13 @@
       <div class="flow">
         <div class="flow-step"><div class="step-no">1</div><div><strong>ShaderBuilder.Prepare()</strong><span>打包前刷新四个大类容器</span></div></div><div class="flow-arrow">↓</div>
         <div class="flow-step"><div class="step-no">2</div><div><strong>ShaderContainerBuilder.RefreshAll()</strong><span>扫描 core Shader 与 ComputeShader，刷新 project 对应容器</span></div></div><div class="flow-arrow">↓</div>
-        <div class="flow-step"><div class="step-no">3</div><div><strong>BuildAssetBundles</strong><span>容器与 Shader 写入 depend/shader_&lt;大类&gt;.assetbundle</span></div></div>
+        <div class="flow-step"><div class="step-no">3</div><div><strong>BuildAssetBundles</strong><span>容器、Shader 与 project 的 ShaderVariantCollection 写入 depend/shader_&lt;大类&gt;.assetbundle</span></div></div>
       </div>
       <h2>UI 阶段</h2><div class="flow"><div class="flow-step"><div class="step-no">1</div><div><strong>spacetime_template_Windows_Res_UI</strong><span>基于已生成的 Shader 资源构建 UI Bundle</span></div></div><div class="flow-arrow">↓</div><div class="flow-step"><div class="step-no">2</div><div><strong>UI prefab</strong><span>保持空 m_Material，依赖运行时目标 Shader</span></div></div></div>
       <h2>Windows builds.txt 示例</h2><pre><code>depend/shader_ui.assetbundle
   UIDefault.shader
+  UIImageEffect.shader
+  UIImageEffectVariants.shadervariants
   ShaderContainer.prefab
 
 depend/shader_scene.assetbundle
