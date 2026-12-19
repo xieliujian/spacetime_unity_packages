@@ -6,12 +6,12 @@ using UnityEngine;
 
 namespace ST.Core.Native
 {
-    /// <summary>APK 内 assets 的同步读取入口，原生实现来自 liblrfile.so。</summary>
+    /// <summary>APK 内 assets 的同步读取入口，原生实现来自 libspacetime_file.so。</summary>
     public static class LRFileHandler
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
-        /// <summary>原生库名，对应 Assets/Plugins/Android/libs 下的 liblrfile.so。</summary>
-        const string DLL_NAME = "lrfile";
+        /// <summary>原生库名，对应 Assets/Plugins/Android/libs 下的 libspacetime_file.so。</summary>
+        const string DLL_NAME = "spacetime_file";
 
         /// <summary>Java 包装类名，必须与原生导出符号保持一致。</summary>
         const string JAVA_CLASS_NAME = "com.lingren.gamety.LRFileHandler";
