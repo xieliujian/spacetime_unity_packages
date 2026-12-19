@@ -675,5 +675,6 @@
 //LR MODIFY 支持UI裁剪
 
                 return col;
+            }
 
 #endif
