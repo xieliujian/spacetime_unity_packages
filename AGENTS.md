@@ -31,5 +31,8 @@
 - 下载文件先进入 `persistentDataPath4Temp` 的版本暂存路径，校验成功后才能原子替换到 `persistentDataPath4Res`。只写入磁盘但未写入 `external_file_list.txt` 的文件不得作为有效外存资源。
 - `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。VFS Redirect 必须保留 Redirect 名称、偏移和长度语义。
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
-- 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。需要展示更新状态时使用 prefab 中已有节点或由业务模块绑定。
+- 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
+- Core 只暴露热更状态快照、事件和重试入口。面板脚本放在业务层并由 `UIModule` 管理，不得让 `com.spacetime.core` 引用 `LoginModule`、`ShellPanel`、预制体或其他业务 UI 类型。
+- `LoginFormalPanel` 左下角版号保持纯展示，不添加点击事件，不复制参考工程连续点击 20 次切换内部列表或重启内核的逻辑。需要显示资源版本时可扩展版本文本，但不得从登录界面重新触发资源更新。
+- 参考工程 `ShellProgressPanel` 只用于参考进度、提示、百分比和错误信息的组织方式。禁止复制 `SoulEngine`、`SoulMonoBehaviour`、运行时添加 `GraphicRaycaster` 和隐藏多次点击展开详情等实现。
 - 测试放在 `com.spacetime.core/Tests/Editor/` 或测试框架既有目录，覆盖严格协议解析、清单比较、外部记录恢复、路径安全、下载校验、重载事件和 VFS 寻址。真机验证单独记录 Android、iOS 明文 HTTP 和本地网络权限。
