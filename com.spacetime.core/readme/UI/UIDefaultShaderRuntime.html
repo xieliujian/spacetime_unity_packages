@@ -537,7 +537,7 @@
       <h2>核心约定</h2>
       <div class="cards cards-two">
         <article class="card"><h3>prefab 不写材质</h3><p>Image 等默认图元继续保存 <code>m_Material: {fileID: 0}</code>。</p></article>
-        <article class="card"><h3>按大类维护容器</h3><p>Character、Particle、Scene、UI 各有一个已提交的 <code>ShaderContainer.prefab</code>。</p></article>
+        <article class="card"><h3>project 按大类维护容器</h3><p>Character、Particle、Scene、UI 各有一个位于 project 的 <code>Assets/Shaders/&lt;大类&gt;/ShaderContainer.prefab</code>。</p></article>
         <article class="card"><h3>运行时查找一次</h3><p><code>UIModule.DoInit()</code> 从 UI Shader Bundle 加载容器并注册默认 Shader。</p></article>
         <article class="card"><h3>无需 Always Included</h3><p>Shader 通过大类容器与 Bundle 依赖加载，不扩大全部包的常驻内容。</p></article>
       </div>
@@ -550,7 +550,7 @@
       <h2>Shader 阶段</h2>
       <div class="flow">
         <div class="flow-step"><div class="step-no">1</div><div><strong>ShaderBuilder.Prepare()</strong><span>打包前刷新四个大类容器</span></div></div><div class="flow-arrow">↓</div>
-        <div class="flow-step"><div class="step-no">2</div><div><strong>ShaderContainerBuilder.RefreshAll()</strong><span>扫描 Shader 与 ComputeShader，更新 existing prefab ID</span></div></div><div class="flow-arrow">↓</div>
+        <div class="flow-step"><div class="step-no">2</div><div><strong>ShaderContainerBuilder.RefreshAll()</strong><span>扫描 core Shader 与 ComputeShader，刷新 project 对应容器</span></div></div><div class="flow-arrow">↓</div>
         <div class="flow-step"><div class="step-no">3</div><div><strong>BuildAssetBundles</strong><span>容器与 Shader 写入 depend/shader_&lt;大类&gt;.assetbundle</span></div></div>
       </div>
       <h2>UI 阶段</h2><div class="flow"><div class="flow-step"><div class="step-no">1</div><div><strong>spacetime_template_Windows_Res_UI</strong><span>基于已生成的 Shader 资源构建 UI Bundle</span></div></div><div class="flow-arrow">↓</div><div class="flow-step"><div class="step-no">2</div><div><strong>UI prefab</strong><span>保持空 m_Material，依赖运行时目标 Shader</span></div></div></div>
@@ -580,8 +580,8 @@ depend/shader_scene.assetbundle
 
     <section id="panel-scope" role="tabpanel" aria-labelledby="tab-scope" tabindex="0" hidden>
       <div class="hero"><p class="eyebrow">04 · CONTAINERS</p><h1>四类 ShaderContainer</h1><p class="lead">每个大类容器只保存本目录下的 Shader 与 ComputeShader，Bundle 与容器一一对应。</p></div>
-      <div class="table-wrap"><table><thead><tr><th>大类</th><th>容器</th><th>Bundle</th></tr></thead><tbody><tr><td>Character</td><td>Shaders/Character/ShaderContainer.prefab</td><td>depend/shader_character.assetbundle</td></tr><tr><td>Particle</td><td>Shaders/Particle/ShaderContainer.prefab</td><td>depend/shader_particle.assetbundle</td></tr><tr><td>Scene</td><td>Shaders/Scene/ShaderContainer.prefab</td><td>depend/shader_scene.assetbundle</td></tr><tr><td>UI</td><td>Shaders/UI/ShaderContainer.prefab</td><td>depend/shader_ui.assetbundle</td></tr></tbody></table></div>
-      <h2>提交规则</h2><ul><li>4 个 <code>ShaderContainer.prefab</code> 通过独立仓库 <code>spacetime_unity_packages</code> 提交。</li><li>模板仓库只记录子模块指针。</li><li>打包前自动刷新容器内容，已有 prefab 的根节点与组件 ID 保持不变。</li><li>容器重复刷新应产生零差异。</li></ul>
+      <div class="table-wrap"><table><thead><tr><th>大类</th><th>容器</th><th>Bundle</th></tr></thead><tbody><tr><td>Character</td><td>Assets/Shaders/Character/ShaderContainer.prefab</td><td>depend/shader_character.assetbundle</td></tr><tr><td>Particle</td><td>Assets/Shaders/Particle/ShaderContainer.prefab</td><td>depend/shader_particle.assetbundle</td></tr><tr><td>Scene</td><td>Assets/Shaders/Scene/ShaderContainer.prefab</td><td>depend/shader_scene.assetbundle</td></tr><tr><td>UI</td><td>Assets/Shaders/UI/ShaderContainer.prefab</td><td>depend/shader_ui.assetbundle</td></tr></tbody></table></div>
+      <h2>提交规则</h2><ul><li>4 个 <code>ShaderContainer.prefab</code> 归属 project 工程，保存在模板仓库的 <code>client/project/Assets/Shaders/</code>。</li><li>core 包只保留 Shader 源码，不再生成或提交容器 prefab。</li><li>打包前从 <code>SHADER_CONTAINER_OUTPUT_ROOT</code> 读取项目输出根目录并刷新容器，已有 prefab 的根节点与组件 ID 保持不变。</li><li>容器重复刷新应产生零差异。</li></ul>
       <div class="callout danger"><strong>Always Included Shaders</strong><p>不把 Shader 加入常驻列表。容器、Shader 和 UI Bundle 通过正常依赖加载。</p></div>
     </section>
 
@@ -589,7 +589,7 @@ depend/shader_scene.assetbundle
       <div class="hero"><p class="eyebrow">05 · VERIFY</p><h1>Windows 资源验证</h1><p class="lead">Windows Jenkins 按 Shader、UI 顺序分别构建资源和发布 Bundle。</p></div>
       <h2>构建顺序</h2><ol class="steps"><li><code>spacetime_template_Windows_Res_Shader</code></li><li>检查四个大类 Shader Bundle 和容器</li><li><code>spacetime_template_Windows_Res_UI</code></li><li>检查 UI Bundle 与资源数据库</li></ol>
       <h2>验证清单</h2><ul class="checklist"><li>core 包和工程均不存在 <code>UIDefault.mat</code>。</li><li>UI prefab 的默认图元保持空 <code>m_Material</code>。</li><li>四个大类各有一个 <code>ShaderContainer.prefab</code>。</li><li><code>builds.txt</code> 中每个大类 Bundle 均包含对应容器。</li><li>UI 容器能够找到 <code>SpaceTime/UI/Default</code>。</li><li>运行时注册生命周期内只执行一次，关闭时恢复。</li><li>TMP 文本使用字体材质，Canvas 刷新无容量异常。</li><li><code>m_AlwaysIncludedShaders</code> 不包含该 Shader。</li></ul>
-      <h2>常见问题</h2><details open><summary>源码 Inspector 的 Material 为什么为空？</summary><p>UI prefab 不保存材质。运行时通过 ShaderContainer 修改 UGUI 静态默认材质，Inspector 编辑器预览由 Editor 脚本单独更新。</p></details><details><summary>为什么每个大类一个容器？</summary><p>容器只收集本目录 Shader，Bundle 依赖范围清晰，运行时查找也无需加载全部大类的 Shader 表。</p></details><details><summary>容器什么时候生成？</summary><p>ShaderBuilder.Prepare() 在 Shader 打包前自动刷新。容器 prefab 本身提交到独立包仓库。</p></details>
+      <h2>常见问题</h2><details open><summary>源码 Inspector 的 Material 为什么为空？</summary><p>UI prefab 不保存材质。运行时通过 ShaderContainer 修改 UGUI 静态默认材质，Inspector 编辑器预览由 Editor 脚本单独更新。</p></details><details><summary>为什么每个大类一个容器？</summary><p>容器只收集本目录 Shader，Bundle 依赖范围清晰，运行时查找也无需加载全部大类的 Shader 表。</p></details><details><summary>容器什么时候生成？</summary><p>ShaderBuilder.Prepare() 在 Shader 打包前自动刷新 project 的 <code>Assets/Shaders/</code>，容器 prefab 由模板仓库维护。</p></details>
       <h2>相关源码</h2><div class="source-list"><a href="../../Runtime/Scripts/UI/UIDefaultShader.cs">UIDefaultShader.cs<span>运行时默认 Shader 注册</span></a><a href="../../Runtime/Scripts/ResourceLoad/Shader/ShaderContainer.cs">ShaderContainer.cs<span>大类 Shader 查找器</span></a><a href="../../Editor/Scripts/Build/Builders/ShaderContainerBuilder.cs">ShaderContainerBuilder.cs<span>容器生成与刷新</span></a><a href="UIDefaultShaderRuntime.md">UIDefaultShaderRuntime.md<span>Markdown 版本</span></a></div>
     </section>
 

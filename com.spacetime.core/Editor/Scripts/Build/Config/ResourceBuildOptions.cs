@@ -19,6 +19,11 @@ namespace ST.Core
         /// <summary>输出根目录，使用绝对路径。</summary>
         string m_OutputRootPath = string.Empty;
 
+        #region LR Modify xlj ShaderContainer归属project
+        /// <summary>【新】ShaderContainer 在 project AssetDatabase 中的输出根目录。</summary>
+        string m_ShaderContainerOutputRoot = ShaderBuildConfig.DEFAULT_SHADER_CONTAINER_OUTPUT_ROOT;
+        #endregion
+
         /// <summary>打包前是否清空输出根目录。</summary>
         bool m_IsCleanOutput;
 
@@ -62,6 +67,15 @@ namespace ST.Core
             get { return m_OutputRootPath; }
             set { m_OutputRootPath = value; }
         }
+
+        #region LR Modify xlj ShaderContainer归属project
+        /// <summary>【新】ShaderContainer 在 project AssetDatabase 中的输出根目录。</summary>
+        public string shaderContainerOutputRoot
+        {
+            get { return m_ShaderContainerOutputRoot; }
+            set { m_ShaderContainerOutputRoot = value; }
+        }
+        #endregion
 
         /// <summary>打包前是否清空输出根目录。</summary>
         public bool isCleanOutput

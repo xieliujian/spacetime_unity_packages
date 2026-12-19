@@ -26,7 +26,12 @@ namespace ST.Core
         /// <param name="context">本次打包上下文。</param>
         public override void Prepare(ResourceBuildContext context)
         {
-            ShaderContainerBuilder.RefreshAll();
+            #region LR Modify xlj ShaderContainer归属project
+            // ShaderContainerBuilder.RefreshAll(); 【旧】
+            ResourceBuildOptions buildOptions = context.options; // 【新】读取本次打包参数
+            string containerOutputRoot = buildOptions.shaderContainerOutputRoot; // 【新】project 容器根目录
+            ShaderContainerBuilder.RefreshAll(containerOutputRoot); // 【新】只刷新 project 目录
+            #endregion
         }
 
         /// <summary>判断 Bundle 是否属于 shader 共享依赖。</summary>
@@ -66,26 +71,36 @@ namespace ST.Core
             }
 
             HashSet<string> usedAssets = CollectUsedAssets(result);
+            #region LR Modify xlj ShaderContainer归属project
+            ResourceBuildOptions buildOptions = context.options; // 【新】读取本次打包参数
+            string containerOutputRoot = buildOptions.shaderContainerOutputRoot; // 【新】project 容器根目录
+            #endregion
             ShaderBundleGroup[] groups = ShaderBuildConfig.groups;
             for (int i = 0; i < groups.Length; ++i)
             {
                 ShaderBundleGroup group = groups[i];
-                string directory = ShaderBuildConfig.GetGroupDirectory(group);
-                bool isFolderValid = AssetDatabase.IsValidFolder(directory);
+                #region LR Modify xlj ShaderContainer归属project
+                // string directory = ShaderBuildConfig.GetGroupDirectory(group); 【旧】
+                string sourceDirectory = ShaderBuildConfig.GetGroupDirectory(group); // 【新】Shader 源码目录
+                string containerDirectory = ShaderBuildConfig.GetContainerDirectory(
+                    containerOutputRoot, group); // 【新】project 容器目录
+                #endregion
+                bool isFolderValid = AssetDatabase.IsValidFolder(sourceDirectory);
                 if (!isFolderValid)
                 {
                     string message = string.Format(
-                        BuildDefine.LOG_SHADER_GROUP_MISSING, group.name, directory);
+                        BuildDefine.LOG_SHADER_GROUP_MISSING, group.name, sourceDirectory);
                     context.AddWarning(message);
                     continue;
                 }
 
-                List<string> assets = FindShaderAssets(directory, usedAssets, context);
+                List<string> assets = FindShaderAssets(sourceDirectory, containerDirectory,
+                    usedAssets, context);
                 bool isAssetsEmpty = assets.Count == 0;
                 if (isAssetsEmpty)
                 {
                     string message = string.Format(
-                        BuildDefine.LOG_SHADER_GROUP_EMPTY, group.name, directory);
+                        BuildDefine.LOG_SHADER_GROUP_EMPTY, group.name, sourceDirectory);
                     context.AddWarning(message);
                     continue;
                 }
@@ -126,30 +141,54 @@ namespace ST.Core
         }
 
         /// <summary>按 Shader、ComputeShader 与 Material 类型收集目录资产。</summary>
-        /// <param name="directory">AssetDatabase 目录。</param>
+        #region LR Modify xlj ShaderContainer归属project
+        // /// <param name="directory">AssetDatabase 目录。</param> 【旧】
+        /// <param name="sourceDirectory">【新】Shader 与 ComputeShader 源码目录。</param>
+        /// <param name="containerDirectory">【新】project 分组容器输出目录。</param>
+        #endregion
         /// <param name="usedAssets">已被占用的资产路径。</param>
         /// <param name="context">本次打包上下文。</param>
         /// <returns>按路径排序的资产列表。</returns>
-        List<string> FindShaderAssets(string directory, HashSet<string> usedAssets,
-            ResourceBuildContext context)
+        #region LR Modify xlj ShaderContainer归属project
+        // List<string> FindShaderAssets(string directory, HashSet<string> usedAssets,
+        //     ResourceBuildContext context) 【旧】
+        List<string> FindShaderAssets(string sourceDirectory, string containerDirectory,
+            HashSet<string> usedAssets, ResourceBuildContext context)
+        #endregion
         {
             List<string> assets = new List<string>(CommonDefine.s_ListConst_16);
-            CollectAssetsByType("t:Shader", directory, usedAssets, context, assets);
-            CollectAssetsByType("t:ComputeShader", directory, usedAssets, context, assets);
-            AddShaderContainer(directory, usedAssets, assets);
+            #region LR Modify xlj ShaderContainer归属project
+            // CollectAssetsByType("t:Shader", directory, usedAssets, context, assets); 【旧】
+            CollectAssetsByType("t:Shader", sourceDirectory, usedAssets, context, assets); // 【新】
+            // CollectAssetsByType("t:ComputeShader", directory, usedAssets, context, assets); 【旧】
+            CollectAssetsByType("t:ComputeShader", sourceDirectory, usedAssets, context, assets); // 【新】
+            // AddShaderContainer(directory, usedAssets, assets); 【旧】
+            AddShaderContainer(containerDirectory, usedAssets, assets); // 【新】加入 project 容器
+            #endregion
             // 材质随 Shader 一起进包，UI prefab 引用该材质后即可生成对 Shader Bundle 的依赖。
-            CollectAssetsByType("t:Material", directory, usedAssets, context, assets);
+            #region LR Modify xlj ShaderContainer归属project
+            // CollectAssetsByType("t:Material", directory, usedAssets, context, assets); 【旧】
+            CollectAssetsByType("t:Material", sourceDirectory, usedAssets, context, assets); // 【新】
+            #endregion
             assets.Sort(StringComparer.Ordinal);
             return assets;
         }
 
-        /// <summary>把大类 ShaderContainer 预制体加入同一 Shader Bundle。</summary>
-        /// <param name="directory">大类 Shader 目录。</param>
+        #region LR Modify xlj ShaderContainer归属project
+        // /// <summary>把大类 ShaderContainer 预制体加入同一 Shader Bundle。</summary> 【旧】
+        /// <summary>【新】把 project 分组 ShaderContainer 预制体加入同一 Shader Bundle。</summary>
+        // /// <param name="directory">大类 Shader 目录。</param> 【旧】
+        /// <param name="containerDirectory">【新】project 分组容器目录。</param>
+        #endregion
         /// <param name="usedAssets">已被占用的资产路径。</param>
         /// <param name="assets">接收资产路径的列表。</param>
-        static void AddShaderContainer(string directory, HashSet<string> usedAssets, List<string> assets)
+        static void AddShaderContainer(string containerDirectory, HashSet<string> usedAssets,
+            List<string> assets)
         {
-            string containerPath = directory + "/ShaderContainer.prefab";
+            #region LR Modify xlj ShaderContainer归属project
+            // string containerPath = directory + "/ShaderContainer.prefab"; 【旧】
+            string containerPath = containerDirectory + "/ShaderContainer.prefab"; // 【新】
+            #endregion
             bool isContainerExists = AssetDatabase.LoadAssetAtPath<GameObject>(containerPath) != null;
             bool isUsed = usedAssets.Contains(containerPath) || assets.Contains(containerPath);
             bool shouldAdd = isContainerExists && !isUsed;

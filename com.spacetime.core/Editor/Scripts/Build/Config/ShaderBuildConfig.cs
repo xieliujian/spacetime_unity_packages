@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace ST.Core
 {
@@ -72,6 +72,11 @@ namespace ST.Core
         /// <summary>spacetime core 的 Shader 根目录。</summary>
         public const string CORE_SHADER_ROOT = "Packages/com.spacetime.core/Shaders";
 
+        #region LR Modify xlj ShaderContainer归属project
+        /// <summary>【新】project 工程默认的 ShaderContainer 输出根目录。</summary>
+        public const string DEFAULT_SHADER_CONTAINER_OUTPUT_ROOT = "Assets/Shaders";
+        #endregion
+
         /// <summary>默认分组：character、particle、scene、ui。</summary>
         static readonly ShaderBundleGroup[] s_Groups = new ShaderBundleGroup[]
         {
@@ -95,6 +100,51 @@ namespace ST.Core
             string directory = CORE_SHADER_ROOT + "/" + group.directory;
             return directory;
         }
+
+        #region LR Modify xlj ShaderContainer归属project
+        /// <summary>返回分组在 project 工程中的 ShaderContainer 输出目录。</summary>
+        /// <param name="outputRoot">ShaderContainer 输出根目录，必须是 Assets 下的路径。</param>
+        /// <param name="group">Shader 分组。</param>
+        /// <returns>形如 Assets/Shaders/UI 的容器输出目录。</returns>
+        public static string GetContainerDirectory(string outputRoot, ShaderBundleGroup group)
+        {
+            string activeRoot = outputRoot;
+            bool isRootMissing = string.IsNullOrEmpty(activeRoot);
+            if (isRootMissing)
+            {
+                activeRoot = DEFAULT_SHADER_CONTAINER_OUTPUT_ROOT;
+            }
+
+            string normalizedRoot = activeRoot.Replace('\\', '/').TrimEnd('/');
+            bool isAssetsRoot = string.Equals(normalizedRoot, "Assets", StringComparison.Ordinal);
+            bool isAssetsChild = normalizedRoot.StartsWith("Assets/", StringComparison.Ordinal);
+            string[] rootParts = normalizedRoot.Split('/');
+            bool hasInvalidPart = false;
+            for (int i = 0; i < rootParts.Length; i++)
+            {
+                string rootPart = rootParts[i];
+                bool isEmptyPart = string.IsNullOrEmpty(rootPart);
+                bool isParentPart = string.Equals(rootPart, ".", StringComparison.Ordinal)
+                    || string.Equals(rootPart, "..", StringComparison.Ordinal);
+                bool isInvalidPart = isEmptyPart || isParentPart;
+                if (isInvalidPart)
+                {
+                    hasInvalidPart = true;
+                    break;
+                }
+            }
+
+            bool isAssetsPath = isAssetsRoot || isAssetsChild;
+            bool isRootValid = isAssetsPath && !hasInvalidPart;
+            if (!isRootValid)
+            {
+                throw new ArgumentException("ShaderContainer 输出根目录必须位于 Assets 下。", "outputRoot");
+            }
+
+            string directory = normalizedRoot + "/" + group.directory;
+            return directory;
+        }
+        #endregion
     }
 }
 

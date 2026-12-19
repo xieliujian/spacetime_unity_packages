@@ -91,6 +91,11 @@
         public const string ARG_SCOPES = "-resourceScopes"; // 新式类别参数
         public const string ARG_CLEAN = "-resourceClean"; // 打包前清空输出目录
 
+        #region LR Modify xlj ShaderContainer归属project
+        public const string ARG_SHADER_CONTAINER_OUTPUT_ROOT =
+            "SHADER_CONTAINER_OUTPUT_ROOT"; // 【新】ShaderContainer 在 project 内的输出根目录
+        #endregion
+
         // 平台文本值
         public const string PLATFORM_VALUE_ANDROID = "android"; // Android 平台文本
         public const string PLATFORM_VALUE_IOS = "ios"; // iOS 平台文本

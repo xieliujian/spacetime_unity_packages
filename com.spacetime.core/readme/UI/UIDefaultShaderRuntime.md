@@ -20,7 +20,7 @@ m_Material: {fileID: 0}
 
 ```text
 Shader 打包
-  → 按大类刷新 ShaderContainer.prefab
+  → 按大类刷新 project/Assets/Shaders/<大类>/ShaderContainer.prefab
     → 生成 depend/shader_<大类>.assetbundle
 
 UI 运行
@@ -34,21 +34,21 @@ UI 运行
 
 ## 二、ShaderContainer
 
-core 包按四个大类分别维护一个 `ShaderContainer.prefab`：
+project 工程按四个大类分别维护一个 `ShaderContainer.prefab`：
 
 | 大类 | 容器路径 | Bundle |
 |------|------|------|
-| Character | `Shaders/Character/ShaderContainer.prefab` | `depend/shader_character.assetbundle` |
-| Particle | `Shaders/Particle/ShaderContainer.prefab` | `depend/shader_particle.assetbundle` |
-| Scene | `Shaders/Scene/ShaderContainer.prefab` | `depend/shader_scene.assetbundle` |
-| UI | `Shaders/UI/ShaderContainer.prefab` | `depend/shader_ui.assetbundle` |
+| Character | `Assets/Shaders/Character/ShaderContainer.prefab` | `depend/shader_character.assetbundle` |
+| Particle | `Assets/Shaders/Particle/ShaderContainer.prefab` | `depend/shader_particle.assetbundle` |
+| Scene | `Assets/Shaders/Scene/ShaderContainer.prefab` | `depend/shader_scene.assetbundle` |
+| UI | `Assets/Shaders/UI/ShaderContainer.prefab` | `depend/shader_ui.assetbundle` |
 
-每个容器保存本大类的 `Shader[]` 与 `ComputeShader[]`。容器 prefab 是提交到 `spacetime_unity_packages` 独立仓库的正式资源。
+每个容器保存本大类的 `Shader[]` 与 `ComputeShader[]`。容器 prefab 由 project 工程持有，保存在模板仓库的 `client/project/Assets/Shaders/`，core 包只保留 Shader 源码。
 
-`ShaderBuilder.Prepare()` 在打包前调用 `ShaderContainerBuilder.RefreshAll()`：
+`ShaderBuilder.Prepare()` 从 `SHADER_CONTAINER_OUTPUT_ROOT` 读取 project 容器根目录，默认 `Assets/Shaders`，再调用 `ShaderContainerBuilder.RefreshAll()`：
 
-1. 扫描每个大类目录下的 Shader 与 ComputeShader。
-2. 更新对应 `ShaderContainer.prefab` 的序列化数组。
+1. 扫描 core 包中每个大类目录下的 Shader 与 ComputeShader。
+2. 更新 project 对应 `Assets/Shaders/<大类>/ShaderContainer.prefab` 的序列化数组。
 3. 保留已有 prefab 根节点与组件 ID，避免无意义差异。
 4. ShaderBuilder 将容器与 Shader 放入同一大类 Bundle。
 
@@ -147,7 +147,8 @@ depend/shader_ui.assetbundle
 |------|------|
 | 工程材质 | 不包含 `UIDefault.mat` |
 | UI prefab | `m_Material: {fileID: 0}` |
-| ShaderContainer | 每个大类一个 prefab |
+| ShaderContainer | 每个大类一个 prefab，位于 project 的 `Assets/Shaders/` |
+| core 包 | 不包含 `ShaderContainer.prefab` 生成物 |
 | 打包准备 | 自动刷新容器并保持 ID 稳定 |
 | 运行时 | 从 UI ShaderContainer 找到 `SpaceTime/UI/Default` |
 | 注册次数 | Shader 加载生命周期内一次 |

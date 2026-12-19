@@ -72,6 +72,16 @@ namespace ST.Core
                 options.outputRootPath = Path.GetFullPath(outputValue);
             }
 
+            #region LR Modify xlj ShaderContainer归属project
+            string shaderContainerOutputValue; // 【新】接收 project 容器输出根目录
+            bool hasShaderContainerOutput = TryGetValue(args,
+                BuildDefine.ARG_SHADER_CONTAINER_OUTPUT_ROOT, out shaderContainerOutputValue); // 【新】
+            if (hasShaderContainerOutput)
+            {
+                options.shaderContainerOutputRoot = shaderContainerOutputValue; // 【新】写入本次打包选项
+            }
+            #endregion
+
             bool isClean = HasArg(args, BuildDefine.ARG_CLEAN);
             options.isCleanOutput = isClean;
         }
