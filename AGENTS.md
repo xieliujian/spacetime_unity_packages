@@ -21,7 +21,7 @@
 - 设计以 `com.spacetime.core/readme/ResourceHotUpdate/` 为准。代码实现和文档必须同步，未完成能力继续明确标记为规划中。
 - 资源热更新运行时全部放在 `com.spacetime.core`，禁止新增 `com.spacetime.hotupdate` 或其他独立热更 UPM 包。
 - 当前只支持 Android、iOS 的 CDN 资源热更包。Windows 只使用本地 `BuildRes`。不得实现完整离线包、`OFFLINE_FULL_RESOURCES`、低清、提审、新手、智能裁剪、子包、静默下载或按场景下载。
-- 当前只热更资源，包括 AssetBundle、配表、纹理、音频、视频、Shader、VFS、加载依赖库和对应清单。禁止恢复 Lua、XLua、Struct、Android Bin 或 Windows Bin 等代码与原生补丁。
+- 当前只热更资源，包括 AssetBundle、配表、纹理、音频、视频、Shader、加载依赖库和对应清单。首版直接使用独立 AssetBundle，不启用 VFS Redirect。禁止恢复 Lua、XLua、Struct、Android Bin 或 Windows Bin 等代码与原生补丁。
 - 协议层必须严格解析 `VersionEntry` 和六字段清单。当前 `schema_version = 1`，`FileSubpackID` 固定为 `0`，非零值拒绝。`FileSize` 表示最终传输大小，zip 对象记录压缩包大小；`FileMD5` 表示解压后原始文件 MD5。
 - 当前入口和清单规则为 `{file_list_base_url}/version_{FileListNo}/file_list.txt.zip`，当前版本所有 `FileUrl` 位于 `version_{FileListNo}/...`。路径统一使用 `/`，禁止绝对路径、盘符、反斜杠逃逸、`..`、空路径段和控制字符。
 - 代码按协议、文件清单、状态与恢复、下载与解压、资源解析、重载协调、诊断拆分。纯协议和状态机不得引用 `SoulEngine`、`LRFileWebRequest`、`LRZip`、`Debugger`、GitHub、Jenkins 或 `localpatchserver` 类型。
@@ -29,7 +29,7 @@
 - 资源热更逻辑模块在初始化时解析依赖模块并缓存到 `m_` 字段。逐帧和下载回调不得反复调用 `m_Kernel.GetModule<T>()`。
 - 所有 C# 修改同时遵守 LingRen C# 规范中的 GC、返回值局部变量、注释、命名和 UTF-8 BOM 要求。项目代码禁止使用 `??`。
 - 下载文件先进入 `persistentDataPath4Temp` 的版本暂存路径，校验成功后才能原子替换到 `persistentDataPath4Res`。只写入磁盘但未写入 `external_file_list.txt` 的文件不得作为有效外存资源。
-- `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。VFS Redirect 必须保留 Redirect 名称、偏移和长度语义。
+- `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。当前范围只加载独立 AssetBundle；既有数据库解析能力可以保留，但热更运行时不得要求或生成 Redirect 映射。
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
 - 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
 - Core 只暴露热更状态快照、事件和重试入口。面板脚本放在业务层并由 `UIModule` 管理，不得让 `com.spacetime.core` 引用 `LoginModule`、`ShellPanel`、预制体或其他业务 UI 类型。
@@ -37,4 +37,4 @@
 - LaunchShell 热更流程只允许 Android、iOS 的非 Editor 正式启动链路执行。Unity Editor、Windows 本地程序和本地测试工具必须绕过远端入口、更新状态、下载与热更面板，启动前由外部工具拉取最新资源并直接加载编辑器资源或本地 `BuildRes`。
 - 资源热更启用策略必须结合编译平台、构建类型和项目资源配置，不能仅凭本地工具也能读取的普通开关决定。Editor 应无条件关闭。
 - 参考工程 `ShellProgressPanel` 只用于参考进度、提示、百分比和错误信息的组织方式。禁止复制 `SoulEngine`、`SoulMonoBehaviour`、运行时添加 `GraphicRaycaster` 和隐藏多次点击展开详情等实现。
-- 测试放在 `com.spacetime.core/Tests/Editor/` 或测试框架既有目录，覆盖严格协议解析、清单比较、外部记录恢复、路径安全、下载校验、重载事件和 VFS 寻址。真机验证单独记录 Android、iOS 明文 HTTP 和本地网络权限。
+- 测试放在 `com.spacetime.core/Tests/Editor/` 或测试框架既有目录，覆盖严格协议解析、清单比较、外部记录恢复、路径安全、下载校验、重载事件和独立 AssetBundle 寻址。真机验证单独记录 Android、iOS 明文 HTTP 和本地网络权限。

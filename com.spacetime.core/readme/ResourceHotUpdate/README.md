@@ -24,7 +24,7 @@
 - Android、iOS 只有一种移动端产品形态，即 CDN 资源热更包，正常在内网通过
   `localpatchserver` 测试，正式环境切换到 CDN。
 - Windows 只构建或拉取本地 `BuildRes`，不进入资源热更和上传链路。
-- 热更内容包括 AssetBundle、配置表、纹理、音频、Shader、VFS Redirect 产物和资源依赖数据库。
+- 热更内容包括独立 AssetBundle、配置表、纹理、音频、Shader 和资源依赖数据库。首版不启用 VFS Redirect。
 - 不包含 Lua、XLua、Struct、Android Bin、Windows Bin 等代码或原生补丁。
 - 不做完整内置离线包、低清变体、提审包、新手包、智能包、子包、静默下载或按场景后台下载。
 - 六字段清单继续保留 `FileSubpackID` 字段，当前所有记录固定写 `0`。
