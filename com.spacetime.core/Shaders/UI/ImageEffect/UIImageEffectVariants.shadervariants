@@ -1,0 +1,151 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!200 &20000000
+ShaderVariantCollection:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: UIImageEffectVariants
+  m_Shaders:
+  - first: {fileID: 4800000, guid: a36b7719ff0465b42ab1407d67672c5f, type: 3}
+    second:
+      variants:
+      - keywords: ATLAS_ON
+        passType: 0
+      - keywords: ATLAS_ON GLOW_ON
+        passType: 0
+      - keywords: ATLAS_ON FADE_ON
+        passType: 0
+      - keywords: ATLAS_ON OUTBASE_ON
+        passType: 0
+      - keywords: ATLAS_ON ALPHAOUTLINE_ON
+        passType: 0
+      - keywords: ATLAS_ON INNEROUTLINE_ON
+        passType: 0
+      - keywords: ATLAS_ON GRADIENT_ON
+        passType: 0
+      - keywords: ATLAS_ON COLORSWAP_ON
+        passType: 0
+      - keywords: ATLAS_ON HSV_ON
+        passType: 0
+      - keywords: ATLAS_ON CHANGECOLOR_ON
+        passType: 0
+      - keywords: ATLAS_ON COLORRAMP_ON
+        passType: 0
+      - keywords: ATLAS_ON HITEFFECT_ON
+        passType: 0
+      - keywords: ATLAS_ON NEGATIVE_ON
+        passType: 0
+      - keywords: ATLAS_ON PIXELATE_ON
+        passType: 0
+      - keywords: ATLAS_ON GREYSCALE_ON
+        passType: 0
+      - keywords: ATLAS_ON POSTERIZE_ON
+        passType: 0
+      - keywords: ATLAS_ON BLUR_ON
+        passType: 0
+      - keywords: ATLAS_ON MOTIONBLUR_ON
+        passType: 0
+      - keywords: ATLAS_ON GHOST_ON
+        passType: 0
+      - keywords: ATLAS_ON HOLOGRAM_ON
+        passType: 0
+      - keywords: ATLAS_ON CHROMABERR_ON
+        passType: 0
+      - keywords: ATLAS_ON GLITCH_ON
+        passType: 0
+      - keywords: ATLAS_ON FLICKER_ON
+        passType: 0
+      - keywords: ATLAS_ON SHADOW_ON
+        passType: 0
+      - keywords: ATLAS_ON SHINE_ON
+        passType: 0
+      - keywords: ATLAS_ON CONTRAST_ON
+        passType: 0
+      - keywords: ATLAS_ON OVERLAY_ON
+        passType: 0
+      - keywords: ATLAS_ON ALPHACUTOFF_ON
+        passType: 0
+      - keywords: ATLAS_ON ALPHAROUND_ON
+        passType: 0
+      - keywords: ATLAS_ON DOODLE_ON
+        passType: 0
+      - keywords: ATLAS_ON WIND_ON
+        passType: 0
+      - keywords: ATLAS_ON WAVEUV_ON
+        passType: 0
+      - keywords: ATLAS_ON ROUNDWAVEUV_ON
+        passType: 0
+      - keywords: ATLAS_ON RECTSIZE_ON
+        passType: 0
+      - keywords: ATLAS_ON OFFSETUV_ON
+        passType: 0
+      - keywords: ATLAS_ON CLIPPING_ON
+        passType: 0
+      - keywords: ATLAS_ON RADIALCLIPPING_ON
+        passType: 0
+      - keywords: ATLAS_ON TEXTURESCROLL_ON
+        passType: 0
+      - keywords: ATLAS_ON ZOOMUV_ON
+        passType: 0
+      - keywords: ATLAS_ON DISTORT_ON
+        passType: 0
+      - keywords: ATLAS_ON WARP_ON
+        passType: 0
+      - keywords: ATLAS_ON TWISTUV_ON
+        passType: 0
+      - keywords: ATLAS_ON ROTATEUV_ON
+        passType: 0
+      - keywords: ATLAS_ON POLARUV_ON
+        passType: 0
+      - keywords: ATLAS_ON FISHEYE_ON
+        passType: 0
+      - keywords: ATLAS_ON PINCH_ON
+        passType: 0
+      - keywords: ATLAS_ON SHAKEUV_ON
+        passType: 0
+      - keywords: ATLAS_ON GLOW_ON GLOWTEX_ON
+        passType: 0
+      - keywords: ATLAS_ON INNEROUTLINE_ON ONLYINNEROUTLINE_ON
+        passType: 0
+      - keywords: ATLAS_ON GRADIENT_ON RADIALGRADIENT_ON
+        passType: 0
+      - keywords: ATLAS_ON COLORRAMP_ON COLORRAMPOUTLINE_ON
+        passType: 0
+      - keywords: ATLAS_ON GREYSCALE_ON GREYSCALEOUTLINE_ON
+        passType: 0
+      - keywords: ATLAS_ON POSTERIZE_ON POSTERIZEOUTLINE_ON
+        passType: 0
+      - keywords: ATLAS_ON BLUR_ON BLURISHD_ON
+        passType: 0
+      - keywords: ATLAS_ON WIND_ON MANUALWIND_ON
+        passType: 0
+      - keywords: ATLAS_ON OUTBASE_ON ONLYOUTLINE_ON
+        passType: 0
+      - keywords: ATLAS_ON OUTBASE_ON OUTTEX_ON
+        passType: 0
+      - keywords: ATLAS_ON OUTBASE_ON OUTDIST_ON
+        passType: 0
+      - keywords: ATLAS_ON OUTBASE_ON OUTBASE8DIR_ON
+        passType: 0
+      - keywords: ATLAS_ON OUTBASE_ON OUTBASEPIXELPERF_ON
+        passType: 0
+      - keywords: ATLAS_ON GRADIENT_ON GRADIENT2COL_ON
+        passType: 0
+      - keywords: ATLAS_ON COLORRAMP_ON GRADIENTCOLORRAMP_ON
+        passType: 0
+      - keywords: ATLAS_ON OVERLAY_ON OVERLAYMULT_ON
+        passType: 0
+      - keywords: ATLAS_ON CHANGECOLOR_ON CHANGECOLOR2_ON CHANGECOLOR3_ON
+        passType: 0
+      - keywords: ATLAS_ON GLOW_ON GREYSCALE_ON
+        passType: 0
+      - keywords: ATLAS_ON GREYSCALE_ON HITEFFECT_ON
+        passType: 0
+      - keywords: ATLAS_ON HITEFFECT_ON SHAKEUV_ON
+        passType: 0
+      - keywords: ATLAS_ON OUTBASE_ON SHINE_ON
+        passType: 0
+      - keywords: ATLAS_ON GREYSCALE_ON SHADOW_ON
+        passType: 0

@@ -162,6 +162,10 @@ namespace ST.Core
             CollectAssetsByType("t:Shader", sourceDirectory, usedAssets, context, assets); // 【新】
             // CollectAssetsByType("t:ComputeShader", directory, usedAssets, context, assets); 【旧】
             CollectAssetsByType("t:ComputeShader", sourceDirectory, usedAssets, context, assets); // 【新】
+            #region LR Modify xlj 收集UIImageEffect变体
+            // 原先未收集 ShaderVariantCollection。 【旧】
+            CollectAssetsByType("t:ShaderVariantCollection", sourceDirectory, usedAssets, context, assets); // 【新】
+            #endregion
             // AddShaderContainer(directory, usedAssets, assets); 【旧】
             AddShaderContainer(containerDirectory, usedAssets, assets); // 【新】加入 project 容器
             #endregion

@@ -540,6 +540,7 @@ gm.RegisterCommand("reloadui", (args) =>
 | [UI 默认 Shader 打包期接入](UIDefaultShaderRuntime.md) | 工程默认材质、`UIBuilder.Prepare` 打包流程、prefab 约束与验证清单 |
 | [UI 默认 Shader 打包期接入（HTML）](UIDefaultShaderRuntime.html) | 深色页签式阅读版，支持键盘切换、响应式布局与打印展开 |
 | [UI 默认 Shader 替换与改名](UIDefaultShader.md) | 参考工程原始替换链路、改名影响面、迁移步骤与验证清单 |
+| [UIImageEffect UI 组合特效](UIImageEffect.md) | 46 项图像效果、HLSL 拆分、运行时组件、变体集合与接入验证 |
 
 ---
 

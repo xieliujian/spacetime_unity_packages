@@ -17,17 +17,23 @@ namespace ST.Core.UI
         const string UI_DEFAULT_SHADER_NAME = "SpaceTime/UI/Default"; // 目标默认 UI Shader
 
         static Shader s_OriginalShader; // 注册前共享默认材质使用的 Shader
-        static bool s_IsRegistered; // 是否已成功注册
+        static bool s_IsRegistered; // 默认 UI Shader 是否已成功注册
+        static bool s_IsImageEffectRegistered; // ImageEffect Shader 是否已成功注册
 
         /// <summary>从资源模块加载 UI Shader 并完成一次性注册。</summary>
         /// <param name="resourceModule">已初始化的资源模块。</param>
         public static void Register(ResourceModule resourceModule)
         {
-            bool isRegistered = s_IsRegistered;
-            if (isRegistered)
+            #region LR Modify xlj 注册UIImageEffect Shader
+            // 原先只检查默认 UI Shader 的注册状态。 【旧】
+            bool isDefaultShaderRegistered = s_IsRegistered; // 【新】
+            bool isImageEffectRegistered = s_IsImageEffectRegistered; // 【新】
+            bool areAllShadersRegistered = isDefaultShaderRegistered && isImageEffectRegistered; // 【新】
+            if (areAllShadersRegistered)
             {
                 return;
             }
+            #endregion
 
 #if UNITY_EDITOR
             bool isEditorAssetDatabaseMode = !ResourceModule.useAssetBundle;
@@ -41,7 +47,10 @@ namespace ST.Core.UI
             bool hasResourceModule = resourceModule != null;
             if (!hasResourceModule)
             {
-                STLogger.LogError("注册默认 UI Shader 失败：ResourceModule 为空。");
+                #region LR Modify xlj 注册UIImageEffect Shader
+                // 【旧】STLogger.LogError("注册默认 UI Shader 失败：ResourceModule 为空。");
+                STLogger.LogError("注册 UI Shader 失败：ResourceModule 为空。"); // 【新】
+                #endregion
                 return;
             }
 
@@ -56,21 +65,56 @@ namespace ST.Core.UI
             }
 
             bool hasContainer = container != null;
+            #region LR Modify xlj 注册UIImageEffect Shader
+            // 原先只要默认 UI Shader 缺失就直接返回。 【旧】
+            // 【新】默认 Shader 与 ImageEffect Shader 独立判断，已由编辑器注册过的默认 Shader 不重复查找。
+            bool shouldRegisterDefaultShader = !isDefaultShaderRegistered; // 【新】
             Shader shader = null;
-            if (hasContainer)
+            if (hasContainer && shouldRegisterDefaultShader)
             {
                 shader = container.FindShader(UI_DEFAULT_SHADER_NAME);
             }
 
             bool hasShader = shader != null;
-            if (!hasShader)
+            if (shouldRegisterDefaultShader)
             {
-                STLogger.LogErrorF("注册默认 UI Shader 失败：{0} 中找不到 {1}。",
-                    UI_SHADER_BUNDLE, UI_DEFAULT_SHADER_NAME);
-                return;
+                if (hasShader)
+                {
+                    RegisterShader(shader);
+                }
+                else
+                {
+                    STLogger.LogErrorF("注册默认 UI Shader 失败：{0} 中找不到 {1}。",
+                        UI_SHADER_BUNDLE, UI_DEFAULT_SHADER_NAME);
+                }
             }
+            #endregion
 
-            RegisterShader(shader);
+            #region LR Modify xlj 注册UIImageEffect Shader
+            // 原先加载 UI 容器后未注册 ImageEffect Shader。 【旧】
+            // 【新】Bundle 模式下显式注入同一 ShaderContainer 中的 ImageEffect Shader。
+            bool shouldRegisterImageEffectShader = !isImageEffectRegistered;
+            if (shouldRegisterImageEffectShader)
+            {
+                Shader imageEffectShader = null;
+                if (hasContainer)
+                {
+                    imageEffectShader = container.FindShader(UIImageEffect.SHADER_NAME);
+                }
+
+                bool hasImageEffectShader = imageEffectShader != null;
+                if (hasImageEffectShader)
+                {
+                    UIImageEffect.RegisterShader(imageEffectShader);
+                    s_IsImageEffectRegistered = true;
+                }
+                else
+                {
+                    STLogger.LogErrorF("注册 UI ImageEffect Shader 失败：{0} 中找不到 {1}。",
+                        UI_SHADER_BUNDLE, UIImageEffect.SHADER_NAME);
+                }
+            }
+            #endregion
         }
 
         /// <summary>使用已加载的 Shader 更新 UGUI 共享默认材质。</summary>
@@ -105,6 +149,13 @@ namespace ST.Core.UI
         /// <summary>恢复注册前的 UGUI 默认 Shader。</summary>
         public static void Reset()
         {
+            #region LR Modify xlj 重置UIImageEffect Shader注册
+            // 原先仅恢复 UGUI 默认 Shader。 【旧】
+            // 【新】Shader Bundle 卸载前同步清理 ImageEffect 的静态引用。
+            UIImageEffect.ResetRegisteredShader();
+            s_IsImageEffectRegistered = false;
+            #endregion
+
             bool isRegistered = s_IsRegistered;
             if (!isRegistered)
             {
