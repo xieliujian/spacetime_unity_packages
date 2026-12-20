@@ -1,6 +1,6 @@
 # LaunchShell 热更面板设计
 
-> 状态：规划中。面板在资源热更运行时之后实现，当前仓库尚未新增预制体和脚本。
+> 状态：Core 状态快照已实现，展示面板仍规划中。当前仓库尚未新增预制体和业务展示脚本。
 
 ## 定位
 
@@ -64,6 +64,11 @@ errorTitle
 errorDetail
 canRetry
 ```
+
+当前 `ResourceHotUpdateSnapshot` 已提供 `phase`、`outcome`、`packageVersion`、`activeVersion`、
+`targetVersion`、`completedFiles / totalFiles`、`completedBytes / totalBytes`、`currentFileBytes`、
+`downloadSpeed`、`elapsedSeconds`、`currentFileName`、`retryCount`、`error`、`canRetry` 和 `hasChanges`。
+`activeVersion` 目前仅代表当前进程认可的包内基线或成功后目标版本，尚未新增持久化成功版本文件。
 
 进度百分比按下载总字节计算。文件只有下载、解压和 MD5 校验全部成功后才计入完成字节。没有需要下载的文件时应快速进入“已是最新版本”或完成状态，不应显示虚假下载进度。
 

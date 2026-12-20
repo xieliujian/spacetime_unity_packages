@@ -1,8 +1,8 @@
 # 资源热更运行时设计
 
-> 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载以及单文件下载校验安装已实现，
-> 并通过 52 个 Unity EditMode 定向测试。多文件更新编排、磁盘空间检查、重试与并发控制、资源重载、
-> 项目启动节点接入、Android 真机适配和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
+> 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载、单文件安装、串行多文件编排、
+> 磁盘预检、有限自动重试和状态快照已实现，并通过 62 个 Unity EditMode 定向测试。并发下载、资源重载、
+> 项目启动节点接入、Android 包内/StatFs 真机适配和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见
@@ -52,8 +52,12 @@
 - `ResourceHotUpdateBootstrap`：下载并严格解析 `VersionEntry` 与 `version_N/file_list.txt.zip`，失败时清理临时文件并返回稳定错误。
 - `IResourceHotUpdateDownloader`、`UnityWebRequestResourceHotUpdateDownloader`：以 `UnityWebRequest` 和 `DownloadHandlerFile` 流式落盘，监控下载上限并把初始化、网络和释放异常收敛为操作结果。
 - `ResourceHotUpdateFileInstaller`：执行传输大小与原始 MD5 校验、单成员 ZIP 解压、目标目录暂存、`WritingBin.txt` 事务提交、失败恢复和清理计划；测试覆盖替换失败取消标记及追加日志失败后的立即恢复。
+- `ResourceHotUpdateOrchestrator`：串行驱动入口、清单、待完成恢复、三清单比较、双根目录容量预检、清理、逐文件安装、最终整理和策略切换；发布值类型阶段快照，完成字节只在文件完整提交后增加。
+- `ResourceHotUpdateSnapshot`、`ResourceHotUpdatePhase`、`ResourceHotUpdateOutcome`：向启动展示层提供阶段、版本、文件/字节进度、当前文件、速度、经过时间、重试次数、错误和可否重试，不依赖 UI 类型。
+- `ResourceHotUpdateOptions` 扩展资源基线版本、单文件自动重试次数和重试间隔；仅网络、大小、MD5 和 ZIP 校验类事务前错误自动重试，`InstallFailed` 必须进入失败终态后通过 `Retry` 重新恢复与规划。
+- `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 仅用于 Editor/Windows，Android、iOS 真机必须提供 StatFs 适配器。
 - `SystemResourceHotUpdateFileSystem`：提供 Editor 测试与普通持久化目录的 System.IO 适配器，并以 `File.Replace` / 首次移动保证原子替换；Android 包内读取、正式外存适配和真机验证尚未接入。
 
-对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 52 个定向测试全部通过，包含零分配数值解析断言和本机临时 HTTP 服务驱动
+对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 62 个定向测试全部通过，包含零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
 真实 `UnityWebRequest` 的成功、超限和 404 场景。完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中
 失败，与本模块无关。
