@@ -29,7 +29,10 @@
 - HTTP、压缩、时间、文件系统和平台路径通过窄接口或适配器注入。单元测试必须在 Editor 中通过假传输、假时钟和临时目录运行，不访问真实内网服务。
 - 资源热更逻辑模块在初始化时解析依赖模块并缓存到 `m_` 字段。逐帧和下载回调不得反复调用 `m_Kernel.GetModule<T>()`。
 - 所有 C# 修改同时遵守 LingRen C# 规范中的 GC、返回值局部变量、注释、命名和 UTF-8 BOM 要求。项目代码禁止使用 `??`。
+- Core 只接收项目层注入的完整 `entryUrl`、资源根、临时根、请求总超时和解压上限，不得写死内网 IP。入口响应中的 `file_list_base_url` 仅用于组合当前版本的清单和资源地址。
 - 下载文件先进入 `persistentDataPath4Temp` 的版本暂存路径，校验成功后才能原子替换到 `persistentDataPath4Res`。只写入磁盘但未写入 `external_file_list.txt` 的文件不得作为有效外存资源。
+- 资源根内的 `external_file_list.txt`、`WritingBin.txt` 及两者 `.tmp` 原子写名是事务保留名称；清单逻辑路径不得占用这些名称，也不得使用 `.hotupdate.install.tmp` 暂存后缀，大小写不同同样拒绝。
+- `WritingBin.txt` 是资源根级的全局单文件事务标记。开始新事务前必须确认并恢复旧标记；替换前失败取消匹配标记，替换后日志或清标记失败立即恢复。当前 `InstallFile` 必须串行调用；后续并发下载只能并发传输，正式替换、日志追加和清标记必须串行提交。
 - `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。当前范围只加载独立 AssetBundle；既有数据库解析能力可以保留，但热更运行时不得要求或生成 Redirect 映射。
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
 - 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
