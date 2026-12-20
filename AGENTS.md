@@ -37,8 +37,10 @@
 - `ResourceHotUpdateOrchestrator` 按 `maxConcurrentDownloads` 调度下载，`activeFileCount` 只统计已经执行首次 `MoveNext` 的活动任务，`currentFileBytes` 是活动传输字节总和；`completedFiles` 和 `completedBytes` 只能在单文件完整校验并提交成功后增加。自动重试仅用于 `DownloadFailed`、`SizeMismatch`、`Md5Mismatch` 和 `InvalidZip`；`InstallFailed` 必须进入可手动重试终态，由 `Retry` 重新执行本地恢复、清单加载和规划。
 - 有下载工作时必须在清理和下载前分别检查临时根与资源根所在存储可用空间均不少于计划传输总字节；无下载时跳过容量查询。`SystemResourceHotUpdateDiskSpace` 只用于 Editor/Windows，Android、iOS 真机必须注入 StatFs 适配器，不能让默认适配器误查根分区。
 - 状态通过 `ResourceHotUpdateSnapshot` 值类型发布，阶段、完成字节、当前文件字节、速度、错误和 `canRetry` 由 Core 维护，展示层不得直接访问下载器、临时文件或服务端清单。当前成功版本尚未持久化，`activeVersion` 只表示本次进程认可的基线和成功目标。
-- `LaunchModule.Update` 只通过 `IResourceHotUpdateRuntimeProvider` 获取项目构造的编排器。提供器未注入或禁用时直接完成，保持 Editor、Windows 和本地工具绕过；正式启用时必须验证提供器与编排器非空。
-- `UpdateNode` 必须在单一主线程以嵌套枚举器栈逐帧驱动编排器，异常和停止都要释放全部枚举器并取消快照订阅。编排成功后才允许调用 `FileMgr.SetResolvePolicy`；失败时节点保持 Running，只由 `LaunchModule.RetryResourceHotUpdate()` 进入 Retry，不重跑前面的启动节点。
+- `GameWorld` 必须在逻辑模块初始化前让 `LaunchModule` 准备并注入权威外存策略。`LaunchModule.Update` 只通过 `IResourceHotUpdateRuntimeProvider` 获取项目构造的编排器。提供器未注入或禁用时直接完成，并必须先注入空权威策略，保证 Editor、Windows 和本地工具不会命中未校验外存残留；正式启用时必须验证提供器与编排器非空。
+- `UpdateNode` 必须在单一主线程以嵌套枚举器栈逐帧驱动编排器，异常和停止都要释放全部枚举器并取消快照订阅。启用提供器时必须在 TableLoad 前恢复外存状态并注入权威 `FileMgr` 策略；恢复失败只能注入空权威策略，禁止回退到未校验目录扫描。Update 成功后切换到新版本清单，失败时保留旧已验证策略并保持 Running，只由 `LaunchModule.RetryResourceHotUpdate()` 进入 Retry，不重跑前面的启动节点。
+- Bundle 文件、AssetBundle 依赖数据库和配表逻辑路径必须经 `FileMgr.GetResPathInPersistentOrStream` 解析，禁止把这些运行时读取入口重新写死到 `FilePath.streamingAssetsPath`。
+- `ReloadResNode` 只在资源更新结论为 `Updated` 时重载，不能因无变化启动重复加载；配表重载使用 `TableModule.ReloadAll()` 并等待其分帧完成，完成前不得把节点标记为成功。
 - `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。当前范围只加载独立 AssetBundle；既有数据库解析能力可以保留，但热更运行时不得要求或生成 Redirect 映射。
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
 - 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
