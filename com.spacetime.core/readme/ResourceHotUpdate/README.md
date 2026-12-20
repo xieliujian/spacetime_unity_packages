@@ -1,7 +1,7 @@
 # 资源热更运行时设计
 
 > 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载、单文件安装、并发下载与串行提交编排、
-> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径和最小 ReloadRes 已实现，并通过 89 个 Unity EditMode 定向测试。项目运行提供器实际启用、Android 包内/StatFs 真机适配、Shader Warmup 和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
+> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android 运行提供器和 APK 包内/StatFs 适配已实现，并通过 97 个 Unity EditMode 定向测试。Android 真机端到端验收、iOS 接入、Shader Warmup 和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见
@@ -54,13 +54,14 @@
 - `ResourceHotUpdateOrchestrator`：在单一主线程调度器中按 `maxConcurrentDownloads` 并行推进多个下载中的安装枚举器，每个文件下载完成后同步完成校验、暂存和 `WritingBin` 串行提交；发布值类型阶段快照，完成字节只在文件完整提交后增加。任一文件致命失败会中止并释放其它活动下载。
 - `ResourceHotUpdateSnapshot`、`ResourceHotUpdatePhase`、`ResourceHotUpdateOutcome`：向启动展示层提供阶段、版本、文件/字节进度、当前文件、速度、经过时间、重试次数、错误和可否重试，不依赖 UI 类型。
 - `ResourceHotUpdateOptions` 扩展资源基线版本、单文件自动重试次数、重试间隔和最大并发下载数；仅网络、大小、MD5 和 ZIP 校验类事务前错误自动重试，`InstallFailed` 必须进入失败终态后通过 `Retry` 重新恢复与规划。
-- `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 仅用于 Editor/Windows，Android、iOS 真机必须提供 StatFs 适配器。
+- `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 仅用于 Editor/Windows，Android 使用 `AndroidResourceHotUpdateDiskSpace` 调用 StatFs，iOS 真机适配仍待实现。
 - `IResourceHotUpdateRuntimeProvider`、`UpdateNode`：项目启动层通过 `ConfigureLaunchModule` 或 `GameWorld` 在模块初始化前注入提供器并建立权威 `FileMgr` 策略，节点创建时会再次确认状态，保证首屏 TableLoad 和首次资源读取不命中未校验残留。首个 Update 失败时保留已验证策略并保持 Running，成功后切换到新版本清单并继续启动树；恢复失败、未注入或禁用时都注入空权威策略，前两者明确失败、禁用时立即完成且不会命中本地残留。
-- `GameLauncher.ConfigureLaunchModule`：在基础模块列表初始化前提供项目级注入钩子；模板工程实际配置 Android 入口、包内清单和平台适配器后可在该钩子中启用 Update。
+- `ResourceHotUpdateRuntimeFactory`、`ResourceHotUpdateRuntimeProvider`：严格读取 `hotupdate.json` 和最终包内 `internal_file_list.txt`，校验正资源基线，使用项目注入根目录和平台依赖组装编排器；配置或清单失败时保留启用状态并把具体 `error` 传递到 Update 节点终态。
+- `GameLauncher.ConfigureLaunchModule`：模板工程 Android 非 Editor 入口在基础模块初始化前读取 APK 内配置、包内清单和资源根并注入真实提供器；Editor、Windows 和当前未接入的 iOS 保持禁用，由 `GameWorld` 注入空权威策略。
 - `FilePathHelper`、`AssetBundleLoad`：Bundle 文件与依赖数据库都先经 `FileMgr` 解析，外存命中时读取热更对象，否则回退包内路径；依赖数据库不在启动时固定绑定 StreamingAssets。
 - `TableModule`、`ReloadResNode`：配表路径经 `FileMgr` 解析，新增 `ReloadAll()`；`ReloadRes` 只在快照结论为 Updated 时重建 ResourceModule 并分帧重载已登记配表，失败时停留在节点错误状态。
-- `SystemResourceHotUpdateFileSystem`：提供 Editor 测试与普通持久化目录的 System.IO 适配器，并以 `File.Replace` / 首次移动保证原子替换；Android 包内读取、正式外存适配和真机验证尚未接入。
+- `AndroidPlatformFileProvider`、`SystemResourceHotUpdateFileSystem`：Android 包内资源通过 `AssetFileHandler` 同步读取，调用方缓冲区直接读入且复制到外存走原生流式接口，外存继续使用 System.IO 原子替换；Android Debug 包显式允许内网 HTTP，Release 包保持只允许 HTTPS。
 
-对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 89 个定向测试全部通过，包含禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、配表重载、ReloadRes、Update 节点同步/跨帧推进、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
+对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 97 个定向测试全部通过，包含运行配置与包内清单组装、具体错误传播、Android 适配器非目标平台闭环失败、禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、配表重载、ReloadRes、Update 节点同步/跨帧推进、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
 真实 `UnityWebRequest` 的成功、超限和 404 场景。完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中
 失败，与本模块无关。

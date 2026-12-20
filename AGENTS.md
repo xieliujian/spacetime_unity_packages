@@ -38,6 +38,8 @@
 - 有下载工作时必须在清理和下载前分别检查临时根与资源根所在存储可用空间均不少于计划传输总字节；无下载时跳过容量查询。`SystemResourceHotUpdateDiskSpace` 只用于 Editor/Windows，Android、iOS 真机必须注入 StatFs 适配器，不能让默认适配器误查根分区。
 - 状态通过 `ResourceHotUpdateSnapshot` 值类型发布，阶段、完成字节、当前文件字节、速度、错误和 `canRetry` 由 Core 维护，展示层不得直接访问下载器、临时文件或服务端清单。当前成功版本尚未持久化，`activeVersion` 只表示本次进程认可的基线和成功目标。
 - `GameWorld` 必须在逻辑模块初始化前让 `LaunchModule` 准备并注入权威外存策略。`LaunchModule.Update` 只通过 `IResourceHotUpdateRuntimeProvider` 获取项目构造的编排器。提供器未注入或禁用时直接完成，并必须先注入空权威策略，保证 Editor、Windows 和本地工具不会命中未校验外存残留；正式启用时必须验证提供器与编排器非空。
+- Android 运行配置来自安装包内 `hotupdate.json`，包内资源集合来自最终包体生成的 `internal_file_list.txt`；启用时必须绑定正 `packageVersion`，配置或清单错误由 `ResourceHotUpdateRuntimeFactory` 记录并通过提供器 `error` 传递到 Update 节点终态。运行时不得写死内网 IP。
+- Android APK 包内读取由 `AndroidPlatformFileProvider` 通过 `AssetFileHandler` 提供，缓冲区读取不得先分配完整临时数组，复制文件走原生接口；磁盘容量由 `AndroidResourceHotUpdateDiskSpace` 通过 StatFs 提供。Debug 测试包允许内网 HTTP，Release 包只允许 HTTPS；iOS 真机适配和真实 APK 端到端验收完成前不得将移动端整体标记为可用。
 - `UpdateNode` 必须在单一主线程以嵌套枚举器栈逐帧驱动编排器，异常和停止都要释放全部枚举器并取消快照订阅。启用提供器时必须在 TableLoad 前恢复外存状态并注入权威 `FileMgr` 策略；恢复失败只能注入空权威策略，禁止回退到未校验目录扫描。Update 成功后切换到新版本清单，失败时保留旧已验证策略并保持 Running，只由 `LaunchModule.RetryResourceHotUpdate()` 进入 Retry，不重跑前面的启动节点。
 - Bundle 文件、AssetBundle 依赖数据库和配表逻辑路径必须经 `FileMgr.GetResPathInPersistentOrStream` 解析，禁止把这些运行时读取入口重新写死到 `FilePath.streamingAssetsPath`。
 - `ReloadResNode` 只在资源更新结论为 `Updated` 时重载，不能因无变化启动重复加载；配表重载使用 `TableModule.ReloadAll()` 并等待其分帧完成，完成前不得把节点标记为成功。
