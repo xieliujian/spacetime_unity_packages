@@ -90,6 +90,7 @@ namespace ST.Core.Launch
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = Vector2.zero;
         }
 
         /// <summary>面板销毁时释放运行时创建的贴图。</summary>

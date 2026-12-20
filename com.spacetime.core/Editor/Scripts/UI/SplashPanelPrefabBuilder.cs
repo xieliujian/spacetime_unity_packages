@@ -44,7 +44,7 @@ namespace ST.Core
             Canvas canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.overrideSorting = true;
-            canvas.sortingOrder = 30000;
+            canvas.sortingOrder = SplashDefine.k_SortingOrder;
 
             RectTransform rootRect = root.GetComponent<RectTransform>();
             rootRect.localScale = Vector3.one;

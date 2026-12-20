@@ -43,6 +43,17 @@ namespace ST.Core
         /// <summary>默认输出路径，相对于工程根目录。</summary>
         const string DEFAULT_OUTPUT = "Build/Windows/game.exe";
 
+        /// <summary>LaunchShell 内置资源必须随模板工程提交，不能在干净工作区依赖美术工程 junction。</summary>
+        static readonly string[] s_LaunchShellResourcePaths = new string[]
+        {
+            "Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab",
+            "Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab",
+            "Assets/Resources/Internal/Launch/launch_background.png",
+            "Assets/Resources/Internal/Launch/dr_btn_08.png",
+            "Assets/Resources/Internal/Launch/dr_btn_09.png",
+            "Assets/Resources/Internal/Launch/Font/fzhjt.ttf",
+        };
+
         /// <summary>Windows 打包配置，对应 publish/client/default/BuildConfig.json。</summary>
         [Serializable]
         class WinBuildConfig
@@ -424,6 +435,27 @@ namespace ST.Core
             }
 
             STLogger.LogInfoF("[PlayerBuilder] 闪屏源图已同步：{0} 张", copiedCount);
+        }
+
+        /// <summary>校验 LaunchShell 资源引用依赖完整，缺失时在打包前直接失败。</summary>
+        /// <returns>全部资源均可由 Unity 资源数据库解析时返回 true。</returns>
+        static bool ValidateLaunchShellResourceDependencies()
+        {
+            for (int i = 0; i < s_LaunchShellResourcePaths.Length; ++i)
+            {
+                string assetPath = s_LaunchShellResourcePaths[i];
+                UnityEngine.Object asset = AssetDatabase.LoadMainAssetAtPath(assetPath);
+                bool hasAsset = asset != null;
+                if (!hasAsset)
+                {
+                    STLogger.LogErrorF("[PlayerBuilder] LaunchShell 资源依赖缺失：{0}", assetPath);
+                    return false;
+                }
+            }
+
+            STLogger.LogInfoF("[PlayerBuilder] LaunchShell 资源依赖校验通过：{0} 项",
+                s_LaunchShellResourcePaths.Length);
+            return true;
         }
 
         /// <summary>把工程内的应用图标写入 Unity 平台图标设置，不依赖 ProjectSettings 手工配置。</summary>

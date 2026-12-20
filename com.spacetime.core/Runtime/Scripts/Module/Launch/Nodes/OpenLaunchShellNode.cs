@@ -29,6 +29,12 @@
             bool isPlayFinished = splashModule == null || splashModule.isPlayFinished;
             if (isPlayFinished)
             {
+                bool hasSplashModule = splashModule != null;
+                if (hasSplashModule)
+                {
+                    splashModule.OpenLoadingShell();
+                }
+
                 Complete();
             }
         }

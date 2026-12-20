@@ -1,8 +1,8 @@
-# Splash 闪屏模块
+﻿# Splash 闪屏模块
 
 ## 目标
 
-Splash 是启动流程里的首屏画面，负责在 AppInit 之后、首屏资源加载期间，把发行商 logo 与健康游戏忠告按顺序播放出来。模块只做显示与时序，不参与资源下载或文件替换，也不阻塞启动流程里的其它节点。正式移动端启用资源热更时，它还按固定 `Resources` 路径挂载独立的资源更新状态面板。
+Splash 是启动流程里的首屏画面，负责在 AppInit 之后按顺序播放健康游戏忠告与发行商 logo。模块只做显示与时序，不参与资源下载或文件替换。正式移动端启用资源热更时，它同时在下方准备启动加载背景与进度面板，但进度面板在 Update 节点开始前保持隐藏。
 
 ## 组成
 
@@ -23,13 +23,16 @@ Editor/Scripts/UI/
 ~~~text
 Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
 Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab 热更启动背景（模板工程提供）
+Assets/Resources/Internal/Launch/launch_background.png 启动背景运行时贴图
 Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab 资源更新面板（模板工程提供）
+Assets/Resources/Internal/Launch/dr_btn_08.png 与 dr_btn_09.png 进度条运行时 Sprite
+Assets/Resources/Internal/Launch/Font/fzhjt.ttf 进度面板运行时中文字体
 Assets/UI/BuildAsset/Splash/lingren_sdk_logo_cg2.png     第一张源图（健康游戏忠告）
 Assets/UI/BuildAsset/Splash/lingren_base_splash_icon.png 第二张源图（发行商 logo）
 Assets/StreamingAssets/                                  构建同步产物，不进版本库
 ~~~
 
-project 工程里的 Assets/UI 是指向 client/art/ui/Assets/UI 的 junction，源图实际存放在美术工程那边，和参考工程一致。
+本地 project 工程里的 Assets/UI 是指向 client/art/ui/Assets/UI 的 junction，但 Jenkins 干净工作区没有这个 junction。运行在 Resources 下的启动背景、进度条 Sprite 与字体必须同时存放在 client/project/Assets/Resources/Internal/Launch，禁止只保留外部 GUID；否则干净构建会丢失纹理引用并使 RawImage 画成白色。
 
 ## 启动流程位置
 
@@ -37,15 +40,19 @@ project 工程里的 Assets/UI 是指向 client/art/ui/Assets/UI 的 junction，
 AppInit
   ↓
 Splash 并行组
-  ├─ OpenLaunchShell        打开闪屏，播完最后一张后完成
+  ├─ OpenLaunchShell        打开两段闪屏、服务端启动背景和进度面板
   ├─ SplashGlobalResLoad    首屏全局资源
   ├─ DownloadServerConfig   服务器配置
   └─ TableLoad              数据表
   ↓
-CloseLaunchShell            组内全部完成后淡出
+两段闪屏播放完成 → 隐藏 SplashPanel，露出 LaunchShellBackgroundPanel
+  ↓
+Update 节点开始 → ResourceUpdatePanel 显示检查、下载、重载和预热进度
+  ↓
+OpenLoginPanel 确认登录界面显示 → CloseLaunchShell 隐藏并销毁启动壳
 ~~~
 
-OpenLaunchShell 完成不代表画面消失，最后一张会停在屏幕上。CloseLaunchShell 要等并行组里其它节点全部成功才执行，所以首屏加载慢的时候，用户看到的是静止的最后一帧，不会露出黑屏。
+OpenLaunchShell 等待两张闪屏播放完成，随后在完成节点中调用 SplashModule.OpenLoadingShell()：隐藏 SplashPanel，激活 sortingOrder 30000 的 Startup 背景与 sortingOrder 31000 的 ResourceUpdatePanel。背景和进度面板在闪屏播放期间保持非激活，既不会从两侧漏出背景，也不会让进度层提前覆盖闪屏。进度面板只有 Update 节点发布非 Idle 快照时才设置 CanvasGroup 可见。OpenLoginPanel 等待登录界面真正显示后再执行 CloseLaunchShell，避免关闭启动壳时露出黑屏。
 
 ## 预制体
 
@@ -85,11 +92,11 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 
 ## 资源更新面板挂载
 
-`SplashModule.Open` 检查 `LaunchModule.S.isResourceHotUpdateEnabled`。资源热更启用时优先加载 `Internal/Launch/LaunchShellBackgroundPanel` 作为 Android 启动背景，再按 `SplashDefine.k_ResourceUpdatePanelPrefabPath` 加载 `Internal/Launch/ResourceUpdatePanel`。背景或进度预制体缺失时分别记录警告，背景缺失会回退到默认闪屏，不阻断启动。
+`SplashModule.Open` 先按固定路径播放 `Internal/Splash/SplashPanel` 的两段闪屏。检查 `LaunchModule.S.isResourceHotUpdateEnabled` 后，热更启用时还会创建 `Internal/Launch/LaunchShellBackgroundPanel` 与 `Internal/Launch/ResourceUpdatePanel`，二者位于闪屏下方或进度层级，待两段闪屏播完后才露出背景。背景或进度预制体缺失时分别记录警告，不阻断启动。
 
-`LaunchShellBackgroundPanel` 复制参考工程 `ShellPanelNew` 的 `frame0.png`，只有一个全屏 `RawImage` 和一个 `AspectRatioFitter`。背景原始逻辑尺寸为 `2340×1080`，`EnvelopeParent` 让任意屏幕比例都能铺满并裁切，Canvas sortingOrder 为 30000，位于 sortingOrder 31000 的进度面板之下。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
+`LaunchShellBackgroundPanel` 复制参考工程 `ShellPanelNew` 的 `frame0.png`，只有一个全屏 `RawImage` 和一个 `AspectRatioFitter`。根节点使用全屏拉伸锚点并挂 `UIBreakSafeArea`，允许向刘海和挖孔两侧扩展；背景原始比例 `2340:1080`，`EnvelopeParent` 让任意屏幕比例都能铺满并裁切。Canvas sortingOrder 为 30000，闪屏为 30500，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
-Core 只保存通用 `GameObject`，不引用模板工程的面板脚本类型。面板脚本订阅 `LaunchModule` 快照：更新阶段为 `Idle` 时保持透明且不阻挡交互，进入检查或下载后显示，完成后隐藏，失败时保留遮罩和可重试入口。`SplashModule.Close` 先隐藏面板，`DestroyPanel` 再销毁实例，避免退出启动壳后残留遮罩。
+Core 只保存通用 `GameObject`，不引用模板工程的面板脚本类型。背景与进度面板在闪屏播放期间保持非激活，`OpenLaunchShell` 节点确认两张闪屏播放完成后调用 `OpenLoadingShell()` 统一切换。面板脚本订阅 `LaunchModule` 快照：更新阶段为 `Idle` 时保持透明且不阻挡交互，进入检查或下载后显示，完成后隐藏，失败时保留遮罩和可重试入口。`SplashModule.Close` 先隐藏面板，`DestroyPanel` 再销毁实例，避免退出启动壳后残留遮罩。
 
 Editor 在 `Open` 开始处直接返回，不会创建背景或资源更新面板。Windows 和其他未注入启用提供器的启动继续使用默认 `SplashPanel`，因此本地程序不访问远端入口、不显示热更状态。
 

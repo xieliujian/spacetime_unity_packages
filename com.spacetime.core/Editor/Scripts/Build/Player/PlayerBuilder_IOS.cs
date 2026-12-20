@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using ST.Core.Logging;
 using UnityEditor;
@@ -131,6 +131,13 @@ namespace ST.Core
                 PlayerSettings.SplashScreen.showUnityLogo = false;
 
                 SyncSplashTextures();
+                bool hasLaunchShellDependencies = ValidateLaunchShellResourceDependencies();
+                if (!hasLaunchShellDependencies)
+                {
+                    ExitBatchModeWithFailure();
+                    return;
+                }
+
                 ApplyAppIcon(BuildTargetGroup.iOS);
 
                 string configDefines = hasConfig ? config.defineSymbols : string.Empty;

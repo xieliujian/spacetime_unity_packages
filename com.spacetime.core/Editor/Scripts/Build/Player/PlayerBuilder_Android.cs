@@ -168,6 +168,13 @@ namespace ST.Core
                 PlayerSettings.SplashScreen.showUnityLogo = false;
 
                 SyncSplashTextures();
+                bool hasLaunchShellDependencies = ValidateLaunchShellResourceDependencies();
+                if (!hasLaunchShellDependencies)
+                {
+                    ExitBatchModeWithFailure();
+                    return;
+                }
+
                 ApplyAppIcon(BuildTargetGroup.Android);
 
                 string configDefines = hasConfig ? config.defineSymbols : string.Empty;

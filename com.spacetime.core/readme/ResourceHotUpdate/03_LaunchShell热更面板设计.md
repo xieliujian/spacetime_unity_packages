@@ -1,4 +1,4 @@
-# LaunchShell 热更面板设计
+﻿# LaunchShell 热更面板设计
 
 > 状态：Core 状态快照、Update 节点订阅转发与重试入口、配置表重载与 Shader 预热阶段，以及 LaunchShell 静态展示面板已实现。面板脚本和 prefab 位于模板工程，`art/ui` 保留静态来源与构建器；Editor、Windows 和未启用热更的启动不创建面板。
 
@@ -6,7 +6,7 @@
 
 资源更新发生在进入登录面板之前。启动流程中资源检查、下载、校验、重载和失败重试的状态由 `LaunchShell` 阶段的热更面板统一展示。
 
-`LoginFormalPanel` 左下角已有版号文本，继续作为静态信息显示。版号不绑定点击事件，不弹出热更面板，也不复制参考工程“连续点击 20 次切换内部列表并重置内核”的调试逻辑。
+`LoginFormalPanel` 左下角显示版本文本，格式为客户端版本加当前生效资源版本，例如 `v0.0.53  r2`。文本保持常驻可见，不绑定点击事件，不弹出热更面板，也不复制参考工程“连续点击 20 次切换内部列表并重置内核”的调试逻辑。
 
 ## 启用范围
 
@@ -30,9 +30,9 @@ Core 通过明确的状态快照和事件与展示层通信。展示层不直接
 
 ## 展示时机
 
-1. `OpenLaunchShell` 打开启动背景或闪屏。
-2. 资源热更启用时，`SplashModule` 同时实例化内置面板；更新阶段仍为 `Idle` 时保持透明且不阻挡交互。
-3. 资源入口检查开始后，面板首次进入非 `Idle` 阶段并锁定下层交互。
+1. `OpenLaunchShell` 先播放两张闪屏。
+2. 资源热更启用时，`SplashModule` 同时实例化启动加载背景和进度面板，但两者在闪屏播放期间保持非激活，避免背景从闪屏两侧漏出或进度层提前覆盖闪屏。
+3. 两段闪屏播放完成后，`OpenLaunchShell` 调用 `SplashModule.OpenLoadingShell()`：隐藏 `SplashPanel`，激活 `LaunchShellBackgroundPanel` 与 `ResourceUpdatePanel`；更新阶段为 `Idle` 时进度面板保持透明且不阻挡交互，资源入口检查开始后首次进入非 `Idle` 阶段并锁定下层交互。
 4. 更新进入校验、安装和收尾阶段时继续显示当前阶段。
 5. 资源更新成功后继续显示配置表重载和 Shader 预热阶段；全部启动资源准备完成后隐藏面板并进入登录界面流程。
 6. 更新失败时面板保持打开，显示明确错误；只有快照允许重试时显示“重试”按钮。
@@ -86,9 +86,11 @@ client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab
 
 `SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态来源保存在 `client/art/ui/Assets/UI/prefab/ResourceUpdatePanel.prefab`，占位脚本与真实 `ResourceUpdatePanel.cs` 使用同一 GUID，构建器为 `ArtUI.Editor.ResourceUpdatePanelStaticBuilder`。
 
-Android 热更启用时，`SplashModule` 先加载独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏背景，再创建进度面板。该背景复制参考工程 `ShellPanelNew/frame0.png`，使用一个 `RawImage` 和 `AspectRatioFitter.EnvelopeParent` 按 `2340:1080` 铺满裁切。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
+Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏背景，并创建进度面板。该背景复制参考工程 `ShellPanelNew/frame0.png`，使用全屏拉伸根节点、`UIBreakSafeArea`、一个 `RawImage` 和 `AspectRatioFitter.EnvelopeParent` 按 `2340:1080` 铺满并覆盖刘海两侧。闪屏 sortingOrder 为 30500，背景为 30000，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
 重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 复制到 `client/project/Assets/Resources/Internal/Launch/`。两侧 prefab 由各自 Unity 工程维护 `.meta` GUID，业务脚本占位组件仍保持同一 GUID。
+
+Jenkins 干净工作区中的 `Assets/UI` 不保证存在美术工程 junction。因此 `Resources/Internal/Launch` 必须同时提交 `launch_background.png`、`dr_btn_08.png`、`dr_btn_09.png` 及各自 `.meta`，并内置 `Font/fzhjt.ttf`。构建器或打包验收必须确认这些 GUID 可解析，不能用“本机有 junction”掩盖缺失依赖。
 
 实际节点：
 
@@ -113,7 +115,7 @@ ResourceUpdatePanel
         RetryButtonText
 ```
 
-根节点带有 `Canvas`、`CanvasGroup` 和 `GraphicRaycaster`。`Overlay` 是透明全屏射线层，不绘制全屏背景图。底部进度条复用参考工程布局：`Track` 使用 `dr_btn_08.png` 黑色半透明圆角 Sprite 和 Sliced 模式，`ProgressFill` 使用 `dr_btn_09.png` 橙金色 Sprite 和 Filled Horizontal 模式。文本带 2 像素黑色描边，统一使用 TMP，运行时继续使用项目登录界面的动态 TMP 字体并设置 `font` 和 `fontSharedMaterial`。
+根节点带有 `Canvas`、`CanvasGroup` 和 `GraphicRaycaster`。`Overlay` 是透明全屏射线层，不绘制全屏背景图。底部进度条复用参考工程布局：`Track` 使用 `dr_btn_08.png` 黑色半透明圆角 Sprite 和 Sliced 模式，`ProgressFill` 使用 `dr_btn_09.png` 橙金色 Sprite 和 Filled Horizontal 模式。文本带 2 像素黑色描边，统一使用 TMP；模板工程 `Resources/Internal/Launch/Font` 内置 `fzhjt.ttf`，运行时从该真实中文源字体创建动态 TMP 字体并同时设置 `font` 和 `fontSharedMaterial`。
 
 静态 prefab 以可见状态保存并带一组 70% 的预览数据供编辑器检查，运行时 `ResourceUpdatePanel.Awake()` 先清零预览进度再隐藏，随后只由快照驱动显示。文件数、字节、百分比和速度仅在显示值变化时格式化，阶段和进度不会因重复快照无条件重建 TMP 文本。
 
@@ -129,7 +131,7 @@ ResourceUpdatePanel
 
 ## 与 LoginFormalPanel 的关系
 
-- `LoginFormalPanel.VersionText` 继续显示应用版本，可扩展为同时显示当前资源版本，例如 `v0.1.0 · 资源 2770`，但保持纯展示。
+- `LoginFormalPanel.VersionText` 位于左下角，显示应用版本和当前生效资源版本，例如 `v0.0.53  r2`，只做纯展示。
 - 不在版号上添加 `Button`、透明点击区域或连续点击计数。
 - 不从登录面板重新触发资源检查。需要再次更新时，下一次启动重新进入 `LaunchShell` 流程，或由后续独立测试工具设计显式测试入口。
 
