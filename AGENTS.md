@@ -50,6 +50,7 @@
 - 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
 - Core 只暴露热更状态快照、事件和重试入口。面板脚本和静态 prefab 放在模板工程，由 `art/ui` 保留静态来源；`SplashModule` 只按固定 `Resources` 路径实例化和销毁通用 `GameObject`，不得让 `com.spacetime.core` 引用项目面板类型、`LoginModule` 或其他业务 UI 类型。
 - 资源更新面板属于 APK、IPA 内置的 LaunchShell 静态资源，固定在 `Resources/Internal/Launch/ResourceUpdatePanel`，不进入 `BuildRes`、CDN 或 `version_N` 上传。面板在更新阶段为 `Idle` 时隐藏，进入检查、下载、配置表重载或 Shader 预热后显示；只有 Update 编排阶段的失败可通过 `LaunchModule.RetryResourceHotUpdate()` 重试，后续启动阶段失败只显示具体错误。
+- LaunchShell 更新面板复用参考工程 `ShellProgressPanel` 的底部进度条布局与 `dr_btn_08.png`、`dr_btn_09.png` 两张 Sprite。根 Canvas 保持透明，只保留透明全屏射线阻挡层，不添加全屏背景 Image；失败时再激活独立 `ErrorRoot`。
 - `LoginFormalPanel` 左下角版号保持纯展示，不添加点击事件，不复制参考工程连续点击 20 次切换内部列表或重启内核的逻辑。需要显示资源版本时可扩展版本文本，但不得从登录界面重新触发资源更新。
 - LaunchShell 热更流程只允许 Android、iOS 的非 Editor 正式启动链路执行。Unity Editor、Windows 本地程序和本地测试工具必须绕过远端入口、更新状态、下载与热更面板，启动前由外部工具拉取最新资源并直接加载编辑器资源或本地 `BuildRes`。
 - 资源热更启用策略必须结合编译平台、构建类型和项目资源配置，不能仅凭本地工具也能读取的普通开关决定。Editor 应无条件关闭。
