@@ -57,6 +57,8 @@ namespace ST.Core
         /// </summary>
         public override void DoInit()
         {
+            m_HasInitError = false;
+            m_InitError = string.Empty;
             m_EditorResLoad = new EditorResourceLoad(m_Config);
             m_AssetBundleLoad = new AssetBundleLoad(m_FilePathHelper, m_Config);
 
@@ -66,10 +68,10 @@ namespace ST.Core
             STLogger.LogInfoF("[Resource] 编辑器加载模式：{0}", modeName);
             if (isBundleMode)
             {
-                m_AssetBundleLoad.DoInit();
+                InitializeAssetBundleLoad();
             }
 #else
-            m_AssetBundleLoad.DoInit();
+            InitializeAssetBundleLoad();
 #endif
 
             InstallDecorator(m_LuaAssetDecorator);
@@ -83,6 +85,19 @@ namespace ST.Core
             {
                 m_AssetBundleLoad.DoClose(false);
             }
+        }
+
+        /// <summary>初始化 AssetBundle 依赖数据库并把失败信息保存到资源模块。</summary>
+        void InitializeAssetBundleLoad()
+        {
+            bool initialized = m_AssetBundleLoad.DoInit();
+            if (initialized)
+            {
+                return;
+            }
+
+            m_HasInitError = true;
+            m_InitError = m_AssetBundleLoad.initError;
         }
     }
 }

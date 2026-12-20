@@ -27,6 +27,24 @@ namespace ST.Core
         /// <summary>AssetBundle 模式加载器。</summary>
         AssetBundleLoad m_AssetBundleLoad;
 
+        /// <summary>最近一次资源模块初始化是否失败。</summary>
+        bool m_HasInitError;
+
+        /// <summary>最近一次资源模块初始化失败说明；成功时为空字符串。</summary>
+        string m_InitError = string.Empty;
+
+        /// <summary>最近一次资源模块初始化是否失败。</summary>
+        public bool hasInitError
+        {
+            get { return m_HasInitError; }
+        }
+
+        /// <summary>最近一次资源模块初始化失败说明。</summary>
+        public string initError
+        {
+            get { return m_InitError; }
+        }
+
         /// <summary>
         /// 为 <c>true</c> 时编辑器也使用 AssetBundle 路径加载，用于本地验证包体。
         /// 定义 <c>UI_ASSETBUNDLE</c> 宏后默认开启，未定义时走 AssetDatabase 本地加载。

@@ -22,6 +22,15 @@ namespace ST.Core
         /// <summary>资源配置，提供 <see cref="IResourceConfig.bundleSuffix"/> 等参数。</summary>
         IResourceConfig m_Config;
 
+        /// <summary>最近一次依赖数据库初始化的失败说明；成功时为空字符串。</summary>
+        string m_InitError = string.Empty;
+
+        /// <summary>最近一次依赖数据库初始化的失败说明。</summary>
+        public string initError
+        {
+            get { return m_InitError; }
+        }
+
         /// <summary>创建加载中枢，注入路径与配置依赖。</summary>
         /// <param name="filePathHelper">清单与 Bundle 文件路径解析。</param>
         /// <param name="config">后缀名、应用名等配置。</param>
@@ -32,9 +41,12 @@ namespace ST.Core
         }
 
         /// <summary>扫描并加载主清单，填充所有 <see cref="Bundle"/>。</summary>
-        public void DoInit()
+        /// <returns>依赖数据库成功解析且包含 Bundle 记录时返回 true。</returns>
+        public bool DoInit()
         {
-            InitAllBundle();
+            m_InitError = string.Empty;
+            bool initialized = InitAllBundle();
+            return initialized;
         }
 
         /// <summary>按清单中的 Bundle 名称（含变体后缀路径）查找封装对象。</summary>
@@ -121,7 +133,7 @@ namespace ST.Core
         }
 
         /// <summary>解析 AB 文本数据库，遍历所有 Bundle 名称并构建 <see cref="m_BundleDict"/>。</summary>
-        void InitAllBundle()
+        bool InitAllBundle()
         {
             string appPrefix = m_FilePathHelper.GetResourceRelativePath(string.Empty);
             List<string> dbPaths = new List<string>(ResourceDefine.DATABASE_FILE_COUNT);
@@ -135,17 +147,26 @@ namespace ST.Core
             bool hasDatabase = dbPaths.Count > 0;
             if (!hasDatabase)
             {
-                STLogger.LogErrorF(ResourceDefine.LOG_DB_FILE_NOT_FOUND,
-                    appPrefix + m_Config.assetBundleDBFile);
-                return;
+                string missingFile = appPrefix + m_Config.assetBundleDBFile;
+                m_InitError = "AssetBundle 数据库不存在或不可读：" + missingFile;
+                STLogger.LogErrorF("AssetBundle 数据库不存在或不可读：{0}", missingFile);
+                return false;
             }
 
-            m_DBMgr.Init(dbPaths.ToArray());
+            bool databaseInitialized = m_DBMgr.Init(dbPaths.ToArray());
+            if (!databaseInitialized)
+            {
+                m_InitError = "AssetBundle 数据库解析失败";
+                return false;
+            }
 
             List<string> allBundleNames = m_DBMgr.GetAllAssetBundleNames();
-            if (allBundleNames == null)
+            bool hasBundleNames = allBundleNames != null && allBundleNames.Count > 0;
+            if (!hasBundleNames)
             {
-                return;
+                m_InitError = "AssetBundle 数据库不包含任何 Bundle 记录";
+                STLogger.LogError(m_InitError);
+                return false;
             }
 
             foreach (string bundleName in allBundleNames)
@@ -181,6 +202,8 @@ namespace ST.Core
                 string[] depends = m_DBMgr.GetAssetBundleDepends(bundleName);
                 bundle.InitDependencies(depends);
             }
+
+            return true;
         }
 
         /// <summary>数据库文件存在时经 FileMgr 解析为外存或包内完整路径并加入解析列表。</summary>

@@ -16,6 +16,18 @@ namespace ST.Core.Launch
         /// <summary>仅在确实更新资源时重建加载器并触发配表重载。</summary>
         protected override void OnStart()
         {
+            ResourceModule resourceModule = ResourceModule.instance;
+            bool hasResourceModule = resourceModule != null;
+            if (hasResourceModule)
+            {
+                bool hasExistingError = resourceModule.hasInitError;
+                if (hasExistingError)
+                {
+                    Fail(resourceModule.initError);
+                    return;
+                }
+            }
+
             bool hasChanges = HasResourceChanges();
             if (!hasChanges)
             {
@@ -23,12 +35,16 @@ namespace ST.Core.Launch
                 return;
             }
 
-            ResourceModule resourceModule = ResourceModule.instance;
-            bool hasResourceModule = resourceModule != null;
             if (hasResourceModule)
             {
                 resourceModule.DoClose();
                 resourceModule.DoInit();
+                bool hasReloadError = resourceModule.hasInitError;
+                if (hasReloadError)
+                {
+                    Fail(resourceModule.initError);
+                    return;
+                }
             }
 
             TableModule tableModule = TableModule.S;

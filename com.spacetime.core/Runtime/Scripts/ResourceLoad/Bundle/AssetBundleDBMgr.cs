@@ -29,24 +29,35 @@ namespace ST.Core
         List<string> m_TempStrList = new List<string>();
         List<string> m_TempABNameList = new List<string>();
 
+        /// <summary>当前初始化批次是否出现无法恢复的数据库解析错误。</summary>
+        bool m_HasParseError;
+
         /// <summary>初始化，解析指定路径的数据库文件。</summary>
         /// <param name="dbFilePath">assetbundledb.txt 的完整磁盘路径。</param>
-        public void Init(string dbFilePath)
+        /// <returns>数据库读取与解析成功时返回 true。</returns>
+        public bool Init(string dbFilePath)
         {
             m_ABInfoDict.Clear();
-            ParseSingleFile(dbFilePath);
+            m_HasParseError = false;
+            bool parsed = ParseSingleFile(dbFilePath);
+            return parsed;
         }
 
         /// <summary>初始化，解析多个数据库文件。</summary>
         /// <param name="dbFilePaths">多个 assetbundledb_*.txt 的完整磁盘路径。</param>
-        public void Init(string[] dbFilePaths)
+        /// <returns>全部数据库读取与解析成功时返回 true。</returns>
+        public bool Init(string[] dbFilePaths)
         {
             m_ABInfoDict.Clear();
+            m_HasParseError = false;
 
             for (int i = 0; i < dbFilePaths.Length; ++i)
             {
                 ParseSingleFile(dbFilePaths[i]);
             }
+
+            bool parsed = !m_HasParseError;
+            return parsed;
         }
 
         /// <summary>获取指定 AB 的依赖列表。</summary>
@@ -74,14 +85,15 @@ namespace ST.Core
             return names;
         }
 
-        void ParseSingleFile(string filePath)
+        bool ParseSingleFile(string filePath)
         {
             byte[] data = ResourceFileReader.ReadAllBytes(filePath);
             bool isDataMissing = data == null;
             if (isDataMissing)
             {
                 STLogger.LogErrorF(ResourceDefine.LOG_DB_FILE_NOT_FOUND, filePath);
-                return;
+                m_HasParseError = true;
+                return false;
             }
 
             string str = Encoding.UTF8.GetString(data);
@@ -103,9 +115,24 @@ namespace ST.Core
                     bool isDependHeader = IsABAttrHeader(str, pos, ResourceDefine.DEPEND_ATTR_HEADER, ref pos);
                     if (isDependHeader)
                     {
-                        AssetBundleInfo info = m_ABInfoDict[abName];
-                        info.depends = ReadABAttrStringArray(str, ref pos);
-                        m_ABInfoDict[abName] = info;
+                        AssetBundleInfo info = new AssetBundleInfo();
+                        bool hasOwner = !string.IsNullOrEmpty(abName);
+                        if (hasOwner)
+                        {
+                            hasOwner = m_ABInfoDict.TryGetValue(abName, out info);
+                        }
+
+                        if (hasOwner)
+                        {
+                            info.depends = ReadABAttrStringArray(str, ref pos);
+                            m_ABInfoDict[abName] = info;
+                        }
+                        else
+                        {
+                            m_HasParseError = true;
+                            STLogger.LogError("AssetBundle 数据库依赖行缺少所属 Bundle");
+                            SkipLine(str, ref pos);
+                        }
                     }
                     else
                     {
@@ -143,6 +170,9 @@ namespace ST.Core
 
                 m_ABInfoDict[name] = info;
             }
+
+            bool parsed = !m_HasParseError;
+            return parsed;
         }
 
         bool IsABAttrHeader(string str, int startPos, string header, ref int pos)
@@ -270,6 +300,7 @@ namespace ST.Core
             if (isOutOfRange)
             {
                 STLogger.LogErrorF(ResourceDefine.LOG_DB_INDEX_OUT_OF_RANGE, indexStr);
+                m_HasParseError = true;
                 return string.Empty;
             }
 
