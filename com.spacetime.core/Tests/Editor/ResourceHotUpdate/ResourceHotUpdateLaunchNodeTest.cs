@@ -98,6 +98,108 @@ namespace ST.Core.Tests
 
             Assert.IsTrue(node.isSucceeded);
             Assert.AreEqual(ResourceHotUpdatePhase.Idle, node.snapshot.phase);
+            IFileResolvePolicy safePolicy = GetFileResolvePolicy();
+            Assert.IsNotNull(safePolicy);
+            Assert.IsTrue(safePolicy.IsManifestAuthoritative());
+            Assert.IsFalse(safePolicy.ExistInExternal("ui/login.assetbundle"));
+        }
+
+        /// <summary>禁用热更时即使外存存在残留文件，FileMgr 也只能解析到包内路径。</summary>
+        [Test]
+        public void DisabledProviderBlocksUnvalidatedExternalResidual()
+        {
+            string relativePath = "ui/disabled_residual_" + Guid.NewGuid().ToString("N") + ".assetbundle";
+            string externalPath = FilePath.persistentDataPath4Res + relativePath;
+            Directory.CreateDirectory(Path.GetDirectoryName(externalPath));
+            File.WriteAllBytes(externalPath, ResourceHotUpdateTestData.s_ContentA);
+            UpdateNode node = new UpdateNode();
+            node.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(false, null));
+
+            string externalResolved = FileMgr.FindFilePathInExteral(relativePath);
+            string fallbackPath = FileMgr.GetResPathInPersistentOrStream(relativePath);
+
+            Assert.IsEmpty(externalResolved);
+            Assert.AreEqual(FilePath.streamingAssetsPath + relativePath, fallbackPath);
+            File.Delete(externalPath);
+        }
+
+        /// <summary>项目注入提供器时必须在模块初始化和启动树运行前建立策略。</summary>
+        [Test]
+        public void LaunchModuleInstallsPolicyBeforeLaunch()
+        {
+            ResourceHotUpdateOrchestrator orchestrator = CreateOrchestrator();
+            LaunchModule module = new LaunchModule();
+
+            module.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(true, orchestrator));
+
+            IFileResolvePolicy policy = GetFileResolvePolicy();
+            Assert.AreSame(orchestrator.resolvePolicy, policy);
+            Assert.AreEqual(LaunchNodeState.Ready, module.state);
+        }
+
+        /// <summary>项目未注入提供器时，内核必须在模块初始化前注入空权威策略。</summary>
+        [Test]
+        public void GameWorldInstallsSafePolicyWhenProviderIsMissing()
+        {
+            GameWorld world = new GameWorld();
+
+            world.DoInit();
+
+            IFileResolvePolicy policy = GetFileResolvePolicy();
+            Assert.IsNotNull(policy);
+            Assert.IsTrue(policy.IsManifestAuthoritative());
+            Assert.IsFalse(policy.ExistInExternal("ui/login.assetbundle"));
+            world.DoClose();
+        }
+
+        /// <summary>注入启用提供器时必须在任何节点启动前恢复并建立安全权威策略。</summary>
+        [Test]
+        public void SetProviderRestoresPendingFileAndInstallsPolicyBeforeStart()
+        {
+            ResourceFileInfo preparedInfo = ResourceHotUpdateTestData.CreateFileInfo(
+                "ui/prepared.assetbundle",
+                1,
+                ResourceHotUpdateTestData.s_ContentA);
+            ResourceExternalFileStore store = new ResourceExternalFileStore(m_ResourceRoot, m_FileSystem);
+            Assert.IsTrue(store.TryBeginWrite(preparedInfo, out _));
+            Assert.IsTrue(store.TryResolveResourcePath(preparedInfo.name, out string targetPath, out _));
+            m_FileSystem.CreateDirectory(Path.GetDirectoryName(targetPath));
+            m_FileSystem.WriteAllBytes(targetPath, ResourceHotUpdateTestData.s_ContentA);
+            ResourceHotUpdateOrchestrator orchestrator = CreateOrchestrator();
+            UpdateNode node = new UpdateNode();
+
+            node.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(true, orchestrator));
+
+            IFileResolvePolicy policy = GetFileResolvePolicy();
+            Assert.AreSame(orchestrator.resolvePolicy, policy);
+            Assert.IsTrue(policy.IsManifestAuthoritative());
+            Assert.IsTrue(policy.ExistInExternal(preparedInfo.name));
+            Assert.IsFalse(File.Exists(Path.Combine(m_ResourceRoot, "WritingBin.txt")));
+        }
+
+        /// <summary>外存清单恢复失败时只能注入空权威策略并在 Update 节点明确失败。</summary>
+        [Test]
+        public void ProviderPreparationFailureBlocksUnsafeExternalFallback()
+        {
+            string externalListPath = Path.Combine(m_ResourceRoot, "external_file_list.txt");
+            File.WriteAllText(externalListPath, "broken-record");
+            ResourceHotUpdateOrchestrator orchestrator = CreateOrchestrator();
+            UpdateNode node = new UpdateNode();
+
+            node.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(true, orchestrator));
+            IFileResolvePolicy safePolicy = GetFileResolvePolicy();
+            node.Start();
+
+            Assert.IsNotNull(safePolicy);
+            Assert.AreNotSame(orchestrator.resolvePolicy, safePolicy);
+            Assert.IsTrue(safePolicy.IsManifestAuthoritative());
+            Assert.IsFalse(safePolicy.ExistInExternal("ui/login.assetbundle"));
+            Assert.AreEqual(LaunchNodeState.Failed, node.state);
+            Assert.IsNotEmpty(node.error);
         }
 
         /// <summary>启用的编排器成功后 Update 节点应注册 FileMgr 策略并继续启动树。</summary>
@@ -174,7 +276,7 @@ namespace ST.Core.Tests
             Assert.AreEqual(LaunchNodeState.Failed, node.state);
             StringAssert.Contains("simulated move next exception", node.error);
             Assert.AreEqual(1, m_Downloader.disposedOperationCount);
-            Assert.IsNull(GetFileResolvePolicy());
+            Assert.AreSame(orchestrator.resolvePolicy, GetFileResolvePolicy());
         }
 
         /// <summary>重试协程异常时 TryRetry 必须收敛到失败终态并释放操作。</summary>
@@ -198,7 +300,7 @@ namespace ST.Core.Tests
             Assert.AreEqual(LaunchNodeState.Failed, node.state);
             StringAssert.Contains("simulated retry exception", node.error);
             Assert.AreEqual(1, m_Downloader.disposedOperationCount);
-            Assert.IsNull(GetFileResolvePolicy());
+            Assert.AreSame(orchestrator.resolvePolicy, GetFileResolvePolicy());
         }
 
         /// <summary>失败后 Update 节点保持运行并支持重试，重试成功后继续后续节点。</summary>
@@ -221,7 +323,8 @@ namespace ST.Core.Tests
             Assert.AreEqual(LaunchNodeState.Running, module.state, module.error);
             Assert.AreEqual(ResourceHotUpdatePhase.Failed, module.resourceUpdateSnapshot.phase);
             Assert.IsTrue(module.resourceUpdateSnapshot.canRetry);
-            Assert.IsNull(GetFileResolvePolicy());
+            Assert.AreSame(orchestrator.resolvePolicy, GetFileResolvePolicy());
+            Assert.IsTrue(orchestrator.resolvePolicy.IsManifestAuthoritative());
             Assert.IsTrue(module.RetryResourceHotUpdate());
             module.NotifyLoginPanelOpened();
             module.DoUpdate();

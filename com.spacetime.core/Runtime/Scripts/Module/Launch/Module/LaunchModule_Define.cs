@@ -23,6 +23,9 @@ namespace ST.Core.Launch
         /// <summary>项目启动层注入的资源热更提供器。</summary>
         IResourceHotUpdateRuntimeProvider m_ResourceHotUpdateRuntimeProvider;
 
+        /// <summary>模块初始化前是否已经为资源热更安装权威外存策略。</summary>
+        bool m_IsResourceHotUpdateResolvePolicyPrepared;
+
         /// <summary>标准启动树中的资源更新节点。</summary>
         UpdateNode m_ResourceUpdateNode;
 
@@ -141,16 +144,32 @@ namespace ST.Core.Launch
             }
 
             m_ResourceHotUpdateRuntimeProvider = provider;
-            ResourceHotUpdateOrchestrator orchestrator = null;
-            if (provider != null)
-            {
-                orchestrator = provider.orchestrator;
-            }
+            UpdateNode.PrepareResourceHotUpdateResolvePolicy(
+                provider,
+                out ResourceHotUpdateOrchestrator orchestrator,
+                out _);
+            m_IsResourceHotUpdateResolvePolicyPrepared = true;
 
             if (orchestrator != null)
             {
                 m_ResourceUpdateSnapshot = orchestrator.snapshot;
             }
+        }
+
+        /// <summary>在所有逻辑模块初始化前确保外存文件策略已经就绪。</summary>
+        internal void PrepareResourceHotUpdateResolvePolicyBeforeModuleInit()
+        {
+            bool isPrepared = m_IsResourceHotUpdateResolvePolicyPrepared;
+            if (isPrepared)
+            {
+                return;
+            }
+
+            UpdateNode.PrepareResourceHotUpdateResolvePolicy(
+                m_ResourceHotUpdateRuntimeProvider,
+                out _,
+                out _);
+            m_IsResourceHotUpdateResolvePolicyPrepared = true;
         }
 
         /// <summary>

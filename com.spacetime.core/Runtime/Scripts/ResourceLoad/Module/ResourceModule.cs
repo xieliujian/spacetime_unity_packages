@@ -72,7 +72,7 @@ namespace ST.Core
             m_AssetBundleLoad.DoInit();
 #endif
 
-            InstallDecorator(new LuaAssetDecorator());
+            InstallDecorator(m_LuaAssetDecorator);
         }
 
         /// <summary>卸载所有已加载的 AssetBundle，释放资源以支持重新 <see cref="DoInit"/>。</summary>

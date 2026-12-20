@@ -16,6 +16,9 @@ namespace ST.Core.Launch
         /// <summary>当前启用的资源更新编排器。</summary>
         ResourceHotUpdateOrchestrator m_Orchestrator;
 
+        /// <summary>启动前恢复外存清单失败时保存的配置错误。</summary>
+        ResourceHotUpdateError m_PreparationError;
+
         /// <summary>按嵌套顺序保存待推进的枚举器栈。</summary>
         readonly Stack<IEnumerator> m_CoroutineStack = new Stack<IEnumerator>();
 
@@ -64,11 +67,10 @@ namespace ST.Core.Launch
             }
 
             m_Provider = provider;
-            ResourceHotUpdateOrchestrator providerOrchestrator = null;
-            if (provider != null)
-            {
-                providerOrchestrator = provider.orchestrator;
-            }
+            PrepareResourceHotUpdateResolvePolicy(
+                provider,
+                out ResourceHotUpdateOrchestrator providerOrchestrator,
+                out m_PreparationError);
 
             if (providerOrchestrator != null)
             {
@@ -101,7 +103,15 @@ namespace ST.Core.Launch
             bool isProvidedEnabled = hasProvider && m_Provider.isEnabled;
             if (!isProvidedEnabled)
             {
+                InstallEmptyAuthoritativePolicy();
                 Complete();
+                return;
+            }
+
+            bool hasPreparationError = m_PreparationError != null;
+            if (hasPreparationError)
+            {
+                Fail(m_PreparationError.message);
                 return;
             }
 
@@ -132,6 +142,58 @@ namespace ST.Core.Launch
         {
             UnsubscribeSnapshot();
             DisposeCoroutine();
+        }
+
+        /// <summary>在模块初始化前解析提供器并安装安全的外存策略。</summary>
+        /// <param name="provider">项目提供器，可为空。</param>
+        /// <param name="orchestrator">提供器中可供 Update 使用的编排器。</param>
+        /// <param name="error">启用配置或外存恢复失败时的错误。</param>
+        internal static void PrepareResourceHotUpdateResolvePolicy(
+            IResourceHotUpdateRuntimeProvider provider,
+            out ResourceHotUpdateOrchestrator orchestrator,
+            out ResourceHotUpdateError error)
+        {
+            orchestrator = null;
+            error = null;
+            if (provider != null)
+            {
+                orchestrator = provider.orchestrator;
+            }
+
+            bool isEnabled = provider != null && provider.isEnabled;
+            if (!isEnabled)
+            {
+                InstallEmptyAuthoritativePolicy();
+                return;
+            }
+
+            if (orchestrator == null)
+            {
+                error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidArgument,
+                    "资源热更已启用但未提供编排器");
+                InstallEmptyAuthoritativePolicy();
+                return;
+            }
+
+            bool prepared = orchestrator.TryPrepareResolvePolicy(out error);
+            if (prepared)
+            {
+                FileMgr.SetResolvePolicy(orchestrator.resolvePolicy);
+            }
+            else
+            {
+                InstallEmptyAuthoritativePolicy();
+            }
+        }
+
+        /// <summary>配置或恢复失败时注入空权威策略，防止首次加载读取未校验外存残留。</summary>
+        static void InstallEmptyAuthoritativePolicy()
+        {
+            ResourceHotUpdateResolvePolicy safePolicy = new ResourceHotUpdateResolvePolicy();
+            ResourceFileList emptyFiles = new ResourceFileList();
+            safePolicy.SetExternalFileList(emptyFiles);
+            FileMgr.SetResolvePolicy(safePolicy);
         }
 
         /// <summary>创建一次运行或重试的嵌套协程栈。</summary>

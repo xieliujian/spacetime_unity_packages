@@ -272,6 +272,33 @@ namespace ST.Core.ResourceHotUpdate
             yield return Run(callback);
         }
 
+        /// <summary>
+        /// 在启动节点首次加载资源前加载并恢复外存清单，建立已验证的 FileMgr 权威策略。
+        /// </summary>
+        /// <param name="error">失败时返回外存清单或待完成事务恢复错误。</param>
+        /// <returns>策略已经权威且可安全读取外存资源时返回 <c>true</c>。</returns>
+        public bool TryPrepareResolvePolicy(out ResourceHotUpdateError error)
+        {
+            error = null;
+            bool alreadyReady = m_ResolvePolicy.IsManifestAuthoritative();
+            if (alreadyReady)
+            {
+                return true;
+            }
+
+            bool loaded = TryLoadRecoveredExternalFiles(
+                out ResourceFileList externalFiles,
+                out error);
+            if (!loaded)
+            {
+                return false;
+            }
+
+            m_ExternalFiles = externalFiles;
+            m_ResolvePolicy.SetExternalFileList(m_ExternalFiles);
+            return true;
+        }
+
         /// <summary>初始化一次新运行的计数、终态字段和起始时间。</summary>
         void BeginRun()
         {
@@ -403,20 +430,12 @@ namespace ST.Core.ResourceHotUpdate
         /// <returns>本地状态准备完成时返回 <c>true</c>。</returns>
         bool PrepareLocalFiles(ResourceServerManifest manifest)
         {
-            bool loaded = m_Store.TryLoad(out ResourceFileList externalFiles, out ResourceHotUpdateError loadError);
+            bool loaded = TryLoadRecoveredExternalFiles(
+                out ResourceFileList externalFiles,
+                out ResourceHotUpdateError loadError);
             if (!loaded)
             {
                 Fail(loadError);
-                return false;
-            }
-
-            bool recovered = m_Store.TryRecoverPending(
-                externalFiles,
-                out bool hasRecovery,
-                out ResourceHotUpdateError recoveryError);
-            if (!recovered)
-            {
-                Fail(recoveryError);
                 return false;
             }
 
@@ -480,6 +499,26 @@ namespace ST.Core.ResourceHotUpdate
             }
 
             return true;
+        }
+
+        /// <summary>加载外存清单并恢复上次崩溃遗留的单文件事务。</summary>
+        /// <param name="externalFiles">成功时返回恢复后的有效外存清单。</param>
+        /// <param name="error">失败时返回加载或恢复错误。</param>
+        /// <returns>外存状态可安全用于规划时返回 <c>true</c>。</returns>
+        bool TryLoadRecoveredExternalFiles(
+            out ResourceFileList externalFiles,
+            out ResourceHotUpdateError error)
+        {
+            externalFiles = null;
+            error = null;
+            bool loaded = m_Store.TryLoad(out externalFiles, out error);
+            if (!loaded)
+            {
+                return false;
+            }
+
+            bool recovered = m_Store.TryRecoverPending(externalFiles, out bool hasRecovery, out error);
+            return recovered;
         }
 
         /// <summary>

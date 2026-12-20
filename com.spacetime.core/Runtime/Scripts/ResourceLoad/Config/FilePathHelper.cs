@@ -40,24 +40,37 @@
         }
 
         /// <summary>
-        /// 拼接 Bundle 完整磁盘路径：<c>GetFilePath() + appName + "/" + respath</c>。
+        /// 拼接 Bundle 完整路径，并优先采用 FileMgr 热更外存解析结果。
         /// </summary>
         /// <param name="respath">Bundle 在应用子目录内的相对路径（来自清单 key）。</param>
         /// <returns>可直接传入 <c>AssetBundle.LoadFromFile</c> 的完整路径。</returns>
         public string GetBundleFullPath(string respath)
         {
-            string rootPath = GetFilePath();
+            string relativePath = GetResourceRelativePath(respath);
+            string fullPath = FileMgr.GetResPathInPersistentOrStream(relativePath);
+            return fullPath;
+        }
+
+        /// <summary>
+        /// 拼接资源配置作用域内的逻辑相对路径。
+        /// </summary>
+        /// <param name="respath">应用子目录内的资源相对路径。</param>
+        /// <returns>可直接交给 FileMgr 的合并相对路径。</returns>
+        public string GetResourceRelativePath(string respath)
+        {
             string appName = m_Config.appName;
             bool isAppNameEmpty = string.IsNullOrEmpty(appName);
+            string relativePath = string.Empty;
             if (isAppNameEmpty)
             {
-                string rootBundlePath = rootPath + respath;
-                return rootBundlePath;
+                relativePath = respath;
+            }
+            else
+            {
+                relativePath = string.Concat(appName, "/", respath);
             }
 
-            string bundlePath = string.Format(
-                ResourceDefine.BUNDLE_FULL_PATH_FORMAT, rootPath, appName, respath);
-            return bundlePath;
+            return relativePath;
         }
     }
 }

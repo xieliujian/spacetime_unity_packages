@@ -123,8 +123,7 @@ namespace ST.Core
         /// <summary>解析 AB 文本数据库，遍历所有 Bundle 名称并构建 <see cref="m_BundleDict"/>。</summary>
         void InitAllBundle()
         {
-            string rootPath = m_FilePathHelper.GetFilePath();
-            string appPrefix = GetAppPrefix(rootPath);
+            string appPrefix = m_FilePathHelper.GetResourceRelativePath(string.Empty);
             List<string> dbPaths = new List<string>(ResourceDefine.DATABASE_FILE_COUNT);
             AddDatabaseIfExists(dbPaths, appPrefix + m_Config.assetBundleDBFile);
             AddDatabaseIfExists(dbPaths, appPrefix + ResourceDefine.DB_SCENE);
@@ -184,34 +183,19 @@ namespace ST.Core
             }
         }
 
-        /// <summary>拼接应用资源前缀，空应用名时直接使用根目录。</summary>
-        /// <param name="rootPath">资源根目录。</param>
-        /// <returns>以 / 结尾的前缀。</returns>
-        string GetAppPrefix(string rootPath)
-        {
-            string appName = m_Config.appName;
-            bool isAppNameEmpty = string.IsNullOrEmpty(appName);
-            if (isAppNameEmpty)
-            {
-                return rootPath;
-            }
-
-            string appPrefix = string.Format(ResourceDefine.APP_RES_PATH_FORMAT, rootPath, appName);
-            return appPrefix;
-        }
-
-        /// <summary>数据库文件存在时加入解析列表。</summary>
+        /// <summary>数据库文件存在时经 FileMgr 解析为外存或包内完整路径并加入解析列表。</summary>
         /// <param name="dbPaths">数据库路径列表。</param>
-        /// <param name="dbPath">候选数据库路径。</param>
-        static void AddDatabaseIfExists(List<string> dbPaths, string dbPath)
+        /// <param name="relativePath">候选数据库逻辑相对路径。</param>
+        static void AddDatabaseIfExists(List<string> dbPaths, string relativePath)
         {
-            bool isExists = ResourceFileReader.IsFileExists(dbPath);
+            bool isExists = FileMgr.IsFileExists(relativePath);
             if (!isExists)
             {
                 return;
             }
 
-            dbPaths.Add(dbPath);
+            string fullPath = FileMgr.GetResPathInPersistentOrStream(relativePath);
+            dbPaths.Add(fullPath);
         }
     }
 }

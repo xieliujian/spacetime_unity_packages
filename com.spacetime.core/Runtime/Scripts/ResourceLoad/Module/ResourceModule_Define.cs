@@ -12,6 +12,9 @@ namespace ST.Core
         readonly List<IAssetDecorator> m_Decorators =
             new List<IAssetDecorator>(ResourceDefine.DECORATOR_LIST_CAPACITY);
 
+        /// <summary>核心自带的 Lua 资源装饰器，重初始化时复用同一实例避免重复转换。</summary>
+        readonly LuaAssetDecorator m_LuaAssetDecorator = new LuaAssetDecorator();
+
         /// <summary>业务侧实现的资源配置。</summary>
         IResourceConfig m_Config;
 

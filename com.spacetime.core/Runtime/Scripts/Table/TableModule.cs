@@ -7,7 +7,7 @@ namespace ST.Core.Table
     /// <summary>
     /// 数据表模块，负责登记表的文本与二进制解析回调，并按帧预算分帧加载配置文件。
     /// <para>
-    /// 表文件路径固定为 <c>BuildRes/config/表名.txt</c> 或 <c>BuildRes/config/表名.bytes</c>。
+    /// 表逻辑路径固定为 <c>config/表名.txt</c> 或 <c>config/表名.bytes</c>，由 FileMgr 解析外存或包内路径。
     /// 使用 <c>USE_TABLE_BYTES</c> 或 <c>FORCE_TABLE_BYTES_FILE</c> 宏时读取二进制文件，否则读取文本文件。
     /// </para>
     /// </summary>
@@ -94,6 +94,34 @@ namespace ST.Core.Table
         }
 
         /// <summary>
+        /// 将所有已登记表标记为未加载并重新入队，用于资源热更后的配置重载。
+        /// </summary>
+        public void ReloadAll()
+        {
+            if (m_IsLoading)
+            {
+                STLogger.LogWarning("TableModule.ReloadAll 正在加载中，重复调用被忽略。");
+                return;
+            }
+
+            ResetBatchState();
+            for (int i = 0; i < m_TableOrder.Count; i++)
+            {
+                string tableName = m_TableOrder[i];
+                TableRegisterInfo info = m_TableMap[tableName];
+                info.isLoaded = false;
+                EnqueueTable(info);
+            }
+
+            bool hasPendingTable = m_TotalCount > 0;
+            m_IsLoading = hasPendingTable;
+            if (!hasPendingTable)
+            {
+                m_Progress = 1f;
+            }
+        }
+
+        /// <summary>
         /// 加载单张表。表已经加载或已在队列中时不会重复入队。
         /// </summary>
         /// <param name="tableName">已登记的表名。</param>
@@ -160,7 +188,6 @@ namespace ST.Core.Table
         /// <returns>可直接交给文件读取 API 的完整路径。</returns>
         public string GetTablePath(string tableName)
         {
-            string rootPath = FilePath.streamingAssetsPath;
             string suffix = string.Empty;
 
 #if USE_TABLE_BYTES || FORCE_TABLE_BYTES_FILE
@@ -169,7 +196,8 @@ namespace ST.Core.Table
             suffix = ".txt";
 #endif
 
-            string tablePath = string.Format("{0}config/{1}{2}", rootPath, tableName, suffix);
+            string relativePath = string.Concat("config/", tableName, suffix);
+            string tablePath = FileMgr.GetResPathInPersistentOrStream(relativePath);
             return tablePath;
         }
 

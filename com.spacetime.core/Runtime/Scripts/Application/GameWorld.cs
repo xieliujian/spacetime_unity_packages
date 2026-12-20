@@ -44,6 +44,7 @@ namespace ST.Core.Launch
 
             AddModules(modules);
             CollectLaunchModule();
+            m_LaunchModule.PrepareResourceHotUpdateResolvePolicyBeforeModuleInit();
             InitModules();
 
             m_LaunchModule.Launch();
