@@ -34,6 +34,9 @@ namespace ST.Core.ResourceHotUpdate
             /// <summary>安装包实际资源基线版本。</summary>
             public int packageVersion;
 
+            /// <summary>仅 Debug 测试可开启的空逻辑基线模式。</summary>
+            public bool allowEmptyBaselineForDebug;
+
             /// <summary>单次请求超时秒数。</summary>
             public int requestTimeoutSeconds = 15;
 
@@ -88,16 +91,31 @@ namespace ST.Core.ResourceHotUpdate
                 return disabledProvider;
             }
 
-            bool hasPositivePackageVersion = config.packageVersion > 0;
-            if (!hasPositivePackageVersion)
+            bool isEmptyBaselineTest = config.allowEmptyBaselineForDebug;
+            bool isDebugTestAllowed = !isEmptyBaselineTest || Debug.isDebugBuild;
+            if (!isDebugTestAllowed)
             {
+                ResourceHotUpdateRuntimeProvider debugFailure =
+                    CreateFailureProvider("空逻辑基线仅允许在 Debug 包中启用");
+                return debugFailure;
+            }
+
+            bool hasValidPackageVersion = isEmptyBaselineTest
+                ? config.packageVersion == 0
+                : config.packageVersion > 0;
+            if (!hasValidPackageVersion)
+            {
+                string versionError = isEmptyBaselineTest
+                    ? "空逻辑基线测试启用时 packageVersion 必须为 0"
+                    : "资源热更启用时 packageVersion 必须大于 0";
                 ResourceHotUpdateRuntimeProvider versionFailure =
-                    CreateFailureProvider("资源热更启用时 packageVersion 必须大于 0");
+                    CreateFailureProvider(versionError);
                 return versionFailure;
             }
 
             bool parsedManifest = TryParseInternalManifest(
                 internalFileListBytes,
+                isEmptyBaselineTest,
                 out ResourceFileList internalFiles,
                 out string manifestError);
             if (!parsedManifest)
@@ -183,17 +201,25 @@ namespace ST.Core.ResourceHotUpdate
 
         /// <summary>解析并校验安装包内实际资源清单。</summary>
         /// <param name="internalFileListBytes">包内清单字节。</param>
+        /// <param name="allowEmptyBaselineForDebug">是否允许 Debug 空逻辑基线。</param>
         /// <param name="internalFiles">成功时返回包内资源集合。</param>
         /// <param name="error">失败时返回明确说明。</param>
         /// <returns>包内清单存在且合法时返回 true。</returns>
         static bool TryParseInternalManifest(
             byte[] internalFileListBytes,
+            bool allowEmptyBaselineForDebug,
             out ResourceFileList internalFiles,
             out string error)
         {
             internalFiles = null;
             error = string.Empty;
             bool hasInternalManifest = internalFileListBytes != null && internalFileListBytes.Length > 0;
+            if (!hasInternalManifest && allowEmptyBaselineForDebug)
+            {
+                internalFiles = new ResourceFileList();
+                return true;
+            }
+
             if (!hasInternalManifest)
             {
                 error = "缺少包内清单 " + INTERNAL_FILE_LIST_FILE_NAME;

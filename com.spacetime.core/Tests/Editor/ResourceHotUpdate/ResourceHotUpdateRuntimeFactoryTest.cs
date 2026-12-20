@@ -69,6 +69,46 @@ namespace ST.Core.Tests
             Assert.IsEmpty(provider.error);
         }
 
+        /// <summary>Debug 空逻辑基线允许零版本和零字节清单，便于测试完整下载。</summary>
+        [Test]
+        public void DebugEmptyBaselineAllowsZeroVersionAndEmptyManifest()
+        {
+            ResourceHotUpdateRuntimeEnvironment environment = CreateEnvironment();
+            byte[] config = CreateConfig(0, true, true);
+
+            ResourceHotUpdateRuntimeProvider provider = ResourceHotUpdateRuntimeFactory.Create(
+                true,
+                config,
+                new byte[0],
+                environment);
+
+            Assert.IsTrue(provider.isEnabled);
+            Assert.IsNotNull(provider.orchestrator);
+            Assert.AreEqual(0, provider.orchestrator.snapshot.packageVersion);
+            Assert.IsEmpty(provider.error);
+        }
+
+        /// <summary>空逻辑基线测试开关与零版本必须成对出现。</summary>
+        [Test]
+        public void DebugEmptyBaselineRejectsPositivePackageVersion()
+        {
+            ResourceHotUpdateRuntimeEnvironment environment = CreateEnvironment();
+            byte[] config = CreateConfig(2, true, true);
+            LogAssert.Expect(
+                LogType.Error,
+                "[ResourceHotUpdate] 空逻辑基线测试启用时 packageVersion 必须为 0");
+
+            ResourceHotUpdateRuntimeProvider provider = ResourceHotUpdateRuntimeFactory.Create(
+                true,
+                config,
+                new byte[0],
+                environment);
+
+            Assert.IsTrue(provider.isEnabled);
+            Assert.IsNull(provider.orchestrator);
+            StringAssert.Contains("packageVersion 必须为 0", provider.error);
+        }
+
         /// <summary>项目配置显式关闭热更时返回禁用提供器，不创建编排器。</summary>
         [Test]
         public void ConfigDisabledReturnsDisabledProvider()
@@ -171,14 +211,19 @@ namespace ST.Core.Tests
         /// <param name="packageVersion">包内资源基线版本。</param>
         /// <param name="enabled">配置是否启用热更。</param>
         /// <returns>UTF-8 JSON 字节。</returns>
-        static byte[] CreateConfig(int packageVersion, bool enabled)
+        static byte[] CreateConfig(
+            int packageVersion,
+            bool enabled,
+            bool allowEmptyBaselineForDebug = false)
         {
             string enabledText = enabled ? "true" : "false";
+            string emptyBaselineText = allowEmptyBaselineForDebug ? "true" : "false";
             string json = string.Format(
                 "{{\"enabled\":{0},\"entryUrl\":\"http://192.168.5.62:8090/hotupdate/android/entry.json\"," +
-                    "\"packageVersion\":{1}}}",
+                    "\"packageVersion\":{1},\"allowEmptyBaselineForDebug\":{2}}}",
                 enabledText,
-                packageVersion);
+                packageVersion,
+                emptyBaselineText);
             return Encoding.UTF8.GetBytes(json);
         }
 
