@@ -88,7 +88,7 @@ namespace ST.Core.Tests
                 "ui/raw.assetbundle",
                 1,
                 ResourceHotUpdateTestData.s_ContentA);
-            string fileUrl = k_BaseUrl + "/" + fileInfo.fileUrl;
+            string fileUrl = CreateFileUrl(fileInfo.fileUrl);
             m_Downloader.AddResponse(fileUrl, ResourceHotUpdateTestData.s_ContentA);
             bool callbackSuccess = false;
             ResourceHotUpdateError callbackError = null;
@@ -127,7 +127,7 @@ namespace ST.Core.Tests
                 ResourceHotUpdateTestData.s_ContentA,
                 true,
                 zipBytes.Length);
-            string fileUrl = k_BaseUrl + "/" + fileInfo.fileUrl;
+            string fileUrl = CreateFileUrl(fileInfo.fileUrl);
             m_Downloader.AddResponse(fileUrl, zipBytes);
             bool callbackSuccess = false;
             ResourceHotUpdateError callbackError = null;
@@ -162,7 +162,7 @@ namespace ST.Core.Tests
                 ResourceHotUpdateTestData.s_ContentA,
                 false,
                 ResourceHotUpdateTestData.s_ContentA.Length + 5);
-            string fileUrl = k_BaseUrl + "/" + fileInfo.fileUrl;
+            string fileUrl = CreateFileUrl(fileInfo.fileUrl);
             m_Downloader.AddResponse(fileUrl, ResourceHotUpdateTestData.s_ContentA);
             bool callbackSuccess = true;
             ResourceHotUpdateError callbackError = null;
@@ -193,7 +193,7 @@ namespace ST.Core.Tests
                 1,
                 ResourceHotUpdateTestData.s_ContentA);
             byte[] wrongContent = CreateWrongSameLengthContent(ResourceHotUpdateTestData.s_ContentA.Length);
-            string fileUrl = k_BaseUrl + "/" + fileInfo.fileUrl;
+            string fileUrl = CreateFileUrl(fileInfo.fileUrl);
             m_Downloader.AddResponse(fileUrl, wrongContent);
             bool callbackSuccess = true;
             ResourceHotUpdateError callbackError = null;
@@ -223,7 +223,7 @@ namespace ST.Core.Tests
                 "ui/obsolete.assetbundle",
                 1,
                 ResourceHotUpdateTestData.s_ContentA);
-            m_Downloader.AddResponse(k_BaseUrl + "/" + fileInfo.fileUrl, ResourceHotUpdateTestData.s_ContentA);
+            m_Downloader.AddResponse(CreateFileUrl(fileInfo.fileUrl), ResourceHotUpdateTestData.s_ContentA);
             ResourceHotUpdateTestData.RunCoroutine(m_Installer.InstallFile(m_Entry, fileInfo, (success, error) =>
             {
                 Assert.IsTrue(success, error == null ? string.Empty : error.message);
@@ -291,7 +291,7 @@ namespace ST.Core.Tests
                 "ui/retry.assetbundle",
                 1,
                 ResourceHotUpdateTestData.s_ContentA);
-            m_Downloader.AddResponse(k_BaseUrl + "/" + fileInfo.fileUrl, ResourceHotUpdateTestData.s_ContentA);
+            m_Downloader.AddResponse(CreateFileUrl(fileInfo.fileUrl), ResourceHotUpdateTestData.s_ContentA);
             bool firstSuccess = true;
             ResourceHotUpdateError firstError = null;
             ResourceHotUpdateTestData.RunCoroutine(installer.InstallFile(m_Entry, fileInfo, (success, error) =>
@@ -341,7 +341,7 @@ namespace ST.Core.Tests
                 "ui/recover-append.assetbundle",
                 1,
                 ResourceHotUpdateTestData.s_ContentA);
-            m_Downloader.AddResponse(k_BaseUrl + "/" + fileInfo.fileUrl, ResourceHotUpdateTestData.s_ContentA);
+            m_Downloader.AddResponse(CreateFileUrl(fileInfo.fileUrl), ResourceHotUpdateTestData.s_ContentA);
             bool callbackSuccess = false;
             ResourceHotUpdateError callbackError = null;
             ResourceHotUpdateTestData.RunCoroutine(installer.InstallFile(m_Entry, fileInfo, (success, error) =>
@@ -375,7 +375,7 @@ namespace ST.Core.Tests
                     ResourceHotUpdateTestData.s_ContentA,
                     true,
                     payloads[index].Length);
-                m_Downloader.AddResponse(k_BaseUrl + "/" + fileInfo.fileUrl, payloads[index]);
+                m_Downloader.AddResponse(CreateFileUrl(fileInfo.fileUrl), payloads[index]);
                 bool callbackSuccess = true;
                 ResourceHotUpdateError callbackError = null;
                 ResourceHotUpdateTestData.RunCoroutine(m_Installer.InstallFile(m_Entry, fileInfo, (success, error) =>
@@ -426,7 +426,7 @@ namespace ST.Core.Tests
                 ResourceHotUpdateTestData.s_ContentA,
                 true,
                 zipBytes.Length);
-            m_Downloader.AddResponse(k_BaseUrl + "/" + sizedFileInfo.fileUrl, zipBytes);
+            m_Downloader.AddResponse(CreateFileUrl(sizedFileInfo.fileUrl), zipBytes);
             bool callbackSuccess = true;
             ResourceHotUpdateError callbackError = null;
             ResourceHotUpdateTestData.RunCoroutine(limitedInstaller.InstallFile(
@@ -451,6 +451,17 @@ namespace ST.Core.Tests
         {
             byte[] content = new byte[length];
             return content;
+        }
+
+        /// <summary>
+        /// 组合测试入口基础地址与对象相对地址。
+        /// </summary>
+        /// <param name="fileUrl">清单记录中的对象相对地址。</param>
+        /// <returns>完整测试下载地址。</returns>
+        static string CreateFileUrl(string fileUrl)
+        {
+            string fullUrl = string.Format(CultureInfo.InvariantCulture, "{0}/{1}", k_BaseUrl, fileUrl);
+            return fullUrl;
         }
 
         /// <summary>解析测试入口。</summary>
