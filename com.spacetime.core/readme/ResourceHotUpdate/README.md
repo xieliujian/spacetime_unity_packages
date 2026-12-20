@@ -69,3 +69,26 @@
 失败，与本模块无关。
 
 2026-12-20 iOS 空逻辑基线真机验收：Debug IPA 保留物理资源作为启动兜底，但 `packageVersion=0`、`internal_file_list.txt` 为零字节。首次启动从 `localpatchserver` 请求入口、完整清单和 38 个资源对象，全部返回 200；第二次启动只重新获取入口与完整清单，资源对象请求数为 0，证明完整下载、校验落盘、外存覆盖与重启复用链路成立。
+
+## `Shader.WarmupAllShaders()` 首次启动阻塞说明
+
+2026-12-20 的 iOS 真机验收中，更新完成后启动进度停留在第 5 个 Shader 预热步骤，看起来像卡死。设备控制台证明调用最终正常返回并进入登录界面，本次不是异常死锁：
+
+```text
+UnityEngine.Shader:WarmupAllShaders()
+Shader warmup: 62 shaders 1990 combinations 0.195s
+[ResourceHotUpdate] Shader 预热完成 Bundles=4，Collections=0
+[Login] 登录界面已打开
+```
+
+`CompileShaderNode` 的前四步分别加载 character、particle、scene、ui 四个 ShaderBundle，第 5 步执行一次 `Shader.WarmupAllShaders()`。该 Unity API 只能在主线程同步执行，首次启动时 Metal 需要编译 62 个 Shader 的 1990 个组合；原生调用结束前 Unity 无法继续渲染或处理输入，因此界面会一直停在第 5 步，且完成前没有 Core 侧开始日志。上述 `0.195s` 是已经存在 Metal 管线缓存后的再次启动耗时，不代表首次冷启动耗时。
+
+同时，四个 ShaderBundle 当前没有实际加载到 `ShaderVariantCollection`，日志中的 `Collections=0` 说明前四步只完成了 Bundle 加载，没有通过变体集合分流预热；全部工作都集中在第 5 步的全量调用中。
+
+当前行为与限制：
+
+- 保留第 5 步全量预热，避免把 Metal 管线首次编译延迟到登录或战斗渲染时产生运行时卡顿。
+- `Shader.WarmupAllShaders()` 是同步原生调用，不能拆帧、后台执行或通过取消令牌中止；异常捕获只能处理托管异常，不能让阻塞中的原生编译提前返回。
+- 排查时应同时查看等待时间、设备控制台是否最终输出 `Shader warmup: ...` 和 `[ResourceHotUpdate] Shader 预热完成`；只有原生调用持续不返回且无完成日志时才按卡死处理。
+
+后续性能优化方向是把真实有效的 Shader 变体集合打进四个 ShaderBundle，由 `ShaderWarmupRunner` 跨帧逐个调用 `ShaderVariantCollection.WarmUp()`，再评估是否还需要全量预热。完成该优化前，不以缩短进度或直接删除第 5 步来掩盖首次 Metal 编译成本。

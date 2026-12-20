@@ -78,6 +78,8 @@ canRetry
 
 启动阶段进度必须连续覆盖三个部分：资源下载显示文件数、字节数和速度；配表解析显示已处理/总表数与当前表名；Shader 预热按四个 ShaderBundle 加一次全量预热跨帧推进步骤。下载结束时不得把统计带入配表或 Shader 阶段导致 `0 / 0` 长期停留。配表与 Shader 进度来自 `ResourceHotUpdateSnapshot.stageProgress`、`completedSteps/totalSteps` 和 `currentStepName`；阶段状态文案按语言表 key 查询，缺 key 才回退中文兜底。
 
+第 5 步调用 `Shader.WarmupAllShaders()` 时是 Unity 主线程同步原生调用；首次 Metal 管线编译期间界面线程被占用，进度会停留在第 5 步且无法刷新或响应交互。这是当前实现的已知启动阻塞，不应误判为节点死锁。两个包当前未提供有效 `ShaderVariantCollection`（日志 `Collections=0`），后续应打包真实变体集合并改为跨帧预热，详见本目录 README 的 `Shader.WarmupAllShaders()` 说明。
+
 ## Prefab 结构
 
 面板必须作为静态 prefab 维护，禁止在运行时代码中使用 `new GameObject`、`AddComponent` 或等价方式创建节点。运行副本固定在：
