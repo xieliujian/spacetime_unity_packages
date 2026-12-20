@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace ST.Core
 {
@@ -181,17 +180,7 @@ namespace ST.Core
                 return false;
             }
 
-            bool isChanged = false;
-            Image[] images = root.GetComponentsInChildren<Image>(true);
-            for (int i = 0; i < images.Length; ++i)
-            {
-                Image image = images[i];
-                bool isSpriteChanged = RebindImageSprite(image, spriteMap);
-                if (isSpriteChanged)
-                {
-                    isChanged = true;
-                }
-            }
+            bool isChanged = RebindSpriteReferences(root, spriteMap);
 
             if (isChanged)
             {
@@ -202,34 +191,66 @@ namespace ST.Core
             return isChanged;
         }
 
-        /// <summary>把 Image 的散图 sprite 换成同名图集 sprite。</summary>
-        /// <param name="image">待处理的 Image。</param>
+        /// <summary>把 prefab 组件中直接引用的散图 sprite 换成同名图集 sprite。</summary>
+        /// <param name="root">待处理的 prefab 根节点。</param>
         /// <param name="spriteMap">图集 sprite 映射。</param>
         /// <returns>发生变更返回 true。</returns>
-        static bool RebindImageSprite(Image image, Dictionary<string, Sprite> spriteMap)
+        static bool RebindSpriteReferences(GameObject root, Dictionary<string, Sprite> spriteMap)
         {
-            Sprite currentSprite = image.sprite;
-            bool isSpriteNull = currentSprite == null;
-            if (isSpriteNull)
+            Component[] components = root.GetComponentsInChildren<Component>(true);
+            bool isChanged = false;
+            for (int i = 0; i < components.Length; ++i)
             {
-                return false;
+                Component component = components[i];
+                bool isComponentNull = component == null;
+                if (isComponentNull)
+                {
+                    continue;
+                }
+
+                SerializedObject serializedObject = new SerializedObject(component);
+                SerializedProperty property = serializedObject.GetIterator();
+                bool isComponentChanged = false;
+                while (property.NextVisible(true))
+                {
+                    bool isObjectReference = property.propertyType == SerializedPropertyType.ObjectReference;
+                    if (!isObjectReference)
+                    {
+                        continue;
+                    }
+
+                    Sprite currentSprite = property.objectReferenceValue as Sprite;
+                    bool isSpriteNull = currentSprite == null;
+                    if (isSpriteNull)
+                    {
+                        continue;
+                    }
+
+                    Sprite atlasSprite;
+                    bool isMapped = spriteMap.TryGetValue(currentSprite.name, out atlasSprite);
+                    if (!isMapped)
+                    {
+                        continue;
+                    }
+
+                    bool isSame = currentSprite == atlasSprite;
+                    if (isSame)
+                    {
+                        continue;
+                    }
+
+                    property.objectReferenceValue = atlasSprite;
+                    isComponentChanged = true;
+                }
+
+                if (isComponentChanged)
+                {
+                    serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                    isChanged = true;
+                }
             }
 
-            Sprite atlasSprite;
-            bool isMapped = spriteMap.TryGetValue(currentSprite.name, out atlasSprite);
-            if (!isMapped)
-            {
-                return false;
-            }
-
-            bool isSame = currentSprite == atlasSprite;
-            if (isSame)
-            {
-                return false;
-            }
-
-            image.sprite = atlasSprite;
-            return true;
+            return isChanged;
         }
 
         /// <summary>给 Assets/UI 下的 prefab 设置 ui/ 前缀的 Bundle 名。</summary>
