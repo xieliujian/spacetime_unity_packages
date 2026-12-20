@@ -1,0 +1,14 @@
+﻿namespace ST.Core.ResourceHotUpdate
+{
+    /// <summary>
+    /// 项目启动层向 LaunchModule 注入资源热更能力的窄接口。
+    /// </summary>
+    public interface IResourceHotUpdateRuntimeProvider
+    {
+        /// <summary>当前编译平台和构建策略是否启用远端资源热更。</summary>
+        bool isEnabled { get; }
+
+        /// <summary>已完成入口、平台适配器和包内清单配置的资源更新编排器。</summary>
+        ResourceHotUpdateOrchestrator orchestrator { get; }
+    }
+}

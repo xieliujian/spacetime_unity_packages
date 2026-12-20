@@ -85,6 +85,13 @@ namespace ST.Core.Launch
             }
 
             LaunchNode node = creator();
+            UpdateNode updateNode = node as UpdateNode;
+            bool isUpdateNode = updateNode != null;
+            if (isUpdateNode)
+            {
+                AttachResourceUpdateNode(updateNode);
+            }
+
             return node;
         }
     }

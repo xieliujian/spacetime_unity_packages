@@ -24,13 +24,26 @@ namespace ST.Core.Tests
         /// <summary>按 URL 保存的分步下载推进次数。</summary>
         readonly Dictionary<string, int> m_ProgressiveSteps = new Dictionary<string, int>();
 
+        /// <summary>按 URL 保存的一次性 MoveNext 异常队列。</summary>
+        readonly Dictionary<string, Queue<string>> m_ScriptedThrows =
+            new Dictionary<string, Queue<string>>();
+
         /// <summary>已请求过的 URL 列表。</summary>
         readonly List<string> m_RequestedUrls = new List<string>();
+
+        /// <summary>已释放异常操作的数量。</summary>
+        int m_DisposedOperationCount;
 
         /// <summary>按时间顺序记录的全部请求地址。</summary>
         public IReadOnlyList<string> requestedUrls
         {
             get { return m_RequestedUrls; }
+        }
+
+        /// <summary>已释放异常操作的数量。</summary>
+        public int disposedOperationCount
+        {
+            get { return m_DisposedOperationCount; }
         }
 
         /// <summary>
@@ -58,6 +71,23 @@ namespace ST.Core.Tests
 
             m_Responses[url] = data;
             m_ProgressiveSteps[url] = stepCount;
+        }
+
+        /// <summary>
+        /// 为指定 URL 追加一次在 MoveNext 中抛异常的下载操作。
+        /// </summary>
+        /// <param name="url">完整下载地址。</param>
+        /// <param name="message">异常说明。</param>
+        public void AddThrowOnce(string url, string message)
+        {
+            bool hasQueue = m_ScriptedThrows.TryGetValue(url, out Queue<string> throws);
+            if (!hasQueue)
+            {
+                throws = new Queue<string>();
+                m_ScriptedThrows.Add(url, throws);
+            }
+
+            throws.Enqueue(message);
         }
 
         /// <summary>
@@ -107,7 +137,17 @@ namespace ST.Core.Tests
             {
                 failure = failures.Dequeue();
             }
-            else
+
+            Queue<string> throws = null;
+            bool hasThrow = !hasScriptedFailure && m_ScriptedThrows.TryGetValue(url, out throws) &&
+                throws.Count > 0;
+            if (hasThrow)
+            {
+                string throwMessage = throws.Dequeue();
+                return new ThrowingResourceHotUpdateDownloadOperation(throwMessage, OnOperationDisposed);
+            }
+
+            if (!hasScriptedFailure)
             {
                 m_Failures.TryGetValue(url, out failure);
             }
@@ -126,6 +166,12 @@ namespace ST.Core.Tests
                 response,
                 failure,
                 stepCount);
+        }
+
+        /// <summary>记录异常下载操作已被释放。</summary>
+        void OnOperationDisposed()
+        {
+            ++m_DisposedOperationCount;
         }
     }
 

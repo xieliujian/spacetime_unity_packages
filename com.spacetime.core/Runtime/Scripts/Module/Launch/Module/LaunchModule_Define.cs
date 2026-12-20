@@ -1,5 +1,7 @@
 ﻿using ST.Core;
 using ST.Core.Logging;
+using System;
+using ST.Core.ResourceHotUpdate;
 
 namespace ST.Core.Launch
 {
@@ -13,6 +15,19 @@ namespace ST.Core.Launch
 
         /// <summary>打开登录界面事件。</summary>
         readonly RunEvent m_OpenLoginPanelEvent = new RunEvent();
+
+        /// <summary>资源更新状态快照变更事件。</summary>
+        readonly RunEvent<ResourceHotUpdateSnapshot> m_ResourceUpdateSnapshotChangedEvent =
+            new RunEvent<ResourceHotUpdateSnapshot>();
+
+        /// <summary>项目启动层注入的资源热更提供器。</summary>
+        IResourceHotUpdateRuntimeProvider m_ResourceHotUpdateRuntimeProvider;
+
+        /// <summary>标准启动树中的资源更新节点。</summary>
+        UpdateNode m_ResourceUpdateNode;
+
+        /// <summary>最近一次转发的资源更新快照。</summary>
+        ResourceHotUpdateSnapshot m_ResourceUpdateSnapshot;
 
         /// <summary>登录界面是否已经真正显示，供打开登录界面节点结束等待。</summary>
         bool m_IsLoginPanelOpened;
@@ -45,6 +60,18 @@ namespace ST.Core.Launch
             {
                 return m_OpenLoginPanelEvent;
             }
+        }
+
+        /// <summary>资源更新状态快照变更事件。</summary>
+        public RunEvent<ResourceHotUpdateSnapshot> resourceUpdateSnapshotChangedEvent
+        {
+            get { return m_ResourceUpdateSnapshotChangedEvent; }
+        }
+
+        /// <summary>最近一次资源更新状态快照。</summary>
+        public ResourceHotUpdateSnapshot resourceUpdateSnapshot
+        {
+            get { return m_ResourceUpdateSnapshot; }
         }
 
         /// <summary>登录界面是否已经真正显示。</summary>
@@ -99,6 +126,65 @@ namespace ST.Core.Launch
         public void NotifyLoginPanelOpened()
         {
             m_IsLoginPanelOpened = true;
+        }
+
+        /// <summary>
+        /// 在启动树创建前注入项目构造的资源热更提供器。
+        /// </summary>
+        /// <param name="provider">资源热更提供器，可为空表示禁用远端更新。</param>
+        public void SetResourceHotUpdateRuntimeProvider(IResourceHotUpdateRuntimeProvider provider)
+        {
+            bool canConfigure = m_State == LaunchNodeState.Ready;
+            if (!canConfigure)
+            {
+                throw new InvalidOperationException("启动流程开始后不能替换资源热更提供器");
+            }
+
+            m_ResourceHotUpdateRuntimeProvider = provider;
+            ResourceHotUpdateOrchestrator orchestrator = null;
+            if (provider != null)
+            {
+                orchestrator = provider.orchestrator;
+            }
+
+            if (orchestrator != null)
+            {
+                m_ResourceUpdateSnapshot = orchestrator.snapshot;
+            }
+        }
+
+        /// <summary>
+        /// 在 Update 节点等待资源更新失败重试时重新执行编排器。
+        /// </summary>
+        /// <returns>已开始重试时返回 <c>true</c>。</returns>
+        public bool RetryResourceHotUpdate()
+        {
+            bool hasNode = m_ResourceUpdateNode != null;
+            bool retried = false;
+            if (hasNode)
+            {
+                retried = m_ResourceUpdateNode.TryRetry();
+            }
+
+            return retried;
+        }
+
+        /// <summary>把资源热更提供器和快照事件连接到新建的 Update 节点。</summary>
+        /// <param name="updateNode">标准启动树创建的更新节点。</param>
+        void AttachResourceUpdateNode(UpdateNode updateNode)
+        {
+            m_ResourceUpdateNode = updateNode;
+            updateNode.SetResourceHotUpdateRuntimeProvider(m_ResourceHotUpdateRuntimeProvider);
+            updateNode.snapshotChangedEvent.AddListener(ForwardResourceUpdateSnapshot);
+            m_ResourceUpdateSnapshot = updateNode.snapshot;
+        }
+
+        /// <summary>保存并转发资源更新快照。</summary>
+        /// <param name="snapshot">最新资源更新快照。</param>
+        void ForwardResourceUpdateSnapshot(ResourceHotUpdateSnapshot snapshot)
+        {
+            m_ResourceUpdateSnapshot = snapshot;
+            m_ResourceUpdateSnapshotChangedEvent.Invoke(snapshot);
         }
 
         /// <summary>把根节点终态同步到模块状态；失败信息只写入一次日志。</summary>

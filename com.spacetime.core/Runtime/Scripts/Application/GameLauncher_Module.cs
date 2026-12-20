@@ -21,6 +21,14 @@ namespace ST.Core.Launch
         {
         }
 
+        /// <summary>
+        /// 在 LaunchModule 加入基础模块列表前注入项目级启动配置。
+        /// </summary>
+        /// <param name="launchModule">即将初始化的启动模块。</param>
+        protected virtual void ConfigureLaunchModule(LaunchModule launchModule)
+        {
+        }
+
         /// <summary>按“基础模块 → 业务模块”的顺序组装模块列表。</summary>
         /// <returns>交由 GameWorld 初始化与驱动的模块列表。</returns>
         List<ILogicModule> CreateModules()
@@ -69,6 +77,7 @@ namespace ST.Core.Launch
             modules.Add(netManager);
 
             LaunchModule launchModule = new LaunchModule();
+            ConfigureLaunchModule(launchModule);
             modules.Add(launchModule);
         }
 
