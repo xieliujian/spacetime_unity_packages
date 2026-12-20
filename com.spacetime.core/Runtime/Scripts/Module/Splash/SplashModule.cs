@@ -357,6 +357,7 @@ namespace ST.Core.Launch
 
             m_ResourceUpdatePanel = Object.Instantiate(prefab, parent);
             m_ResourceUpdatePanel.name = "ResourceUpdatePanel";
+            StretchPanelToParent(m_ResourceUpdatePanel);
             m_ResourceUpdatePanel.SetActive(false);
         }
 

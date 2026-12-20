@@ -6,7 +6,7 @@
 
 资源更新发生在进入登录面板之前。启动流程中资源检查、下载、校验、重载和失败重试的状态由 `LaunchShell` 阶段的热更面板统一展示。
 
-`LoginFormalPanel` 左下角显示版本文本，格式为客户端版本加当前生效资源版本，例如 `v0.0.53  r2`。文本保持常驻可见，不绑定点击事件，不弹出热更面板，也不复制参考工程“连续点击 20 次切换内部列表并重置内核”的调试逻辑。
+下载面板和 `LoginFormalPanel` 左下角使用同一版本文本，格式为 `v<客户端版本>  r<目标资源版本>-<当前生效资源版本>`，例如 `v0.0.53  r2-1`。目标版本尚未解析时只显示 `r<当前版本>`；全部使用整数，不显示参考工程的文件列表配置小数后缀。文本保持常驻可见，不绑定点击事件，不弹出热更面板，也不复制参考工程“连续点击 20 次切换内部列表并重置内核”的调试逻辑。
 
 ## 启用范围
 
@@ -109,6 +109,7 @@ ResourceUpdatePanel
       ProgressFill
     ProgressText
     SpeedText
+    VersionText
     ErrorRoot
       ErrorText
       RetryButton
@@ -131,7 +132,7 @@ ResourceUpdatePanel
 
 ## 与 LoginFormalPanel 的关系
 
-- `LoginFormalPanel.VersionText` 位于左下角，显示应用版本和当前生效资源版本，例如 `v0.0.53  r2`，只做纯展示。
+- `ResourceUpdatePanel.VersionText` 与 `LoginFormalPanel.VersionText` 位于左下角，共用 `v0.0.53  r2-1` 格式，只做纯展示。
 - 不在版号上添加 `Button`、透明点击区域或连续点击计数。
 - 不从登录面板重新触发资源检查。需要再次更新时，下一次启动重新进入 `LaunchShell` 流程，或由后续独立测试工具设计显式测试入口。
 

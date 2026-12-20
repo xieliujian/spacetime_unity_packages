@@ -2,6 +2,7 @@
 using ST.Core;
 using ST.Core.Launch;
 using ST.Core.Logging;
+using ST.Core.ResourceHotUpdate;
 using UnityEngine;
 
 namespace ST.Business.Login
@@ -43,8 +44,8 @@ namespace ST.Business.Login
         }
 
         /// <summary>组合客户端版本与当前已生效的资源版本，供登录界面左下角展示。</summary>
-        /// <returns>例如 v0.0.53 r2；未启用热更或尚无资源版本时只显示客户端版本。</returns>
-        static string BuildRuntimeVersionText()
+        /// <returns>例如 v0.0.53  r2-1；目标版本未知时只显示当前资源版本。</returns>
+        internal static string BuildRuntimeVersionText()
         {
             string version = Application.version;
             bool isVersionEmpty = string.IsNullOrEmpty(version);
@@ -54,17 +55,41 @@ namespace ST.Business.Login
                 versionText = string.Format("v{0}", version);
             }
 
+            string result = AppendResourceVersion(versionText);
+            return result;
+        }
+
+        /// <summary>在调用方提供的客户端版本号后追加目标与当前资源版本。</summary>
+        /// <param name="clientVersionText">登录模块维护的客户端版本文本。</param>
+        /// <returns>统一格式的完整版本文本。</returns>
+        internal static string AppendResourceVersion(string clientVersionText)
+        {
+            string versionText = clientVersionText;
+            if (versionText == null)
+            {
+                versionText = "v0.0.0";
+            }
+
             int activeVersion = 0;
+            int targetVersion = 0;
             LaunchModule launchModule = LaunchModule.S;
             bool hasLaunchModule = launchModule != null;
             bool isHotUpdateEnabled = hasLaunchModule && launchModule.isResourceHotUpdateEnabled;
             if (isHotUpdateEnabled)
             {
-                activeVersion = launchModule.resourceUpdateSnapshot.activeVersion;
+                ResourceHotUpdateSnapshot snapshot = launchModule.resourceUpdateSnapshot;
+                activeVersion = snapshot.activeVersion;
+                targetVersion = snapshot.targetVersion;
             }
 
             bool hasResourceVersion = activeVersion > 0;
-            if (hasResourceVersion)
+            bool hasTargetVersion = targetVersion > 0;
+            bool hasVersionRange = hasTargetVersion && hasResourceVersion;
+            if (hasVersionRange)
+            {
+                versionText = string.Format("{0}  r{1}-{2}", versionText, targetVersion, activeVersion);
+            }
+            else if (hasResourceVersion)
             {
                 versionText = string.Format("{0}  r{1}", versionText, activeVersion);
             }

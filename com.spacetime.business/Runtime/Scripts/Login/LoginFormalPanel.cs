@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using ST.Core.Logging;
-using ST.Core.Launch;
 using ST.Core.UI;
 using TMPro;
 using UnityEngine;
@@ -134,30 +133,8 @@ namespace ST.Business.Login
 
             // 静态预制体曾把版本文本保存为隐藏，登录打开时显式恢复，确保始终显示。
             versionText.gameObject.SetActive(true);
-            versionText.text = BuildDisplayVersionText();
-        }
-
-        /// <summary>在客户端版本后附加当前生效的资源版本，登录完成更新后可立即显示新版本。</summary>
-        /// <returns>登录界面左下角显示的版本文本。</returns>
-        string BuildDisplayVersionText()
-        {
-            string versionText = m_Module.versionText;
-            LaunchModule launchModule = LaunchModule.S;
-            bool hasLaunchModule = launchModule != null;
-            bool isHotUpdateEnabled = hasLaunchModule && launchModule.isResourceHotUpdateEnabled;
-            if (!isHotUpdateEnabled)
-            {
-                return versionText;
-            }
-
-            int activeVersion = launchModule.resourceUpdateSnapshot.activeVersion;
-            bool hasResourceVersion = activeVersion > 0;
-            if (hasResourceVersion)
-            {
-                versionText = string.Format("{0}  r{1}", versionText, activeVersion);
-            }
-
-            return versionText;
+            string clientVersionText = m_Module.versionText;
+            versionText.text = LoginModule.AppendResourceVersion(clientVersionText);
         }
 
         /// <summary>在顶部显示浮动提示。</summary>
