@@ -1,8 +1,7 @@
 # 资源热更运行时设计
 
 > 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载、单文件安装、并发下载与串行提交编排、
-> 磁盘预检、有限自动重试和状态快照已实现，并通过 66 个 Unity EditMode 定向测试。资源重载、
-> 项目启动节点接入、Android 包内/StatFs 真机适配和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
+> 磁盘预检、有限自动重试、状态快照和 LaunchModule.Update 节点接入已实现，并通过 72 个 Unity EditMode 定向测试。资源重载、项目运行提供器实际启用、Android 包内/StatFs 真机适配和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见
@@ -56,8 +55,10 @@
 - `ResourceHotUpdateSnapshot`、`ResourceHotUpdatePhase`、`ResourceHotUpdateOutcome`：向启动展示层提供阶段、版本、文件/字节进度、当前文件、速度、经过时间、重试次数、错误和可否重试，不依赖 UI 类型。
 - `ResourceHotUpdateOptions` 扩展资源基线版本、单文件自动重试次数、重试间隔和最大并发下载数；仅网络、大小、MD5 和 ZIP 校验类事务前错误自动重试，`InstallFailed` 必须进入失败终态后通过 `Retry` 重新恢复与规划。
 - `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 仅用于 Editor/Windows，Android、iOS 真机必须提供 StatFs 适配器。
+- `IResourceHotUpdateRuntimeProvider`、`UpdateNode`：项目启动层在 `Launch()` 前注入启用的编排器；`UpdateNode` 以嵌套协程栈逐帧驱动编排器，失败时保持 Running 等待 `RetryResourceHotUpdate()`，成功后注册 `FileMgr` 解析策略并继续启动树。未注入提供器或提供器禁用时保持立即完成，兼容 Editor、Windows 和本地工具绕过。
+- `GameLauncher.ConfigureLaunchModule`：在基础模块列表初始化前提供项目级注入钩子；模板工程实际配置 Android 入口、包内清单和平台适配器后可在该钩子中启用 Update。
 - `SystemResourceHotUpdateFileSystem`：提供 Editor 测试与普通持久化目录的 System.IO 适配器，并以 `File.Replace` / 首次移动保证原子替换；Android 包内读取、正式外存适配和真机验证尚未接入。
 
-对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 66 个定向测试全部通过，包含并发上限、并发活动字节、延迟重试调度、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
+对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 72 个定向测试全部通过，包含 Update 节点同步/跨帧推进、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
 真实 `UnityWebRequest` 的成功、超限和 404 场景。完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中
 失败，与本模块无关。
