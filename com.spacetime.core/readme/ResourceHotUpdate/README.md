@@ -1,7 +1,7 @@
 # 资源热更运行时设计
 
-> 状态：方案讨论完成，尚未实现。本文档描述计划放入 `com.spacetime.core` 的资源热更
-> 运行时能力，不代表当前代码已经可用。
+> 状态：协议、本地状态、更新计划和 `FileMgr` 清单策略已实现并通过 Unity EditMode 测试。
+> 下载网络、ZIP 安装、资源重载、启动节点接入和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见
@@ -37,3 +37,15 @@
 - 下载文件必须完成大小与 MD5 校验，未完成文件不得被资源加载器当作有效外部资源。
 - 热更失败不能破坏已经验证通过的资源。下一轮启动或重试只补未完成和仍不一致的文件。
 - 启动失败、资源损坏和重载失败都必须输出可定位的日志，不能静默继续使用错误资源。
+
+## 当前实现
+
+代码位于 `Runtime/Scripts/Module/ResourceHotUpdate/`：
+
+- `ResourceHotUpdateProtocol`：严格解析 `VersionEntry`、六字段完整清单、包内清单、外存追加日志和 `file_list.txt.zip`；拒绝重复字段、重复对象位置、非法路径、非零分包、错误 MD5 和错误 URL。
+- `ResourceUpdatePlanner`：根据包内、外存和服务端提示生成下载、清理和保留计划，使用传入的 `ResourceUpdatePlan` 复用容器。
+- `ResourceExternalFileStore`：管理外存清单追加、稳定整理、单文件 `WritingBin.txt` 事务和启动恢复。
+- `ResourceHotUpdateResolvePolicy`：接入 `FileMgr`，只允许当前有效外存清单中的文件覆盖包内资源，并在正式文件缺失时回退。
+- `SystemResourceHotUpdateFileSystem`：提供 Editor 与非移动平台的 System.IO 适配器；Android 包内读取和正式安装适配在后续下载层接入。
+
+对应测试位于 `Tests/Editor/ResourceHotUpdate/`，当前 29 个测试全部通过；完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中失败，与本模块无关。
