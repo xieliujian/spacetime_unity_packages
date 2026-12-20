@@ -87,6 +87,7 @@ namespace ST.Core.Table
 
             bool hasPendingTable = m_TotalCount > 0;
             m_IsLoading = hasPendingTable;
+            m_CurrentTableName = string.Empty;
             if (!hasPendingTable)
             {
                 m_Progress = 1f;
@@ -115,6 +116,7 @@ namespace ST.Core.Table
 
             bool hasPendingTable = m_TotalCount > 0;
             m_IsLoading = hasPendingTable;
+            m_CurrentTableName = string.Empty;
             if (!hasPendingTable)
             {
                 m_Progress = 1f;
@@ -228,6 +230,7 @@ namespace ST.Core.Table
                 }
 
                 info.isQueued = false;
+                m_CurrentTableName = tableName;
                 bool isSucceeded = LoadTableInternal(info);
                 m_CompletedCount++;
 
@@ -268,6 +271,7 @@ namespace ST.Core.Table
             {
                 m_IsLoading = false;
                 m_Progress = 1f;
+                m_CurrentTableName = string.Empty;
             }
         }
 
@@ -283,6 +287,7 @@ namespace ST.Core.Table
             m_TotalCount = 0;
             m_CompletedCount = 0;
             m_Progress = 0f;
+            m_CurrentTableName = string.Empty;
 
             bool isCurrentInstance = s_Instance == this;
             if (isCurrentInstance)
@@ -300,6 +305,7 @@ namespace ST.Core.Table
             m_TotalCount = 0;
             m_CompletedCount = 0;
             m_Progress = 0f;
+            m_CurrentTableName = string.Empty;
 
             for (int i = 0; i < m_TableOrder.Count; i++)
             {

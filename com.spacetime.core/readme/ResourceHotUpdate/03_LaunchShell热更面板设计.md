@@ -76,6 +76,8 @@ canRetry
 
 进度百分比按下载总字节计算。文件只有下载、解压和 MD5 校验全部成功后才计入完成字节。没有需要下载的文件时仍继续配置表重载和 Shader 预热阶段，全部完成后进入 `Completed` 并隐藏面板，不应显示虚假下载进度。
 
+启动阶段进度必须连续覆盖三个部分：资源下载显示文件数、字节数和速度；配表解析显示已处理/总表数与当前表名；Shader 预热按四个 ShaderBundle 加一次全量预热跨帧推进步骤。下载结束时不得把统计带入配表或 Shader 阶段导致 `0 / 0` 长期停留。配表与 Shader 进度来自 `ResourceHotUpdateSnapshot.stageProgress`、`completedSteps/totalSteps` 和 `currentStepName`；阶段状态文案按语言表 key 查询，缺 key 才回退中文兜底。
+
 ## Prefab 结构
 
 面板必须作为静态 prefab 维护，禁止在运行时代码中使用 `new GameObject`、`AddComponent` 或等价方式创建节点。运行副本固定在：

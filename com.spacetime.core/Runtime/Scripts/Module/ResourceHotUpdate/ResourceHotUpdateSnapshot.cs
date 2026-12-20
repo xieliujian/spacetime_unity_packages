@@ -58,5 +58,17 @@
 
         /// <summary>当前计划是否包含至少一项下载或清理工作。</summary>
         public bool hasChanges { get; internal set; }
+
+        /// <summary>当前启动子阶段进度，取值 0 到 1；用于配表解析和 Shader 预热等非下载阶段。</summary>
+        public float stageProgress { get; internal set; }
+
+        /// <summary>当前启动子阶段已完成的步骤数。</summary>
+        public int completedSteps { get; internal set; }
+
+        /// <summary>当前启动子阶段的总步骤数。</summary>
+        public int totalSteps { get; internal set; }
+
+        /// <summary>当前启动子阶段正在处理的表名或预热步骤名。</summary>
+        public string currentStepName { get; internal set; }
     }
 }

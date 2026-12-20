@@ -77,6 +77,7 @@ namespace ST.Core.Launch
             }
 
             tableModule.ReloadAll();
+            PublishTableProgress(tableModule);
             CheckTableResult(tableModule);
         }
 
@@ -91,7 +92,36 @@ namespace ST.Core.Launch
                 return;
             }
 
+            bool isTableLoading = tableModule.isLoading;
+            if (isTableLoading)
+            {
+                PublishTableProgress(tableModule);
+            }
+
             CheckTableResult(tableModule);
+        }
+
+        /// <summary>把配表重载的当前表名、数量和进度转发给启动展示层。</summary>
+        /// <param name="tableModule">正在重载的数据表模块。</param>
+        void PublishTableProgress(TableModule tableModule)
+        {
+            bool hasLaunchModule = m_LaunchModule != null;
+            bool shouldReport = m_IsReportingStatus && hasLaunchModule;
+            if (!shouldReport)
+            {
+                return;
+            }
+
+            int completed = tableModule.completedTableCount;
+            int total = tableModule.totalTableCount;
+            float progress = tableModule.progress;
+            string currentTableName = tableModule.currentTableName;
+            m_LaunchModule.PublishResourceStartupProgress(
+                ResourceHotUpdatePhase.LoadingTables,
+                completed,
+                total,
+                progress,
+                currentTableName);
         }
 
         /// <summary>判断本轮资源更新是否需要刷新加载缓存。</summary>

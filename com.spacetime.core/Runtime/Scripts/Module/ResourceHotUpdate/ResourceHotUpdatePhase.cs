@@ -46,5 +46,8 @@
 
         /// <summary>更新成功后的启动阶段正在预热 Shader。</summary>
         CompilingShaders = 13,
+
+        /// <summary>更新前后正在解析配置表。</summary>
+        LoadingTables = 14,
     }
 }

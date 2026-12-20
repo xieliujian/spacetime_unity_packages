@@ -58,6 +58,34 @@ namespace ST.Core.Tests
             Assert.IsEmpty(error);
         }
 
+        /// <summary>逐帧接口按固定顺序处理全部 Bundle，并在最后一步执行全量预热。</summary>
+        [Test]
+        public void IncrementalWarmupProcessesBundlesAndFinalStep()
+        {
+            List<string> requestedBundles = new List<string>();
+            ShaderWarmupResult result = new ShaderWarmupResult();
+            int warmAllCount = 0;
+            for (int i = 0; i < ShaderWarmupRunner.bundleCount; ++i)
+            {
+                bool bundleWarmed = ShaderWarmupRunner.TryWarmBundle(
+                    bundleName => LoadIncrementalAssets(bundleName, requestedBundles),
+                    i,
+                    ref result,
+                    out string bundleError);
+                Assert.IsTrue(bundleWarmed, bundleError);
+            }
+
+            bool allWarmed = ShaderWarmupRunner.TryWarmupAllShaders(
+                () => warmAllCount++,
+                ref result,
+                out string error);
+
+            Assert.IsTrue(allWarmed, error);
+            Assert.AreEqual(ShaderWarmupRunner.bundleCount, requestedBundles.Count);
+            Assert.AreEqual(ShaderWarmupRunner.bundleCount, result.loadedBundleCount);
+            Assert.AreEqual(1, warmAllCount);
+        }
+
         /// <summary>加载任一 ShaderBundle 抛异常时必须返回失败和所属分组。</summary>
         [Test]
         public void LoaderExceptionReturnsFailureWithBundleName()
@@ -89,6 +117,17 @@ namespace ST.Core.Tests
             }
 
             return new object[0];
+        }
+
+        /// <summary>为逐帧预热测试记录 Bundle 查询并返回空资源数组。</summary>
+        /// <param name="bundleName">查询的 Bundle 名。</param>
+        /// <param name="requestedBundles">接收查询顺序的列表。</param>
+        /// <returns>空资源数组。</returns>
+        static object[] LoadIncrementalAssets(string bundleName, List<string> requestedBundles)
+        {
+            requestedBundles.Add(bundleName);
+            object[] assets = new object[0];
+            return assets;
         }
     }
 }

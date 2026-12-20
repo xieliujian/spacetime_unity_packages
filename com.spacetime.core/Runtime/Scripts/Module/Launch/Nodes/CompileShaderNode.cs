@@ -19,6 +19,15 @@ namespace ST.Core.Launch
         /// <summary>是否已发布编译阶段并等待下一帧开始同步预热。</summary>
         bool m_IsWarmupPrepared;
 
+        /// <summary>首帧是否已完成更新后的默认 Shader 重新绑定。</summary>
+        bool m_HasPreparedResources;
+
+        /// <summary>当前跨帧预热步骤的序号；前 N 步为 Bundle，最后一步为全量预热。</summary>
+        int m_StepIndex;
+
+        /// <summary>跨帧预热共享的累计结果。</summary>
+        ShaderWarmupResult m_WarmupResult;
+
 #endif
 
         /// <summary>创建着色器预编译节点。</summary>
@@ -50,8 +59,18 @@ namespace ST.Core.Launch
             }
 
             m_ResourceModule = resourceModule;
-            m_LaunchModule.PublishResourceStartupPhase(ResourceHotUpdatePhase.CompilingShaders);
+            m_StepIndex = 0;
+            m_WarmupResult = new ShaderWarmupResult();
+            int totalSteps = ShaderWarmupRunner.bundleCount + 1;
+            string firstStepName = ShaderWarmupRunner.GetBundleName(0);
+            m_LaunchModule.PublishResourceStartupProgress(
+                ResourceHotUpdatePhase.CompilingShaders,
+                0,
+                totalSteps,
+                0f,
+                firstStepName);
             m_IsWarmupPrepared = true;
+            m_HasPreparedResources = false;
 
 #else
 
@@ -72,31 +91,31 @@ namespace ST.Core.Launch
                 return;
             }
 
-            m_IsWarmupPrepared = false;
-            ResourceHotUpdateSnapshot snapshot = m_LaunchModule.resourceUpdateSnapshot;
-            bool hasUpdated = snapshot.outcome == ResourceHotUpdateOutcome.Updated;
-            if (hasUpdated)
+            bool hasPreparedResources = m_HasPreparedResources;
+            if (!hasPreparedResources)
             {
-                // ResourceModule 重载会卸载旧 Bundle，UI 默认 Shader 必须重新绑定到新包。
-                ST.Core.UI.UIDefaultShader.Reset();
-                ST.Core.UI.UIDefaultShader.Register(m_ResourceModule);
+                bool hasUpdatedOutcome = HasUpdatedOutcome(m_LaunchModule);
+                if (hasUpdatedOutcome)
+                {
+                    // ResourceModule 重载会卸载旧 Bundle，UI 默认 Shader 必须重新绑定到新包。
+                    ST.Core.UI.UIDefaultShader.Reset();
+                    ST.Core.UI.UIDefaultShader.Register(m_ResourceModule);
+                }
+
+                m_HasPreparedResources = true;
             }
 
-            bool warmed = ShaderWarmupRunner.TryWarmup(
-                bundleName => LoadShaderBundleAssets(m_ResourceModule, bundleName),
-                Shader.WarmupAllShaders,
-                out ShaderWarmupResult result,
-                out string error);
-            if (!warmed)
+            bool isStepFinished = UpdateWarmupStep();
+            if (!isStepFinished)
             {
-                FailWithStatus(error);
                 return;
             }
 
+            m_IsWarmupPrepared = false;
             STLogger.LogInfoF(
                 "[ResourceHotUpdate] Shader 预热完成 Bundles={0}，Collections={1}",
-                result.loadedBundleCount,
-                result.warmedVariantCollectionCount);
+                m_WarmupResult.loadedBundleCount,
+                m_WarmupResult.warmedVariantCollectionCount);
             m_LaunchModule.PublishResourceStartupPhase(ResourceHotUpdatePhase.Completed);
             Complete();
 
@@ -106,6 +125,79 @@ namespace ST.Core.Launch
 
 #endif
         }
+
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+
+        /// <summary>读取启动快照判断本轮是否发生过资源更新。</summary>
+        /// <param name="launchModule">当前启动模块。</param>
+        /// <returns>更新结论为 Updated 时返回 true。</returns>
+        static bool HasUpdatedOutcome(LaunchModule launchModule)
+        {
+            ResourceHotUpdateSnapshot snapshot = launchModule.resourceUpdateSnapshot;
+            bool hasUpdated = snapshot.outcome == ResourceHotUpdateOutcome.Updated;
+            return hasUpdated;
+        }
+
+        /// <summary>执行一个跨帧预热步骤并发布阶段进度，全量预热完成后的下一帧返回 true。</summary>
+        /// <returns>可以收尾完成节点时返回 true。</returns>
+        bool UpdateWarmupStep()
+        {
+            int bundleCount = ShaderWarmupRunner.bundleCount;
+            int totalSteps = bundleCount + 1;
+            bool hasRemainingBundle = m_StepIndex < bundleCount;
+            if (hasRemainingBundle)
+            {
+                int currentBundleIndex = m_StepIndex;
+                string bundleName = ShaderWarmupRunner.GetBundleName(currentBundleIndex);
+                bool warmed = ShaderWarmupRunner.TryWarmBundle(
+                    name => LoadShaderBundleAssets(m_ResourceModule, name),
+                    currentBundleIndex,
+                    ref m_WarmupResult,
+                    out string error);
+                if (!warmed)
+                {
+                    FailWithStatus(error);
+                    return false;
+                }
+
+                m_StepIndex++;
+                float progress = (float)m_StepIndex / totalSteps;
+                m_LaunchModule.PublishResourceStartupProgress(
+                    ResourceHotUpdatePhase.CompilingShaders,
+                    m_StepIndex,
+                    totalSteps,
+                    progress,
+                    bundleName);
+                return false;
+            }
+
+            bool needsFullWarmup = m_StepIndex == bundleCount;
+            if (needsFullWarmup)
+            {
+                bool warmedAll = ShaderWarmupRunner.TryWarmupAllShaders(
+                    Shader.WarmupAllShaders,
+                    ref m_WarmupResult,
+                    out string error);
+                if (!warmedAll)
+                {
+                    FailWithStatus(error);
+                    return false;
+                }
+
+                m_StepIndex++;
+                m_LaunchModule.PublishResourceStartupProgress(
+                    ResourceHotUpdatePhase.CompilingShaders,
+                    m_StepIndex,
+                    totalSteps,
+                    1f,
+                    "full_warmup");
+                return false;
+            }
+
+            return true;
+        }
+
+#endif
 
         /// <summary>仅在正式热更启动成功完成时执行 Shader 预热。</summary>
         /// <param name="launchModule">当前启动模块。</param>

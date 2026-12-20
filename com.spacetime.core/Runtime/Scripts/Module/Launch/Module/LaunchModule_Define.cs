@@ -226,6 +226,63 @@ namespace ST.Core.Launch
             snapshot.phase = phase;
             snapshot.error = null;
             snapshot.canRetry = false;
+            snapshot.stageProgress = phase == ResourceHotUpdatePhase.Completed ? 1f : 0f;
+            snapshot.completedSteps = 0;
+            snapshot.totalSteps = 0;
+            snapshot.currentStepName = string.Empty;
+            m_ResourceUpdateSnapshot = snapshot;
+            m_ResourceUpdateSnapshotChangedEvent.Invoke(snapshot);
+        }
+
+        /// <summary>发布配表解析或 Shader 预热等启动子阶段的细粒度进度。</summary>
+        /// <param name="phase">当前启动阶段。</param>
+        /// <param name="completedSteps">当前阶段已完成步骤数。</param>
+        /// <param name="totalSteps">当前阶段总步骤数。</param>
+        /// <param name="progress">当前阶段进度，取值 0 到 1。</param>
+        /// <param name="stepName">当前处理的表名或预热步骤名，可为空。</param>
+        internal void PublishResourceStartupProgress(
+            ResourceHotUpdatePhase phase,
+            int completedSteps,
+            int totalSteps,
+            float progress,
+            string stepName)
+        {
+            float safeProgress = progress;
+            if (safeProgress < 0f)
+            {
+                safeProgress = 0f;
+            }
+            else if (safeProgress > 1f)
+            {
+                safeProgress = 1f;
+            }
+
+            int safeCompletedSteps = completedSteps;
+            if (safeCompletedSteps < 0)
+            {
+                safeCompletedSteps = 0;
+            }
+
+            int safeTotalSteps = totalSteps;
+            if (safeTotalSteps < 0)
+            {
+                safeTotalSteps = 0;
+            }
+
+            string safeStepName = stepName;
+            if (safeStepName == null)
+            {
+                safeStepName = string.Empty;
+            }
+
+            ResourceHotUpdateSnapshot snapshot = m_ResourceUpdateSnapshot;
+            snapshot.phase = phase;
+            snapshot.error = null;
+            snapshot.canRetry = false;
+            snapshot.stageProgress = safeProgress;
+            snapshot.completedSteps = safeCompletedSteps;
+            snapshot.totalSteps = safeTotalSteps;
+            snapshot.currentStepName = safeStepName;
             m_ResourceUpdateSnapshot = snapshot;
             m_ResourceUpdateSnapshotChangedEvent.Invoke(snapshot);
         }

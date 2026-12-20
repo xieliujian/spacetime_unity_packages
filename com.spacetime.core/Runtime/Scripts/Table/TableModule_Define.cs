@@ -43,6 +43,9 @@ namespace ST.Core.Table
         /// <summary>当前批次进度，取值 0 到 1。</summary>
         float m_Progress;
 
+        /// <summary>当前正在解析的数据表名；空闲时为空字符串。</summary>
+        string m_CurrentTableName = string.Empty;
+
         /// <summary>每帧用于表加载的时间预算，单位毫秒。</summary>
         float m_FrameBudgetMilliseconds = DEFAULT_FRAME_BUDGET_MILLISECONDS;
 
@@ -106,6 +109,15 @@ namespace ST.Core.Table
             get
             {
                 return m_CompletedCount;
+            }
+        }
+
+        /// <summary>当前正在解析的数据表名；顶部更新读取，空闲时为空字符串。</summary>
+        public string currentTableName
+        {
+            get
+            {
+                return m_CurrentTableName;
             }
         }
 
