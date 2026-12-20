@@ -27,7 +27,7 @@ namespace ST.Business.Login
             m_IsNeedInputAccount = true;
             m_ShowAdultButton = false;
 
-            m_VersionText = BuildRuntimeVersionText();
+            m_VersionText = BuildClientVersionText();
 
             string savedAccount = PlayerPrefs.GetString(LoginDefine.ACCOUNT_KEY, string.Empty);
             bool isSavedAccountEmpty = string.IsNullOrEmpty(savedAccount);
@@ -43,9 +43,9 @@ namespace ST.Business.Login
             m_SelectedServerId = PlayerPrefs.GetInt(LoginDefine.SERVER_ID_KEY, 0);
         }
 
-        /// <summary>组合客户端版本与当前已生效的资源版本，供登录界面左下角展示。</summary>
-        /// <returns>例如 v0.0.53  r2-1；目标版本未知时只显示当前资源版本。</returns>
-        internal static string BuildRuntimeVersionText()
+        /// <summary>读取只包含客户端版本的版本文本，资源版本在最终展示时统一追加。</summary>
+        /// <returns>例如 v0.0.55。</returns>
+        static string BuildClientVersionText()
         {
             string version = Application.version;
             bool isVersionEmpty = string.IsNullOrEmpty(version);
@@ -55,8 +55,7 @@ namespace ST.Business.Login
                 versionText = string.Format("v{0}", version);
             }
 
-            string result = AppendResourceVersion(versionText);
-            return result;
+            return versionText;
         }
 
         /// <summary>在调用方提供的客户端版本号后追加目标与当前资源版本。</summary>
