@@ -5720,17 +5720,29 @@ namespace TMPro
             // Setup UVS4
             #region SP 写入描边颜色到 uvs3 与 uvs4
             // 原实现：uvs4 四行赋值被注释，这里改为写入两端描边颜色。
-            m_textInfo.meshInfo[0].uvs3[0 + index_X4] = outlineColor1;
-            m_textInfo.meshInfo[0].uvs3[1 + index_X4] = outlineColor1;
-            m_textInfo.meshInfo[0].uvs3[2 + index_X4] = outlineColor1;
-            m_textInfo.meshInfo[0].uvs3[3 + index_X4] = outlineColor1;
+            #region LR Modify 修正多材质描边顶点通道索引
+            // 【旧】m_textInfo.meshInfo[0].uvs3[0 + index_X4] = outlineColor1;
+            // 【旧】m_textInfo.meshInfo[0].uvs3[1 + index_X4] = outlineColor1;
+            // 【旧】m_textInfo.meshInfo[0].uvs3[2 + index_X4] = outlineColor1;
+            // 【旧】m_textInfo.meshInfo[0].uvs3[3 + index_X4] = outlineColor1;
+            // 【新】描边通道必须跟随当前字符实际使用的子网格，避免跨材质时越界。
+            m_textInfo.meshInfo[materialIndex].uvs3[0 + index_X4] = outlineColor1;
+            m_textInfo.meshInfo[materialIndex].uvs3[1 + index_X4] = outlineColor1;
+            m_textInfo.meshInfo[materialIndex].uvs3[2 + index_X4] = outlineColor1;
+            m_textInfo.meshInfo[materialIndex].uvs3[3 + index_X4] = outlineColor1;
 
 
             // Setup UVS4
-            m_textInfo.meshInfo[0].uvs4[0 + index_X4] = outlineColor2;
-            m_textInfo.meshInfo[0].uvs4[1 + index_X4] = outlineColor2;
-            m_textInfo.meshInfo[0].uvs4[2 + index_X4] = outlineColor2;
-            m_textInfo.meshInfo[0].uvs4[3 + index_X4] = outlineColor2;
+            // 【旧】m_textInfo.meshInfo[0].uvs4[0 + index_X4] = outlineColor2;
+            // 【旧】m_textInfo.meshInfo[0].uvs4[1 + index_X4] = outlineColor2;
+            // 【旧】m_textInfo.meshInfo[0].uvs4[2 + index_X4] = outlineColor2;
+            // 【旧】m_textInfo.meshInfo[0].uvs4[3 + index_X4] = outlineColor2;
+            // 【新】同时写入正确子网格的 uvs4，保证描边颜色与顶点扩容一致。
+            m_textInfo.meshInfo[materialIndex].uvs4[0 + index_X4] = outlineColor2;
+            m_textInfo.meshInfo[materialIndex].uvs4[1 + index_X4] = outlineColor2;
+            m_textInfo.meshInfo[materialIndex].uvs4[2 + index_X4] = outlineColor2;
+            m_textInfo.meshInfo[materialIndex].uvs4[3 + index_X4] = outlineColor2;
+            #endregion
             #endregion
 
 
