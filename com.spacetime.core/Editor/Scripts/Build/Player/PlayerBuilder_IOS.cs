@@ -83,6 +83,9 @@ namespace ST.Core
 
             /// <summary>是否显示 Unity 标志。</summary>
             public bool splashShowUnityLogo;
+
+            /// <summary>Unity 网络层是否允许明文 HTTP。</summary>
+            public InsecureHttpOption insecureHttpOption;
         }
 
         /// <summary>导出 Unity iOS Xcode 工程，IPA 由 Jenkins 后续在 macOS 上生成。</summary>
@@ -123,7 +126,7 @@ namespace ST.Core
                     ApplyIOSSettings(config, buildVersion);
                 }
 
-                ApplyIOSPlatformSettings();
+                ApplyIOSPlatformSettings(isDebugEnabled);
                 ApplyIOSSigning();
 
                 // 首屏由游戏自己的闪屏面板承担，iOS 同样关闭 Unity 内置闪屏
@@ -192,7 +195,7 @@ namespace ST.Core
         }
 
         /// <summary>应用 iOS 平台固定选项，确保 Xcode 导出前脚本后端和屏幕方向一致。</summary>
-        static void ApplyIOSPlatformSettings()
+        static void ApplyIOSPlatformSettings(bool isDebugEnabled)
         {
             PlayerSettings.gpuSkinning = true;
             PlayerSettings.graphicsJobs = false;
@@ -212,6 +215,11 @@ namespace ST.Core
                 BuildTargetGroup.iOS, Il2CppCompilerConfiguration.Master);
             PlayerSettings.SetApiCompatibilityLevel(
                 BuildTargetGroup.iOS, ApiCompatibilityLevel.NET_Standard_2_0);
+
+            // Debug 测试包允许访问局域网 HTTP localpatchserver；Release 继续只允许 HTTPS。
+            PlayerSettings.insecureHttpOption = isDebugEnabled
+                ? InsecureHttpOption.DevelopmentOnly
+                : InsecureHttpOption.NotAllowed;
         }
 
         /// <summary>按环境变量应用 iOS 签名团队，未提供时保留工程原有配置。</summary>
@@ -326,6 +334,7 @@ namespace ST.Core
             snapshot.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeLeft;
             snapshot.splashShow = PlayerSettings.SplashScreen.show;
             snapshot.splashShowUnityLogo = PlayerSettings.SplashScreen.showUnityLogo;
+            snapshot.insecureHttpOption = PlayerSettings.insecureHttpOption;
             return snapshot;
         }
 
@@ -354,6 +363,7 @@ namespace ST.Core
             PlayerSettings.allowedAutorotateToLandscapeLeft = snapshot.allowedAutorotateToLandscapeLeft;
             PlayerSettings.SplashScreen.show = snapshot.splashShow;
             PlayerSettings.SplashScreen.showUnityLogo = snapshot.splashShowUnityLogo;
+            PlayerSettings.insecureHttpOption = snapshot.insecureHttpOption;
         }
     }
 }
