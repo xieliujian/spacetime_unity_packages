@@ -30,11 +30,6 @@ namespace ST.Core
         /// <summary>UI 普通纹理目录。</summary>
         const string UI_TEXTURE_DIR = "Assets/UI/Texture";
 
-        #region LR Modify xlj UI 使用散图
-        // 所有 UI 图片均使用散图，构建阶段不再把 prefab 重绑到合成图集。
-        static readonly bool s_UseLooseSprites = true;
-        #endregion
-
         /// <summary>图集 Bundle 名中间段。</summary>
         const string ATLAS_BUNDLE_SEGMENT = "atlas/";
 
@@ -146,18 +141,10 @@ namespace ST.Core
             string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { UI_ATLAS_DIR });
             for (int i = 0; i < guids.Length; ++i)
             {
-                #region LR Modify xlj UI 使用散图
-                // string pngPath = AssetDatabase.GUIDToAssetPath(guids[i]); 【旧】
-                string pngPath = AssetDatabase.GUIDToAssetPath(guids[i]); // 【新】
-                #endregion
-
+                string pngPath = AssetDatabase.GUIDToAssetPath(guids[i]);
                 string directory = Path.GetDirectoryName(pngPath);
                 bool isRootAtlas = directory.Replace('\\', '/') == UI_ATLAS_DIR;
-                #region LR Modify xlj UI 使用散图
-                // if (!isRootAtlas) 【旧】
-                bool shouldBindAtlas = isRootAtlas && !s_UseLooseSprites;
-                if (!shouldBindAtlas) // 【新】
-                #endregion
+                if (!isRootAtlas)
                 {
                     continue;
                 }
@@ -314,16 +301,11 @@ namespace ST.Core
             int changedCount = 0;
             for (int i = 0; i < guids.Length; ++i)
             {
-                #region LR Modify xlj UI 使用散图
-                // string pngPath = AssetDatabase.GUIDToAssetPath(guids[i]); 【旧】
-                // if (string.IsNullOrEmpty(pngPath)) 【旧】
-                string pngPath = AssetDatabase.GUIDToAssetPath(guids[i]); // 【新】
-                bool hasPngPath = !string.IsNullOrEmpty(pngPath);
-                if (!hasPngPath)
+                string pngPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (string.IsNullOrEmpty(pngPath))
                 {
                     continue;
                 }
-                #endregion
 
                 string directory = Path.GetDirectoryName(pngPath);
                 string normalizedDirectory = directory.Replace('\\', '/');
@@ -334,11 +316,8 @@ namespace ST.Core
                 }
 
                 string atlasBaseName = Path.GetFileNameWithoutExtension(pngPath);
-                #region LR Modify xlj UI 使用散图
-                // string atlasKey = atlasBaseName.ToLowerInvariant(); 【旧】
-                // string bundleName = BuildDefine.PREFIX_UI + ATLAS_BUNDLE_SEGMENT + atlasKey; 【旧】
-                string bundleName = string.Empty; // 【新】清空旧构建可能遗留的图集 Bundle 名
-                #endregion
+                string atlasKey = atlasBaseName.ToLowerInvariant();
+                string bundleName = BuildDefine.PREFIX_UI + ATLAS_BUNDLE_SEGMENT + atlasKey;
 
                 List<string> assetPaths = new List<string>();
                 assetPaths.Add(pngPath);
