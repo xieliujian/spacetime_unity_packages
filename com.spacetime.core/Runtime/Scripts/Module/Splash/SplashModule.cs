@@ -1,4 +1,5 @@
 ﻿using ST.Core.Logging;
+using ST.Core.ResourceHotUpdate;
 using ST.Core.UI;
 using UnityEngine;
 
@@ -139,6 +140,19 @@ namespace ST.Core.Launch
             bool hasResourceUpdatePanel = resourceUpdatePanel != null;
             if (hasResourceUpdatePanel)
             {
+                LaunchModule launchModule = LaunchModule.S;
+                bool hasLaunchModule = launchModule != null;
+                if (hasLaunchModule && launchModule.isResourceHotUpdateEnabled)
+                {
+                    // 在激活面板前先发布首帧启动状态，避免配置表加载前出现无文字、无进度的空窗。
+                    launchModule.PublishResourceStartupProgress(
+                        ResourceHotUpdatePhase.LoadingTables,
+                        0,
+                        0,
+                        0f,
+                        string.Empty);
+                }
+
                 resourceUpdatePanel.SetActive(true);
             }
 
