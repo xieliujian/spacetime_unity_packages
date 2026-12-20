@@ -1,5 +1,6 @@
 ﻿using System;
 using ST.Core;
+using ST.Core.Launch;
 using ST.Core.Logging;
 using UnityEngine;
 
@@ -25,16 +26,7 @@ namespace ST.Business.Login
             m_IsNeedInputAccount = true;
             m_ShowAdultButton = false;
 
-            string version = Application.version;
-            bool isVersionEmpty = string.IsNullOrEmpty(version);
-            if (isVersionEmpty)
-            {
-                m_VersionText = "v0.0.0";
-            }
-            else
-            {
-                m_VersionText = string.Format("v{0}", version);
-            }
+            m_VersionText = BuildRuntimeVersionText();
 
             string savedAccount = PlayerPrefs.GetString(LoginDefine.ACCOUNT_KEY, string.Empty);
             bool isSavedAccountEmpty = string.IsNullOrEmpty(savedAccount);
@@ -48,6 +40,36 @@ namespace ST.Business.Login
             int savedAgreement = PlayerPrefs.GetInt(LoginDefine.AGREEMENT_KEY, 0);
             m_IsAgreeProtocol = (savedAgreement == 1);
             m_SelectedServerId = PlayerPrefs.GetInt(LoginDefine.SERVER_ID_KEY, 0);
+        }
+
+        /// <summary>组合客户端版本与当前已生效的资源版本，供登录界面左下角展示。</summary>
+        /// <returns>例如 v0.0.53 r2；未启用热更或尚无资源版本时只显示客户端版本。</returns>
+        static string BuildRuntimeVersionText()
+        {
+            string version = Application.version;
+            bool isVersionEmpty = string.IsNullOrEmpty(version);
+            string versionText = "v0.0.0";
+            if (!isVersionEmpty)
+            {
+                versionText = string.Format("v{0}", version);
+            }
+
+            int activeVersion = 0;
+            LaunchModule launchModule = LaunchModule.S;
+            bool hasLaunchModule = launchModule != null;
+            bool isHotUpdateEnabled = hasLaunchModule && launchModule.isResourceHotUpdateEnabled;
+            if (isHotUpdateEnabled)
+            {
+                activeVersion = launchModule.resourceUpdateSnapshot.activeVersion;
+            }
+
+            bool hasResourceVersion = activeVersion > 0;
+            if (hasResourceVersion)
+            {
+                versionText = string.Format("{0}  r{1}", versionText, activeVersion);
+            }
+
+            return versionText;
         }
 
         /// <summary>通过资源模块读取区服配置；文件缺失或解析失败时使用内置默认区服。</summary>
