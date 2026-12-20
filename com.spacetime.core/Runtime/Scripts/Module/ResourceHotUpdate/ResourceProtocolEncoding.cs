@@ -9,6 +9,18 @@ namespace ST.Core.ResourceHotUpdate
     /// </summary>
     internal static class ResourceProtocolEncoding
     {
+        /// <summary>外存有效资源清单文件名。</summary>
+        internal const string EXTERNAL_LIST_FILE_NAME = "external_file_list.txt";
+
+        /// <summary>单文件事务待完成标记文件名。</summary>
+        internal const string PENDING_FILE_NAME = "WritingBin.txt";
+
+        /// <summary>元数据原子替换前的同目录临时后缀。</summary>
+        internal const string METADATA_TEMP_SUFFIX = ".tmp";
+
+        /// <summary>正式资源进入目标目录后的原子替换暂存后缀。</summary>
+        internal const string INSTALL_TEMP_SUFFIX = ".hotupdate.install.tmp";
+
         /// <summary>拒绝非法字节序列和 BOM 输出的严格 UTF-8 编解码器。</summary>
         static readonly UTF8Encoding s_StrictUtf8 = new UTF8Encoding(false, true);
 
@@ -112,9 +124,48 @@ namespace ST.Core.ResourceHotUpdate
                     error = new ResourceHotUpdateError(ResourceHotUpdateErrorCode.InvalidPath, "逻辑路径包含空段、点段或父目录段");
                     return false;
                 }
+
+                bool isReservedRootMetadata = index == 0 && IsReservedRootMetadataName(segment);
+                bool isReservedInstallTemp = segment.EndsWith(
+                    INSTALL_TEMP_SUFFIX,
+                    StringComparison.OrdinalIgnoreCase);
+                if (isReservedRootMetadata || isReservedInstallTemp)
+                {
+                    error = new ResourceHotUpdateError(
+                        ResourceHotUpdateErrorCode.InvalidPath,
+                        "逻辑路径使用了热更元数据或安装暂存保留名称");
+                    return false;
+                }
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// 判断路径首段是否与资源根目录内的事务元数据名称冲突。
+        /// </summary>
+        /// <param name="segment">逻辑路径首段。</param>
+        /// <returns>属于元数据文件名或其原子写临时名时返回 <c>true</c>。</returns>
+        static bool IsReservedRootMetadataName(string segment)
+        {
+            bool isExternalList = string.Equals(
+                segment,
+                EXTERNAL_LIST_FILE_NAME,
+                StringComparison.OrdinalIgnoreCase);
+            bool isExternalListTemp = string.Equals(
+                segment,
+                EXTERNAL_LIST_FILE_NAME + METADATA_TEMP_SUFFIX,
+                StringComparison.OrdinalIgnoreCase);
+            bool isPending = string.Equals(
+                segment,
+                PENDING_FILE_NAME,
+                StringComparison.OrdinalIgnoreCase);
+            bool isPendingTemp = string.Equals(
+                segment,
+                PENDING_FILE_NAME + METADATA_TEMP_SUFFIX,
+                StringComparison.OrdinalIgnoreCase);
+            bool isReserved = isExternalList || isExternalListTemp || isPending || isPendingTemp;
+            return isReserved;
         }
 
         /// <summary>

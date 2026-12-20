@@ -211,6 +211,33 @@ namespace ST.Core.Tests
             Assert.AreEqual(ResourceHotUpdateErrorCode.FileMissing, error.code);
         }
 
+        /// <summary>已有待恢复标记时必须拒绝下一事务，且只有匹配记录能主动取消标记。</summary>
+        [Test]
+        public void BeginWriteRequiresRecoveryOrMatchingCancel()
+        {
+            ResourceFileInfo firstInfo = ResourceHotUpdateTestData.CreateFileInfo(
+                "ui/first.assetbundle",
+                1,
+                ResourceHotUpdateTestData.s_ContentA);
+            ResourceFileInfo secondInfo = ResourceHotUpdateTestData.CreateFileInfo(
+                "ui/second.assetbundle",
+                1,
+                ResourceHotUpdateTestData.s_ContentB);
+            Assert.IsTrue(m_Store.TryBeginWrite(firstInfo, out _));
+
+            bool secondBegan = m_Store.TryBeginWrite(secondInfo, out ResourceHotUpdateError secondError);
+            bool wrongCancelled = m_Store.TryCancelWrite(secondInfo.name, out ResourceHotUpdateError cancelError);
+            bool firstCancelled = m_Store.TryCancelWrite(firstInfo.name, out ResourceHotUpdateError firstCancelError);
+            bool retryBegan = m_Store.TryBeginWrite(secondInfo, out ResourceHotUpdateError retryError);
+
+            Assert.IsFalse(secondBegan);
+            Assert.AreEqual(ResourceHotUpdateErrorCode.InstallFailed, secondError.code);
+            Assert.IsFalse(wrongCancelled);
+            Assert.AreEqual(ResourceHotUpdateErrorCode.InvalidArgument, cancelError.code);
+            Assert.IsTrue(firstCancelled, firstCancelError == null ? string.Empty : firstCancelError.message);
+            Assert.IsTrue(retryBegan, retryError == null ? string.Empty : retryError.message);
+        }
+
         /// <summary>损坏的待完成标记必须明确失败并保留现场，不能猜测恢复。</summary>
         [Test]
         public void RecoverPendingRejectsMalformedMarker()

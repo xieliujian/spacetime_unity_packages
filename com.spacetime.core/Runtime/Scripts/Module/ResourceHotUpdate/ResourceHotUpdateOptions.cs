@@ -1,0 +1,91 @@
+﻿using System;
+
+namespace ST.Core.ResourceHotUpdate
+{
+    /// <summary>
+    /// 项目接入层注入的资源热更配置；入口地址来自构建配置，不在 Core 内写死内网 IP。
+    /// </summary>
+    public sealed class ResourceHotUpdateOptions
+    {
+        /// <summary>项目打包配置提供的 VersionEntry 完整入口地址。</summary>
+        public string entryUrl { get; }
+
+        /// <summary>外存资源正式根目录，对应 FilePath.persistentDataPath4Res。</summary>
+        public string resourceRootDirectory { get; }
+
+        /// <summary>下载和临时处理根目录，对应 FilePath.persistentDataPath4Temp 下的专用子目录。</summary>
+        public string tempRootDirectory { get; }
+
+        /// <summary>单次 UnityWebRequest 请求超时秒数。</summary>
+        public int requestTimeoutSeconds { get; }
+
+        /// <summary>压缩资源允许解压出的最大原始文件字节数。</summary>
+        public long maxExtractedFileBytes { get; }
+
+        /// <summary>
+        /// 创建经过基本格式校验的运行时配置。
+        /// </summary>
+        /// <param name="entryUrl">项目配置提供的完整 entry.json 地址。</param>
+        /// <param name="resourceRootDirectory">外存资源根目录。</param>
+        /// <param name="tempRootDirectory">下载与解压临时目录。</param>
+        /// <param name="requestTimeoutSeconds">请求超时秒数，默认 15 秒。</param>
+        /// <param name="maxExtractedFileBytes">单文件解压上限，默认 8 GiB。</param>
+        public ResourceHotUpdateOptions(
+            string entryUrl,
+            string resourceRootDirectory,
+            string tempRootDirectory,
+            int requestTimeoutSeconds = 15,
+            long maxExtractedFileBytes = 8L * 1024L * 1024L * 1024L)
+        {
+            ValidateEntryUrl(entryUrl);
+            if (string.IsNullOrWhiteSpace(resourceRootDirectory))
+            {
+                throw new ArgumentException("resourceRootDirectory 不能为空", nameof(resourceRootDirectory));
+            }
+
+            if (string.IsNullOrWhiteSpace(tempRootDirectory))
+            {
+                throw new ArgumentException("tempRootDirectory 不能为空", nameof(tempRootDirectory));
+            }
+
+            if (requestTimeoutSeconds <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(requestTimeoutSeconds), "请求超时必须大于 0");
+            }
+
+            if (maxExtractedFileBytes <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxExtractedFileBytes), "解压上限必须大于 0");
+            }
+
+            this.entryUrl = entryUrl;
+            this.resourceRootDirectory = resourceRootDirectory;
+            this.tempRootDirectory = tempRootDirectory;
+            this.requestTimeoutSeconds = requestTimeoutSeconds;
+            this.maxExtractedFileBytes = maxExtractedFileBytes;
+        }
+
+        /// <summary>
+        /// 校验入口地址为不含凭据和片段的绝对 HTTP 或 HTTPS URL。
+        /// </summary>
+        /// <param name="entryUrl">待校验入口地址。</param>
+        static void ValidateEntryUrl(string entryUrl)
+        {
+            bool hasText = !string.IsNullOrWhiteSpace(entryUrl);
+            Uri uri = null;
+            bool parsed = hasText && Uri.TryCreate(entryUrl, UriKind.Absolute, out uri);
+            if (!parsed)
+            {
+                throw new ArgumentException("entryUrl 必须是绝对 HTTP 或 HTTPS 地址", nameof(entryUrl));
+            }
+
+            bool isValid = (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+                !string.IsNullOrEmpty(uri.Host) && string.IsNullOrEmpty(uri.UserInfo) &&
+                string.IsNullOrEmpty(uri.Fragment);
+            if (!isValid)
+            {
+                throw new ArgumentException("entryUrl 协议、主机或敏感组成非法", nameof(entryUrl));
+            }
+        }
+    }
+}

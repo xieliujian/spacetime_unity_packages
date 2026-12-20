@@ -142,6 +142,18 @@ namespace ST.Core.Tests
                 valid + "\r\n",
                 valid,
                 valid.Replace("\t2\t", "\t3\t") + "\n",
+                ResourceHotUpdateTestData.CreateRow(
+                    "WritingBin.txt",
+                    2,
+                    ResourceHotUpdateTestData.s_ContentA) + "\n",
+                ResourceHotUpdateTestData.CreateRow(
+                    "external_file_list.txt/ui.assetbundle",
+                    2,
+                    ResourceHotUpdateTestData.s_ContentA) + "\n",
+                ResourceHotUpdateTestData.CreateRow(
+                    "ui/login.hotupdate.install.tmp",
+                    2,
+                    ResourceHotUpdateTestData.s_ContentA) + "\n",
             };
             for (int index = 0; index < invalidManifests.Length; ++index)
             {

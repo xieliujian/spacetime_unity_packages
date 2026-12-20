@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Security;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -83,6 +84,16 @@ namespace ST.Core.ResourceHotUpdate
             }
 
             File.Replace(sourcePath, destinationPath, null);
+        }
+
+        /// <summary>
+        /// 复制源文件到目标临时位置并覆盖旧残留。
+        /// </summary>
+        /// <param name="sourcePath">源文件绝对路径。</param>
+        /// <param name="destinationPath">目标文件绝对路径。</param>
+        public void CopyFile(string sourcePath, string destinationPath)
+        {
+            File.Copy(sourcePath, destinationPath, true);
         }
 
         /// <summary>
@@ -216,7 +227,8 @@ namespace ST.Core.ResourceHotUpdate
         static bool IsFileSystemException(Exception exception)
         {
             bool isFileSystemFailure = exception is IOException || exception is UnauthorizedAccessException ||
-                exception is ArgumentException || exception is NotSupportedException;
+                exception is ArgumentException || exception is NotSupportedException ||
+                exception is SecurityException;
             return isFileSystemFailure;
         }
     }

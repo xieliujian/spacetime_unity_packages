@@ -9,20 +9,11 @@ namespace ST.Core.ResourceHotUpdate
     /// </summary>
     public sealed class ResourceExternalFileStore : IResourceExternalFileValidator
     {
-        /// <summary>外存有效资源清单文件名。</summary>
-        const string k_ExternalListFileName = "external_file_list.txt";
-
-        /// <summary>单文件替换期间用于崩溃恢复的待完成标记文件名。</summary>
-        const string k_PendingFileName = "WritingBin.txt";
-
         /// <summary>元数据文件允许的最大字节数。</summary>
         const int k_MaxMetadataBytes = 64 * 1024 * 1024;
 
         /// <summary>单条待完成标记允许的最大字节数。</summary>
         const int k_MaxPendingBytes = 8 * 1024;
-
-        /// <summary>同目录临时文件后缀。</summary>
-        const string k_TempSuffix = ".tmp";
 
         /// <summary>规范化后的资源根目录。</summary>
         readonly string m_RootDirectory;
@@ -70,9 +61,9 @@ namespace ST.Core.ResourceHotUpdate
         {
             externalList = null;
             error = null;
-            bool resolved = ResourceHotUpdatePath.TryResolveUnderRoot(
-                m_RootDirectory,
-                k_ExternalListFileName,
+            bool resolved = TryResolveSafePath(
+                ResourceProtocolEncoding.EXTERNAL_LIST_FILE_NAME,
+                false,
                 out string listPath,
                 out error);
             if (!resolved)
@@ -196,14 +187,64 @@ namespace ST.Core.ResourceHotUpdate
         /// <returns>标记写入并刷新成功时返回 <c>true</c>。</returns>
         public bool TryBeginWrite(ResourceFileInfo fileInfo, out ResourceHotUpdateError error)
         {
+            bool hasPending = TryReadPending(out _, out error);
+            if (error != null)
+            {
+                return false;
+            }
+
+            if (hasPending)
+            {
+                error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InstallFailed,
+                    "开始新事务前必须先恢复现有 WritingBin.txt");
+                return false;
+            }
+
             bool encoded = TryEncodeRecord(fileInfo, out byte[] recordBytes, out error);
             if (!encoded)
             {
                 return false;
             }
 
-            bool written = TryWriteMetadataAtomically(k_PendingFileName, recordBytes, out error);
+            string pendingFileName = ResourceProtocolEncoding.PENDING_FILE_NAME;
+            bool written = TryWriteMetadataAtomically(pendingFileName, recordBytes, out error);
             return written;
+        }
+
+        /// <summary>
+        /// 在正式文件尚未替换时取消与当前记录匹配的待完成标记，允许安全重试。
+        /// </summary>
+        /// <param name="fileName">尚未替换成功的逻辑路径。</param>
+        /// <param name="error">失败时返回协议或 I/O 错误。</param>
+        /// <returns>标记已删除时返回 <c>true</c>。</returns>
+        public bool TryCancelWrite(string fileName, out ResourceHotUpdateError error)
+        {
+            error = null;
+            bool hasPending = TryReadPending(out ResourceFileInfo pendingFile, out error);
+            if (!hasPending)
+            {
+                if (error == null)
+                {
+                    error = new ResourceHotUpdateError(
+                        ResourceHotUpdateErrorCode.FileMissing,
+                        "取消写入前缺少 WritingBin.txt 待完成标记");
+                }
+
+                return false;
+            }
+
+            bool matches = string.Equals(pendingFile.name, fileName, StringComparison.Ordinal);
+            if (!matches)
+            {
+                error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidArgument,
+                    "取消文件名与待完成标记不一致");
+                return false;
+            }
+
+            bool deleted = TryDeletePending(out error);
+            return deleted;
         }
 
         /// <summary>
@@ -231,9 +272,9 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            bool resolved = ResourceHotUpdatePath.TryResolveUnderRoot(
-                m_RootDirectory,
-                k_ExternalListFileName,
+            bool resolved = TryResolveSafePath(
+                ResourceProtocolEncoding.EXTERNAL_LIST_FILE_NAME,
+                false,
                 out string listPath,
                 out error);
             if (!resolved)
@@ -306,7 +347,8 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            bool written = TryWriteMetadataAtomically(k_ExternalListFileName, data, out error);
+            string externalListFileName = ResourceProtocolEncoding.EXTERNAL_LIST_FILE_NAME;
+            bool written = TryWriteMetadataAtomically(externalListFileName, data, out error);
             return written;
         }
 
@@ -365,11 +407,30 @@ namespace ST.Core.ResourceHotUpdate
             out string fullPath,
             out ResourceHotUpdateError error)
         {
+            bool resolved = TryResolveSafePath(logicalPath, true, out fullPath, out error);
+            return resolved;
+        }
+
+        /// <summary>
+        /// 解析根目录内路径并拒绝字符串穿越、符号链接和重解析点逃逸。
+        /// </summary>
+        /// <param name="relativePath">相对路径文件名或逻辑资源路径。</param>
+        /// <param name="validateLogicalPath">是否按清单资源协议校验路径和保留名称。</param>
+        /// <param name="fullPath">成功时返回绝对路径。</param>
+        /// <param name="error">失败时返回路径错误。</param>
+        /// <returns>路径位于物理根目录内时返回 <c>true</c>。</returns>
+        bool TryResolveSafePath(
+            string relativePath,
+            bool validateLogicalPath,
+            out string fullPath,
+            out ResourceHotUpdateError error)
+        {
             bool resolved = ResourceHotUpdatePath.TryResolveUnderRoot(
                 m_RootDirectory,
-                logicalPath,
+                relativePath,
                 out fullPath,
-                out error);
+                out error,
+                validateLogicalPath);
             if (!resolved)
             {
                 return false;
@@ -449,9 +510,9 @@ namespace ST.Core.ResourceHotUpdate
         {
             pendingFile = null;
             error = null;
-            bool resolved = ResourceHotUpdatePath.TryResolveUnderRoot(
-                m_RootDirectory,
-                k_PendingFileName,
+            bool resolved = TryResolveSafePath(
+                ResourceProtocolEncoding.PENDING_FILE_NAME,
+                false,
                 out string pendingPath,
                 out error);
             if (!resolved)
@@ -519,9 +580,9 @@ namespace ST.Core.ResourceHotUpdate
         bool TryDeletePending(out ResourceHotUpdateError error)
         {
             error = null;
-            bool resolved = ResourceHotUpdatePath.TryResolveUnderRoot(
-                m_RootDirectory,
-                k_PendingFileName,
+            bool resolved = TryResolveSafePath(
+                ResourceProtocolEncoding.PENDING_FILE_NAME,
+                false,
                 out string pendingPath,
                 out error);
             if (!resolved)
@@ -595,9 +656,9 @@ namespace ST.Core.ResourceHotUpdate
             out ResourceHotUpdateError error)
         {
             error = null;
-            bool resolvedDestination = ResourceHotUpdatePath.TryResolveUnderRoot(
-                m_RootDirectory,
+            bool resolvedDestination = TryResolveSafePath(
                 fileName,
+                false,
                 out string destinationPath,
                 out error);
             if (!resolvedDestination)
@@ -605,9 +666,9 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            bool resolvedTemp = ResourceHotUpdatePath.TryResolveUnderRoot(
-                m_RootDirectory,
-                fileName + k_TempSuffix,
+            bool resolvedTemp = TryResolveSafePath(
+                fileName + ResourceProtocolEncoding.METADATA_TEMP_SUFFIX,
+                false,
                 out string tempPath,
                 out error);
             if (!resolvedTemp)

@@ -47,6 +47,13 @@
         void ReplaceFile(string sourcePath, string destinationPath);
 
         /// <summary>
+        /// 复制普通文件到目标位置并覆盖已有内容，供已验证临时文件进入目标目录事务暂存。
+        /// </summary>
+        /// <param name="sourcePath">源文件绝对路径。</param>
+        /// <param name="destinationPath">目标文件绝对路径。</param>
+        void CopyFile(string sourcePath, string destinationPath);
+
+        /// <summary>
         /// 删除指定文件；调用方保证目标路径已通过根目录限制。
         /// </summary>
         /// <param name="fullPath">待删除文件的绝对路径。</param>

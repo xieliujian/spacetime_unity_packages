@@ -49,5 +49,14 @@
 
         /// <summary>外存文件内容 MD5 与记录不一致。</summary>
         Md5Mismatch = 14,
+
+        /// <summary>网络下载失败、超时或返回非成功状态。</summary>
+        DownloadFailed = 15,
+
+        /// <summary>下载文件实际长度与协议传输大小不一致。</summary>
+        SizeMismatch = 16,
+
+        /// <summary>临时文件解压、替换或安装事务执行失败。</summary>
+        InstallFailed = 17,
     }
 }

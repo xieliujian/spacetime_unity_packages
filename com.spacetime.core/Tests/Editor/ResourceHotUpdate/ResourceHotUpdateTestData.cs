@@ -1,5 +1,9 @@
 ﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using NUnit.Framework;
@@ -126,6 +130,56 @@ namespace ST.Core.Tests
             ResourceFileList files = CreateFileList(CreateRow(name, version, content, compressed, size));
             ResourceFileInfo fileInfo = files.files[0];
             return fileInfo;
+        }
+
+        /// <summary>
+        /// 创建只有一个指定成员的 ZIP 字节。
+        /// </summary>
+        /// <param name="memberName">ZIP 内唯一成员名。</param>
+        /// <param name="content">成员原始内容。</param>
+        /// <returns>完整 ZIP 字节。</returns>
+        internal static byte[] CreateZipBytes(string memberName, byte[] content)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                using (ZipArchive archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
+                {
+                    ZipArchiveEntry entry = archive.CreateEntry(memberName);
+                    using (Stream entryStream = entry.Open())
+                    {
+                        entryStream.Write(content, 0, content.Length);
+                    }
+                }
+
+                byte[] data = stream.ToArray();
+                return data;
+            }
+        }
+
+        /// <summary>
+        /// 在 EditMode 测试中同步驱动可能嵌套协程枚举器的辅助方法。
+        /// </summary>
+        /// <param name="root">待执行的根协程。</param>
+        internal static void RunCoroutine(IEnumerator root)
+        {
+            Stack<IEnumerator> stack = new Stack<IEnumerator>();
+            stack.Push(root);
+            while (stack.Count > 0)
+            {
+                IEnumerator current = stack.Peek();
+                bool hasNext = current.MoveNext();
+                if (!hasNext)
+                {
+                    stack.Pop();
+                    continue;
+                }
+
+                IEnumerator nested = current.Current as IEnumerator;
+                if (nested != null)
+                {
+                    stack.Push(nested);
+                }
+            }
         }
     }
 }
