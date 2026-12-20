@@ -555,9 +555,10 @@ namespace ST.Core.ResourceHotUpdate
                     return false;
                 }
 
-                string line = text.Substring(0, text.Length - 1);
                 bool parsed = ResourceManifestParser.TryParseRow(
-                    line,
+                    text,
+                    0,
+                    text.Length - 1,
                     1,
                     0,
                     false,

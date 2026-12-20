@@ -105,8 +105,30 @@ namespace ST.Core.ResourceHotUpdate
         /// <returns>路径合法时返回 <c>true</c>。</returns>
         internal static bool TryValidateLogicalPath(string value, out ResourceHotUpdateError error)
         {
+            bool isNull = value == null;
+            if (isNull)
+            {
+                error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidPath,
+                    "逻辑路径为空、绝对、含反斜杠、盘符或控制字符");
+                return false;
+            }
+
+            ReadOnlySpan<char> span = value.AsSpan();
+            bool valid = TryValidateLogicalPath(span, out error);
+            return valid;
+        }
+
+        /// <summary>
+        /// 校验客户端资源逻辑路径字符视图，不为路径分段创建临时字符串。
+        /// </summary>
+        /// <param name="value">待校验路径字符视图。</param>
+        /// <param name="error">失败时返回协议错误。</param>
+        /// <returns>路径合法时返回 <c>true</c>。</returns>
+        internal static bool TryValidateLogicalPath(ReadOnlySpan<char> value, out ResourceHotUpdateError error)
+        {
             error = null;
-            bool isInvalid = string.IsNullOrEmpty(value) || value[0] == '/' || value.IndexOf('\\') >= 0 ||
+            bool isInvalid = value.Length == 0 || value[0] == '/' || value.IndexOf('\\') >= 0 ||
                 value.IndexOf(':') >= 0 || ContainsControl(value);
             if (isInvalid)
             {
@@ -114,20 +136,27 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            string[] segments = value.Split('/');
-            for (int index = 0; index < segments.Length; ++index)
+            int segmentStart = 0;
+            int segmentIndex = 0;
+            while (segmentStart <= value.Length)
             {
-                string segment = segments[index];
-                bool isUnsafeSegment = segment.Length == 0 || segment == "." || segment == "..";
+                ReadOnlySpan<char> remaining = value.Slice(segmentStart);
+                int relativeSplit = remaining.IndexOf('/');
+                bool hasSplit = relativeSplit >= 0;
+                int segmentLength = hasSplit ? relativeSplit : remaining.Length;
+                ReadOnlySpan<char> segment = remaining.Slice(0, segmentLength);
+                bool isDot = segment.Length == 1 && segment[0] == '.';
+                bool isParent = segment.Length == 2 && segment[0] == '.' && segment[1] == '.';
+                bool isUnsafeSegment = segment.Length == 0 || isDot || isParent;
                 if (isUnsafeSegment)
                 {
                     error = new ResourceHotUpdateError(ResourceHotUpdateErrorCode.InvalidPath, "逻辑路径包含空段、点段或父目录段");
                     return false;
                 }
 
-                bool isReservedRootMetadata = index == 0 && IsReservedRootMetadataName(segment);
+                bool isReservedRootMetadata = segmentIndex == 0 && IsReservedRootMetadataName(segment);
                 bool isReservedInstallTemp = segment.EndsWith(
-                    INSTALL_TEMP_SUFFIX,
+                    INSTALL_TEMP_SUFFIX.AsSpan(),
                     StringComparison.OrdinalIgnoreCase);
                 if (isReservedRootMetadata || isReservedInstallTemp)
                 {
@@ -136,6 +165,15 @@ namespace ST.Core.ResourceHotUpdate
                         "逻辑路径使用了热更元数据或安装暂存保留名称");
                     return false;
                 }
+
+                bool isLastSegment = !hasSplit;
+                if (isLastSegment)
+                {
+                    break;
+                }
+
+                segmentStart = segmentStart + segmentLength + 1;
+                ++segmentIndex;
             }
 
             return true;
@@ -146,23 +184,19 @@ namespace ST.Core.ResourceHotUpdate
         /// </summary>
         /// <param name="segment">逻辑路径首段。</param>
         /// <returns>属于元数据文件名或其原子写临时名时返回 <c>true</c>。</returns>
-        static bool IsReservedRootMetadataName(string segment)
+        static bool IsReservedRootMetadataName(ReadOnlySpan<char> segment)
         {
-            bool isExternalList = string.Equals(
-                segment,
-                EXTERNAL_LIST_FILE_NAME,
+            bool isExternalList = segment.Equals(
+                EXTERNAL_LIST_FILE_NAME.AsSpan(),
                 StringComparison.OrdinalIgnoreCase);
-            bool isExternalListTemp = string.Equals(
-                segment,
-                EXTERNAL_LIST_FILE_NAME + METADATA_TEMP_SUFFIX,
+            bool isExternalListTemp = segment.Equals(
+                (EXTERNAL_LIST_FILE_NAME + METADATA_TEMP_SUFFIX).AsSpan(),
                 StringComparison.OrdinalIgnoreCase);
-            bool isPending = string.Equals(
-                segment,
-                PENDING_FILE_NAME,
+            bool isPending = segment.Equals(
+                PENDING_FILE_NAME.AsSpan(),
                 StringComparison.OrdinalIgnoreCase);
-            bool isPendingTemp = string.Equals(
-                segment,
-                PENDING_FILE_NAME + METADATA_TEMP_SUFFIX,
+            bool isPendingTemp = segment.Equals(
+                (PENDING_FILE_NAME + METADATA_TEMP_SUFFIX).AsSpan(),
                 StringComparison.OrdinalIgnoreCase);
             bool isReserved = isExternalList || isExternalListTemp || isPending || isPendingTemp;
             return isReserved;
@@ -174,6 +208,18 @@ namespace ST.Core.ResourceHotUpdate
         /// <param name="value">待检查文本。</param>
         /// <returns>包含 C0、DEL 或 Tab 换行时返回 <c>true</c>。</returns>
         internal static bool ContainsControl(string value)
+        {
+            ReadOnlySpan<char> span = value.AsSpan();
+            bool contains = ContainsControl(span);
+            return contains;
+        }
+
+        /// <summary>
+        /// 判断字符视图是否包含协议禁止的控制字符。
+        /// </summary>
+        /// <param name="value">待检查字符视图。</param>
+        /// <returns>包含 C0、DEL 或 Tab 换行时返回 <c>true</c>。</returns>
+        internal static bool ContainsControl(ReadOnlySpan<char> value)
         {
             for (int index = 0; index < value.Length; ++index)
             {
@@ -195,7 +241,25 @@ namespace ST.Core.ResourceHotUpdate
         /// <returns>格式合法时返回 <c>true</c>。</returns>
         internal static bool IsLowerMd5(string value)
         {
-            if (value == null || value.Length != 32)
+            bool isNull = value == null;
+            if (isNull)
+            {
+                return false;
+            }
+
+            ReadOnlySpan<char> span = value.AsSpan();
+            bool valid = IsLowerMd5(span);
+            return valid;
+        }
+
+        /// <summary>
+        /// 校验协议要求的 32 位小写十六进制 MD5 字符视图。
+        /// </summary>
+        /// <param name="value">待校验字符视图。</param>
+        /// <returns>格式合法时返回 <c>true</c>。</returns>
+        internal static bool IsLowerMd5(ReadOnlySpan<char> value)
+        {
+            if (value.Length != 32)
             {
                 return false;
             }
@@ -222,6 +286,19 @@ namespace ST.Core.ResourceHotUpdate
         /// <returns>格式和范围合法时返回 <c>true</c>。</returns>
         internal static bool TryParseNonNegativeInt32(string value, out int result)
         {
+            ReadOnlySpan<char> span = value.AsSpan();
+            bool parsed = TryParseNonNegativeInt32(span, out result);
+            return parsed;
+        }
+
+        /// <summary>
+        /// 解析无符号、无前导零的规范十进制非负 Int32 字符视图。
+        /// </summary>
+        /// <param name="value">待解析字符视图。</param>
+        /// <param name="result">成功时返回整数值。</param>
+        /// <returns>格式和范围合法时返回 <c>true</c>。</returns>
+        internal static bool TryParseNonNegativeInt32(ReadOnlySpan<char> value, out int result)
+        {
             result = 0;
             bool hasCanonicalFormat = IsCanonicalNonNegativeInteger(value);
             if (!hasCanonicalFormat)
@@ -229,7 +306,11 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            bool parsed = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedValue);
+            bool parsed = int.TryParse(
+                value,
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out int parsedValue);
             if (parsed)
             {
                 result = parsedValue;
@@ -257,13 +338,43 @@ namespace ST.Core.ResourceHotUpdate
         }
 
         /// <summary>
+        /// 解析规范十进制正 Int32 字符视图。
+        /// </summary>
+        /// <param name="value">待解析字符视图。</param>
+        /// <param name="result">成功时返回正整数值。</param>
+        /// <returns>格式、正性和 Int32 范围合法时返回 <c>true</c>。</returns>
+        internal static bool TryParsePositiveInt32(ReadOnlySpan<char> value, out int result)
+        {
+            bool parsed = TryParseNonNegativeInt32(value, out result);
+            bool isPositive = parsed && result > 0;
+            if (!isPositive)
+            {
+                result = 0;
+            }
+
+            return isPositive;
+        }
+
+        /// <summary>
         /// 判断字符串是否为规范十进制非负整数文本。
         /// </summary>
         /// <param name="value">待判断文本。</param>
         /// <returns>无正负号、无前导零且只含数字时返回 <c>true</c>。</returns>
         internal static bool IsCanonicalNonNegativeInteger(string value)
         {
-            if (string.IsNullOrEmpty(value))
+            ReadOnlySpan<char> span = value.AsSpan();
+            bool valid = IsCanonicalNonNegativeInteger(span);
+            return valid;
+        }
+
+        /// <summary>
+        /// 判断字符视图是否为规范十进制非负整数文本。
+        /// </summary>
+        /// <param name="value">待判断字符视图。</param>
+        /// <returns>无正负号、无前导零且只含数字时返回 <c>true</c>。</returns>
+        internal static bool IsCanonicalNonNegativeInteger(ReadOnlySpan<char> value)
+        {
+            if (value.Length == 0)
             {
                 return false;
             }

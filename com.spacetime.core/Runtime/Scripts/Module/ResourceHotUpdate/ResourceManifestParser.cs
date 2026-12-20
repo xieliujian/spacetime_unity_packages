@@ -60,15 +60,26 @@ namespace ST.Core.ResourceHotUpdate
             Dictionary<string, ResourceFileInfo> rowsByName =
                 new Dictionary<string, ResourceFileInfo>(StringComparer.Ordinal);
             List<string> orderedNames = new List<string>();
-            int lineNumber = 0;
-            int lineStart = 0;
-            while (lineStart < text.Length)
+            ParamReader lineReader = default(ParamReader);
+            lineReader.SetStr(text, '\n');
+            int segmentCount = lineReader.Count();
+            int lineCount = segmentCount - 1;
+            for (int lineNumber = 1; lineNumber <= lineCount; ++lineNumber)
             {
-                int lineEnd = text.IndexOf('\n', lineStart);
-                string line = text.Substring(lineStart, lineEnd - lineStart);
-                lineNumber++;
+                bool hasLine = lineReader.ReadSegment(out int lineStart, out int lineLength);
+                if (!hasLine)
+                {
+                    error = CreateLineError(
+                        ResourceHotUpdateErrorCode.InvalidManifest,
+                        lineNumber,
+                        "无法读取清单行范围");
+                    return false;
+                }
+
                 bool parsedRow = TryParseRow(
-                    line,
+                    text,
+                    lineStart,
+                    lineLength,
                     lineNumber,
                     expectedFileListNo,
                     requireExpectedVersion,
@@ -97,7 +108,6 @@ namespace ST.Core.ResourceHotUpdate
                 }
 
                 rowsByName[row.name] = row;
-                lineStart = lineEnd + 1;
             }
 
             ResourceFileList parsedFiles = new ResourceFileList();
@@ -181,24 +191,83 @@ namespace ST.Core.ResourceHotUpdate
             out ResourceFileInfo fileInfo,
             out ResourceHotUpdateError error)
         {
+            bool isNull = line == null;
+            if (isNull)
+            {
+                fileInfo = null;
+                error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidArgument,
+                    "清单行为空引用",
+                    lineNumber);
+                return false;
+            }
+
+            bool parsed = TryParseRow(
+                line,
+                0,
+                line.Length,
+                lineNumber,
+                expectedFileListNo,
+                requireExpectedVersion,
+                out fileInfo,
+                out error);
+            return parsed;
+        }
+
+        /// <summary>
+        /// 从源文本指定区间解析一行六字段记录，不为行和数值字段创建临时字符串。
+        /// </summary>
+        /// <param name="source">包含该行的完整清单文本。</param>
+        /// <param name="sourceStart">该行在源文本中的起始索引。</param>
+        /// <param name="sourceLength">该行长度，不包含换行符。</param>
+        /// <param name="lineNumber">用于错误定位的行号。</param>
+        /// <param name="expectedFileListNo">服务端顶层版本；本地记录传 0。</param>
+        /// <param name="requireExpectedVersion">是否校验行版本不超过顶层。</param>
+        /// <param name="fileInfo">成功时返回资源记录。</param>
+        /// <param name="error">失败时返回协议错误。</param>
+        /// <returns>六字段都合法时返回 <c>true</c>。</returns>
+        internal static bool TryParseRow(
+            string source,
+            int sourceStart,
+            int sourceLength,
+            int lineNumber,
+            int expectedFileListNo,
+            bool requireExpectedVersion,
+            out ResourceFileInfo fileInfo,
+            out ResourceHotUpdateError error)
+        {
             fileInfo = null;
             error = null;
-            string[] fields = line.Split('\t');
-            if (fields.Length != k_FieldCount)
+            ParamReader reader = default(ParamReader);
+            reader.SetStr(source, sourceStart, sourceLength, '\t');
+            int fieldCount = reader.Count();
+            if (fieldCount != k_FieldCount)
             {
                 error = CreateLineError(ResourceHotUpdateErrorCode.InvalidManifest, lineNumber, "清单行必须恰有六个字段");
                 return false;
             }
 
-            string fileName = fields[0];
-            bool validPath = ResourceProtocolEncoding.TryValidateLogicalPath(fileName, out error);
+            bool hasName = reader.TryReadSpan(out ReadOnlySpan<char> nameSpan);
+            bool hasVersion = reader.TryReadSpan(out ReadOnlySpan<char> versionSpan);
+            bool hasSize = reader.TryReadSpan(out ReadOnlySpan<char> sizeSpan);
+            bool hasMd5 = reader.TryReadSpan(out ReadOnlySpan<char> md5Span);
+            bool hasUrl = reader.TryReadSpan(out ReadOnlySpan<char> urlSpan);
+            bool hasSubpack = reader.TryReadSpan(out ReadOnlySpan<char> subpackSpan);
+            bool allFieldsRead = hasName && hasVersion && hasSize && hasMd5 && hasUrl && hasSubpack;
+            if (!allFieldsRead)
+            {
+                error = CreateLineError(ResourceHotUpdateErrorCode.InvalidManifest, lineNumber, "无法读取完整六字段");
+                return false;
+            }
+
+            bool validPath = ResourceProtocolEncoding.TryValidateLogicalPath(nameSpan, out error);
             if (!validPath)
             {
                 error = CreateLineError(ResourceHotUpdateErrorCode.InvalidPath, lineNumber, error.message);
                 return false;
             }
 
-            bool validVersion = ResourceProtocolEncoding.TryParsePositiveInt32(fields[1], out int fileVersion);
+            bool validVersion = ResourceProtocolEncoding.TryParsePositiveInt32(versionSpan, out int fileVersion);
             bool versionInRange = validVersion && (!requireExpectedVersion || fileVersion <= expectedFileListNo);
             if (!versionInRange)
             {
@@ -209,7 +278,7 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            bool validSize = ResourceProtocolEncoding.TryParseNonNegativeInt32(fields[2], out int fileSize);
+            bool validSize = ResourceProtocolEncoding.TryParseNonNegativeInt32(sizeSpan, out int fileSize);
             if (!validSize)
             {
                 error = CreateLineError(
@@ -219,8 +288,7 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            string fileMd5 = fields[3];
-            bool validMd5 = ResourceProtocolEncoding.IsLowerMd5(fileMd5);
+            bool validMd5 = ResourceProtocolEncoding.IsLowerMd5(md5Span);
             if (!validMd5)
             {
                 error = CreateLineError(
@@ -230,15 +298,14 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            string fileUrl = fields[4];
-            bool isUrlTextValid = !string.IsNullOrEmpty(fileUrl) && !ResourceProtocolEncoding.ContainsControl(fileUrl);
+            bool isUrlTextValid = urlSpan.Length > 0 && !ResourceProtocolEncoding.ContainsControl(urlSpan);
             if (!isUrlTextValid)
             {
                 error = CreateLineError(ResourceHotUpdateErrorCode.InvalidPath, lineNumber, "file_url 为空或包含控制字符");
                 return false;
             }
 
-            bool validSubpack = ResourceProtocolEncoding.TryParseNonNegativeInt32(fields[5], out int subpackId);
+            bool validSubpack = ResourceProtocolEncoding.TryParseNonNegativeInt32(subpackSpan, out int subpackId);
             if (!validSubpack || subpackId != 0)
             {
                 error = CreateLineError(
@@ -248,13 +315,11 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            string versionDirectory = "version_" + fileVersion;
-            string escapedPath = ResourceProtocolEncoding.EscapePath(fileName);
-            string rawUrl = string.Format(CultureInfo.InvariantCulture, "{0}/{1}", versionDirectory, escapedPath);
-            string compressedUrl = rawUrl + ".zip";
-            bool isRawUrl = fileUrl == rawUrl;
-            bool isCompressedUrl = fileUrl == compressedUrl;
-            if (!isRawUrl && !isCompressedUrl)
+            string fileName = nameSpan.ToString();
+            string fileMd5 = md5Span.ToString();
+            string fileUrl = urlSpan.ToString();
+            bool validUrl = ValidateFileUrl(fileName, fileVersion, fileUrl, out bool isCompressed);
+            if (!validUrl)
             {
                 error = CreateLineError(
                     ResourceHotUpdateErrorCode.InvalidPath,
@@ -263,7 +328,6 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-            bool isCompressed = isCompressedUrl && !isRawUrl;
             fileInfo = new ResourceFileInfo(
                 fileName,
                 fileVersion,
@@ -273,6 +337,31 @@ namespace ST.Core.ResourceHotUpdate
                 subpackId,
                 isCompressed);
             return true;
+        }
+
+        /// <summary>
+        /// 校验对象地址位于当前行版本目录并匹配原始或压缩逻辑路径。
+        /// </summary>
+        /// <param name="fileName">已校验的逻辑路径。</param>
+        /// <param name="fileVersion">已校验的行版本。</param>
+        /// <param name="fileUrl">清单声明的对象地址。</param>
+        /// <param name="isCompressed">成功时返回该对象是否为压缩传输。</param>
+        /// <returns>地址严格匹配时返回 <c>true</c>。</returns>
+        static bool ValidateFileUrl(
+            string fileName,
+            int fileVersion,
+            string fileUrl,
+            out bool isCompressed)
+        {
+            string versionDirectory = "version_" + fileVersion;
+            string escapedPath = ResourceProtocolEncoding.EscapePath(fileName);
+            string rawUrl = string.Format(CultureInfo.InvariantCulture, "{0}/{1}", versionDirectory, escapedPath);
+            string compressedUrl = rawUrl + ".zip";
+            bool isRawUrl = fileUrl == rawUrl;
+            bool isCompressedUrl = fileUrl == compressedUrl;
+            isCompressed = isCompressedUrl && !isRawUrl;
+            bool matches = isRawUrl || isCompressedUrl;
+            return matches;
         }
 
         /// <summary>
