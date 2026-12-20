@@ -26,6 +26,12 @@ namespace ST.Core.Tests
             get { return m_Orchestrator; }
         }
 
+        /// <summary>测试提供器没有配置错误。</summary>
+        public string error
+        {
+            get { return string.Empty; }
+        }
+
         /// <summary>
         /// 创建测试提供器。
         /// </summary>

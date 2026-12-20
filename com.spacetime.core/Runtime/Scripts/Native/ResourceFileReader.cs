@@ -125,7 +125,7 @@ namespace ST.Core
                 }
 
                 int fileLength = AssetFileHandler.GetAssetFileLength(relativePath);
-                bool isLengthValid = fileLength > 0;
+                bool isLengthValid = fileLength >= 0;
                 return isLengthValid;
 #else
                 return false;

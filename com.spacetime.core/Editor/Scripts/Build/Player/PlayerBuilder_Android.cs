@@ -110,6 +110,9 @@ namespace ST.Core
 
             /// <summary>签名别名。</summary>
             public string keyaliasName;
+
+            /// <summary>Unity 运行时的明文 HTTP 策略。</summary>
+            public InsecureHttpOption insecureHttpOption;
         }
 
         /// <summary>导出 Android Gradle 工程，APK 由 Jenkins 后续用 gradle 生成。</summary>
@@ -157,7 +160,7 @@ namespace ST.Core
                     ApplyAndroidSettings(config, buildVersion);
                 }
 
-                ApplyAndroidPlatformSettings(targetArch);
+                ApplyAndroidPlatformSettings(targetArch, isDebugEnabled);
                 ApplyAndroidKeystore();
 
                 // 首屏交给游戏自己的闪屏面板，Android 同样关闭 Unity 内置闪屏
@@ -222,7 +225,7 @@ namespace ST.Core
 
         /// <summary>应用 Android 平台相关的构建选项。</summary>
         /// <param name="targetArch">目标架构文本，可包含 ARM64 与 ARMv7。</param>
-        static void ApplyAndroidPlatformSettings(string targetArch)
+        static void ApplyAndroidPlatformSettings(string targetArch, bool isDebugEnabled)
         {
             // 与参考工程一致：导出 Gradle 工程，APK 由 Jenkins 之后用 gradle assembleRelease 生成
             PlayerSettings.gpuSkinning = true;
@@ -248,6 +251,15 @@ namespace ST.Core
                 BuildTargetGroup.Android, Il2CppCompilerConfiguration.Master);
             PlayerSettings.SetApiCompatibilityLevel(
                 BuildTargetGroup.Android, ApiCompatibilityLevel.NET_Standard_2_0);
+
+            // 内网测试 Debug 包允许 HTTP localpatchserver，Release 包继续只允许 HTTPS。
+            InsecureHttpOption insecureHttpOption = InsecureHttpOption.NotAllowed;
+            if (isDebugEnabled)
+            {
+                insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
+            }
+
+            PlayerSettings.insecureHttpOption = insecureHttpOption;
 
             // Gradle 导出模式下不要同时让 Unity 直接出包
             EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
@@ -414,6 +426,7 @@ namespace ST.Core
             snapshot.useCustomKeystore = PlayerSettings.Android.useCustomKeystore;
             snapshot.keystoreName = PlayerSettings.Android.keystoreName;
             snapshot.keyaliasName = PlayerSettings.Android.keyaliasName;
+            snapshot.insecureHttpOption = PlayerSettings.insecureHttpOption;
             return snapshot;
         }
 
@@ -446,6 +459,7 @@ namespace ST.Core
             PlayerSettings.Android.useCustomKeystore = snapshot.useCustomKeystore;
             PlayerSettings.Android.keystoreName = snapshot.keystoreName;
             PlayerSettings.Android.keyaliasName = snapshot.keyaliasName;
+            PlayerSettings.insecureHttpOption = snapshot.insecureHttpOption;
         }
     }
 }

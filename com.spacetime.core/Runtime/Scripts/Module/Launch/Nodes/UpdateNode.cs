@@ -169,9 +169,17 @@ namespace ST.Core.Launch
 
             if (orchestrator == null)
             {
+                string providerError = provider.error;
+                bool hasProviderError = !string.IsNullOrWhiteSpace(providerError);
+                string errorMessage = "资源热更已启用但未提供编排器";
+                if (hasProviderError)
+                {
+                    errorMessage = providerError;
+                }
+
                 error = new ResourceHotUpdateError(
                     ResourceHotUpdateErrorCode.InvalidArgument,
-                    "资源热更已启用但未提供编排器");
+                    errorMessage);
                 InstallEmptyAuthoritativePolicy();
                 return;
             }

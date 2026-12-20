@@ -10,5 +10,8 @@
 
         /// <summary>已完成入口、平台适配器和包内清单配置的资源更新编排器。</summary>
         ResourceHotUpdateOrchestrator orchestrator { get; }
+
+        /// <summary>提供器组装失败时的具体错误；成功或禁用时为空字符串。</summary>
+        string error { get; }
     }
 }
