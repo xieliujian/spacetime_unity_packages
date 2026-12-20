@@ -1,7 +1,7 @@
 # 资源热更运行时设计
 
 > 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载、单文件安装、并发下载与串行提交编排、
-> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android 运行提供器和 APK 包内/StatFs 适配已实现，并通过 100 个 Unity EditMode 定向测试。Android 真机端到端验收、iOS 接入、Shader Warmup 和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
+> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android 运行提供器和 APK 包内/StatFs 适配、最小 Shader 预热已实现，并通过 103 个 Unity EditMode 定向测试。Android 真机端到端验收、iOS 接入、逐帧 Shader 预热进度、PSO 采集和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见
@@ -60,8 +60,9 @@
 - `GameLauncher.ConfigureLaunchModule`：模板工程 Android 非 Editor 入口在基础模块初始化前读取 APK 内配置、包内清单和资源根并注入真实提供器；Editor、Windows 和当前未接入的 iOS 保持禁用，由 `GameWorld` 注入空权威策略。
 - `FilePathHelper`、`AssetBundleLoad`：Bundle 文件与依赖数据库都先经 `FileMgr` 解析，外存命中时读取热更对象，否则回退包内路径；依赖数据库不存在、为空或解析失败时返回明确失败，不再只写日志后继续。
 - `TableModule`、`ResourceModule`、`ReloadResNode`：配表路径经 `FileMgr` 解析并新增 `ReloadAll()`；`ReloadRes` 只在快照结论为 Updated 时重建 ResourceModule，先检查数据库初始化错误，再分帧重载已登记配表，任一初始化或配表加载失败都停留在节点错误状态。
+- `ShaderWarmupRunner`、`CompileShaderNode`：热更正式启动成功后加载 character、particle、scene、ui 四个 ShaderBundle，先对全部 ShaderVariantCollection 执行 WarmUp，再调用 `Shader.WarmupAllShaders`；资源更新卸载旧 Bundle 后会重新绑定 UGUI 默认和 ImageEffect Shader。
 - `AndroidPlatformFileProvider`、`SystemResourceHotUpdateFileSystem`：Android 包内资源通过 `AssetFileHandler` 同步读取，调用方缓冲区直接读入且复制到外存走原生流式接口，外存继续使用 System.IO 原子替换；Android Debug 包显式允许内网 HTTP，Release 包保持只允许 HTTPS。
 
-对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 100 个定向测试全部通过，包含运行配置与包内清单组装、具体错误传播、Android 适配器非目标平台闭环失败、禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、依赖数据库初始化失败、配表重载、ReloadRes、Update 节点同步/跨帧推进、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
+对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 103 个定向测试全部通过，包含运行配置与包内清单组装、具体错误传播、Android 适配器非目标平台闭环失败、禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、依赖数据库初始化失败、ShaderBundle 加载与变体预热、配表重载、ReloadRes、Update 节点同步/跨帧推进、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
 真实 `UnityWebRequest` 的成功、超限和 404 场景。完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中
 失败，与本模块无关。

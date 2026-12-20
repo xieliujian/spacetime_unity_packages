@@ -43,6 +43,7 @@
 - `UpdateNode` 必须在单一主线程以嵌套枚举器栈逐帧驱动编排器，异常和停止都要释放全部枚举器并取消快照订阅。启用提供器时必须在 TableLoad 前恢复外存状态并注入权威 `FileMgr` 策略；恢复失败只能注入空权威策略，禁止回退到未校验目录扫描。Update 成功后切换到新版本清单，失败时保留旧已验证策略并保持 Running，只由 `LaunchModule.RetryResourceHotUpdate()` 进入 Retry，不重跑前面的启动节点。
 - Bundle 文件、AssetBundle 依赖数据库和配表逻辑路径必须经 `FileMgr.GetResPathInPersistentOrStream` 解析，禁止把这些运行时读取入口重新写死到 `FilePath.streamingAssetsPath`。
 - `AssetBundleLoad.DoInit()` 必须返回明确的依赖数据库初始化结果，`ResourceModule` 保存 `hasInitError/initError`；数据库缺失、为空或解析失败不得只记录日志后继续。`ReloadResNode` 在更新前后都必须检查并传播该错误。
+- `CompileShaderNode` 只在正式热更 Update 成功完成后执行 Shader 预热；必须加载 character、particle、scene、ui 四个 ShaderBundle，先预热 ShaderVariantCollection，再调用 `Shader.WarmupAllShaders`。Updated 后还必须重置并重新注册 UGUI 默认与 ImageEffect Shader。Editor、Windows 和未启用热更的启动不得加载 ShaderBundle。
 - `ReloadResNode` 只在资源更新结论为 `Updated` 时重载，不能因无变化启动重复加载；配表重载使用 `TableModule.ReloadAll()` 并等待其分帧完成，完成前不得把节点标记为成功。
 - `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。当前范围只加载独立 AssetBundle；既有数据库解析能力可以保留，但热更运行时不得要求或生成 Redirect 映射。
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
