@@ -42,17 +42,18 @@ AppInit
 Splash 并行组
   ├─ OpenLaunchShell        打开两段闪屏、服务端启动背景和进度面板
   ├─ SplashGlobalResLoad    首屏全局资源
-  ├─ DownloadServerConfig   服务器配置
-  └─ TableLoad              数据表
+  └─ DownloadServerConfig   服务器配置
   ↓
 两段闪屏播放完成 → 隐藏 SplashPanel，露出 LaunchShellBackgroundPanel
+  ↓
+TableLoad 节点开始 → ResourceUpdatePanel 显示配表解析数量和当前表名
   ↓
 Update 节点开始 → ResourceUpdatePanel 显示检查、下载、重载和预热进度
   ↓
 OpenLoginPanel 确认登录界面显示 → CloseLaunchShell 隐藏并销毁启动壳
 ~~~
 
-OpenLaunchShell 等待两张闪屏播放完成，随后在完成节点中调用 SplashModule.OpenLoadingShell()：隐藏 SplashPanel，激活 sortingOrder 30000 的 Startup 背景与 sortingOrder 31000 的 ResourceUpdatePanel。背景和进度面板在闪屏播放期间保持非激活，既不会从两侧漏出背景，也不会让进度层提前覆盖闪屏。进度面板只有 Update 节点发布非 Idle 快照时才设置 CanvasGroup 可见。OpenLoginPanel 等待登录界面真正显示后再执行 CloseLaunchShell，避免关闭启动壳时露出黑屏。
+OpenLaunchShell 等待两张闪屏播放完成，随后在完成节点中调用 SplashModule.OpenLoadingShell()：隐藏 SplashPanel，激活 sortingOrder 30000 的 Startup 背景与 sortingOrder 31000 的 ResourceUpdatePanel。背景和进度面板在闪屏播放期间保持非激活，既不会从两侧漏出背景，也不会让进度层提前覆盖闪屏。TableLoad、Update、ReloadRes 和 CompileShader 节点发布非 Idle 快照后，进度面板才设置 CanvasGroup 可见。OpenLoginPanel 等待登录界面真正显示后再执行 CloseLaunchShell，避免关闭启动壳时露出黑屏。
 
 ## 预制体
 

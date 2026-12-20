@@ -47,10 +47,10 @@ namespace ST.Core.Launch
             splashNode.Append(CreateNode(LaunchNodeType.OpenLaunchShell));
             splashNode.Append(CreateNode(LaunchNodeType.SplashGlobalResLoad));
             splashNode.Append(CreateNode(LaunchNodeType.DownloadServerConfig));
-            splashNode.Append(CreateNode(LaunchNodeType.TableLoad));
             rootNode.Append(splashNode);
 
             rootNode.Append(CreateNode(LaunchNodeType.CheckDownloadServerConfigSuccess));
+            rootNode.Append(CreateNode(LaunchNodeType.TableLoad));
             rootNode.Append(CreateNode(LaunchNodeType.BeforeLoginGlobalResLoad));
             rootNode.Append(CreateNode(LaunchNodeType.DownloadServerDynamic));
             rootNode.Append(CreateNode(LaunchNodeType.CheckDownloadServerDynamicSuccess));

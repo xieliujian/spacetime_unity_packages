@@ -1,7 +1,7 @@
 ﻿# 资源热更运行时设计
 
 > 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载、单文件安装、并发下载与串行提交编排、
-> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android 运行提供器和 APK 包内/StatFs 适配、最小 Shader 预热及 LaunchShell 资源更新面板已实现，并通过 104 个 Unity EditMode 定向测试。Android 真机端到端验收、iOS 接入、逐帧 Shader 预热进度和 PSO 采集尚未实现，整体流程仍不能视为可用。
+> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android 运行提供器和 APK 包内/StatFs 适配、逐帧 Shader 预热及 LaunchShell 资源更新面板已实现。Android 真机端到端验收、iOS 接入和 PSO 采集尚未实现，整体流程仍不能视为可用。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见

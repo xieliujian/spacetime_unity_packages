@@ -60,35 +60,35 @@ namespace ST.Core.Launch.Tests
             SequenceNode root = (SequenceNode)GetField(module, "m_RootNode");
             List<LaunchNode> rootChildren = (List<LaunchNode>)GetField(root, "m_Children");
             Assert.AreEqual("LaunchNode", root.name);
-            Assert.AreEqual(19, rootChildren.Count);
+            Assert.AreEqual(20, rootChildren.Count);
             Assert.AreEqual(typeof(WaitFrameNode), rootChildren[0].GetType());
             Assert.AreEqual(typeof(AppInitNode), rootChildren[1].GetType());
             Assert.AreEqual(typeof(ParallelNode), rootChildren[2].GetType());
             Assert.AreEqual(typeof(CheckDownloadServerConfigSuccessNode), rootChildren[3].GetType());
-            Assert.AreEqual(typeof(BeforeLoginGlobalResLoadNode), rootChildren[4].GetType());
-            Assert.AreEqual(typeof(DownloadServerDynamicNode), rootChildren[5].GetType());
-            Assert.AreEqual(typeof(CheckDownloadServerDynamicSuccessNode), rootChildren[6].GetType());
-            Assert.AreEqual(typeof(SDKInitNode), rootChildren[7].GetType());
-            Assert.AreEqual(typeof(SDKInitCheckNode), rootChildren[8].GetType());
-            Assert.AreEqual(typeof(CheckVersionNode), rootChildren[9].GetType());
-            Assert.AreEqual(typeof(UpdateNode), rootChildren[10].GetType());
-            Assert.AreEqual(typeof(ReloadResNode), rootChildren[11].GetType());
-            Assert.AreEqual(typeof(CompileShaderNode), rootChildren[12].GetType());
-            Assert.AreEqual(typeof(CheckSubpackUpdateNode), rootChildren[13].GetType());
-            Assert.AreEqual(typeof(LaunchGCNode), rootChildren[14].GetType());
-            Assert.AreEqual(typeof(OpenLoginPanelNode), rootChildren[15].GetType());
-            Assert.AreEqual(typeof(CloseLaunchShellNode), rootChildren[16].GetType());
-            Assert.AreEqual(typeof(SDKLoginNode), rootChildren[17].GetType());
-            Assert.AreEqual(typeof(EndNode), rootChildren[18].GetType());
+            Assert.AreEqual(typeof(TableLoadNode), rootChildren[4].GetType());
+            Assert.AreEqual(typeof(BeforeLoginGlobalResLoadNode), rootChildren[5].GetType());
+            Assert.AreEqual(typeof(DownloadServerDynamicNode), rootChildren[6].GetType());
+            Assert.AreEqual(typeof(CheckDownloadServerDynamicSuccessNode), rootChildren[7].GetType());
+            Assert.AreEqual(typeof(SDKInitNode), rootChildren[8].GetType());
+            Assert.AreEqual(typeof(SDKInitCheckNode), rootChildren[9].GetType());
+            Assert.AreEqual(typeof(CheckVersionNode), rootChildren[10].GetType());
+            Assert.AreEqual(typeof(UpdateNode), rootChildren[11].GetType());
+            Assert.AreEqual(typeof(ReloadResNode), rootChildren[12].GetType());
+            Assert.AreEqual(typeof(CompileShaderNode), rootChildren[13].GetType());
+            Assert.AreEqual(typeof(CheckSubpackUpdateNode), rootChildren[14].GetType());
+            Assert.AreEqual(typeof(LaunchGCNode), rootChildren[15].GetType());
+            Assert.AreEqual(typeof(OpenLoginPanelNode), rootChildren[16].GetType());
+            Assert.AreEqual(typeof(CloseLaunchShellNode), rootChildren[17].GetType());
+            Assert.AreEqual(typeof(SDKLoginNode), rootChildren[18].GetType());
+            Assert.AreEqual(typeof(EndNode), rootChildren[19].GetType());
 
             ParallelNode splash = (ParallelNode)rootChildren[2];
             List<LaunchNode> splashChildren = (List<LaunchNode>)GetField(splash, "m_Children");
             Assert.AreEqual("Splash", splash.name);
-            Assert.AreEqual(4, splashChildren.Count);
+            Assert.AreEqual(3, splashChildren.Count);
             Assert.AreEqual(typeof(OpenLaunchShellNode), splashChildren[0].GetType());
             Assert.AreEqual(typeof(SplashGlobalResLoadNode), splashChildren[1].GetType());
             Assert.AreEqual(typeof(DownloadServerConfigNode), splashChildren[2].GetType());
-            Assert.AreEqual(typeof(TableLoadNode), splashChildren[3].GetType());
         }
 
         /// <summary>验证模块从启动到一帧后成功。</summary>
