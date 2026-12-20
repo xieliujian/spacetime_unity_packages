@@ -218,6 +218,41 @@ namespace ST.Core.Launch
             m_ResourceUpdateSnapshotChangedEvent.Invoke(snapshot);
         }
 
+        /// <summary>发布资源更新成功后的配置表重载或 Shader 预热阶段。</summary>
+        /// <param name="phase">后续启动阶段。</param>
+        internal void PublishResourceStartupPhase(ResourceHotUpdatePhase phase)
+        {
+            ResourceHotUpdateSnapshot snapshot = m_ResourceUpdateSnapshot;
+            snapshot.phase = phase;
+            snapshot.error = null;
+            snapshot.canRetry = false;
+            m_ResourceUpdateSnapshot = snapshot;
+            m_ResourceUpdateSnapshotChangedEvent.Invoke(snapshot);
+        }
+
+        /// <summary>发布资源启动阶段不可重试的失败快照，供热更面板保留错误状态。</summary>
+        /// <param name="errorMessage">失败说明。</param>
+        internal void PublishResourceStartupFailure(string errorMessage)
+        {
+            string message = errorMessage;
+            bool hasMessage = !string.IsNullOrWhiteSpace(message);
+            if (!hasMessage)
+            {
+                message = "资源启动阶段失败";
+            }
+
+            ResourceHotUpdateError error = new ResourceHotUpdateError(
+                ResourceHotUpdateErrorCode.InstallFailed,
+                message);
+            ResourceHotUpdateSnapshot snapshot = m_ResourceUpdateSnapshot;
+            snapshot.phase = ResourceHotUpdatePhase.Failed;
+            snapshot.outcome = ResourceHotUpdateOutcome.None;
+            snapshot.error = error;
+            snapshot.canRetry = false;
+            m_ResourceUpdateSnapshot = snapshot;
+            m_ResourceUpdateSnapshotChangedEvent.Invoke(snapshot);
+        }
+
         /// <summary>把根节点终态同步到模块状态；失败信息只写入一次日志。</summary>
         void SyncRootState()
         {

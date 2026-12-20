@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
@@ -151,6 +152,8 @@ namespace ST.Core.Tests
             tableModule.RegisterTable(fileName, text => parsedText = text, null);
             LaunchModule launchModule = new LaunchModule();
             SetResourceOutcome(launchModule, ResourceHotUpdateOutcome.Updated);
+            List<ResourceHotUpdateSnapshot> snapshots = new List<ResourceHotUpdateSnapshot>();
+            launchModule.resourceUpdateSnapshotChangedEvent.AddListener(snapshot => snapshots.Add(snapshot));
             ReloadResNode node = new ReloadResNode();
 
             node.Start();
@@ -159,6 +162,9 @@ namespace ST.Core.Tests
 
             Assert.AreEqual(LaunchNodeState.Succeeded, node.state, node.error);
             Assert.AreEqual("reloaded-value", parsedText);
+            Assert.AreEqual(2, snapshots.Count);
+            Assert.AreEqual(ResourceHotUpdatePhase.ReloadingResources, snapshots[0].phase);
+            Assert.AreEqual(ResourceHotUpdatePhase.Completed, snapshots[1].phase);
             tableModule.DoClose();
         }
 
@@ -171,6 +177,8 @@ namespace ST.Core.Tests
             tableModule.LoadAll();
             LaunchModule launchModule = new LaunchModule();
             SetResourceOutcome(launchModule, ResourceHotUpdateOutcome.Updated);
+            List<ResourceHotUpdateSnapshot> snapshots = new List<ResourceHotUpdateSnapshot>();
+            launchModule.resourceUpdateSnapshotChangedEvent.AddListener(snapshot => snapshots.Add(snapshot));
             ReloadResNode node = new ReloadResNode();
 
             node.Start();
@@ -178,6 +186,9 @@ namespace ST.Core.Tests
 
             Assert.AreEqual(LaunchNodeState.Failed, node.state);
             StringAssert.Contains("数据表仍在加载", node.error);
+            Assert.AreEqual(2, snapshots.Count);
+            Assert.AreEqual(ResourceHotUpdatePhase.Failed, snapshots[1].phase);
+            Assert.IsNotNull(snapshots[1].error);
         }
 #endif
 
@@ -236,6 +247,9 @@ namespace ST.Core.Tests
             PropertyInfo outcomeProperty = typeof(ResourceHotUpdateSnapshot).GetProperty("outcome");
             Assert.IsNotNull(outcomeProperty);
             outcomeProperty.SetValue(boxedSnapshot, outcome);
+            PropertyInfo phaseProperty = typeof(ResourceHotUpdateSnapshot).GetProperty("phase");
+            Assert.IsNotNull(phaseProperty);
+            phaseProperty.SetValue(boxedSnapshot, ResourceHotUpdatePhase.Completed);
             field.SetValue(launchModule, boxedSnapshot);
         }
 

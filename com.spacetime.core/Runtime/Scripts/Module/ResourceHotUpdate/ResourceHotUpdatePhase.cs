@@ -40,5 +40,11 @@
 
         /// <summary>本轮更新失败，可按状态快照决定是否重试。</summary>
         Failed = 11,
+
+        /// <summary>更新成功后的启动阶段正在重载资源加载器和配置表。</summary>
+        ReloadingResources = 12,
+
+        /// <summary>更新成功后的启动阶段正在预热 Shader。</summary>
+        CompilingShaders = 13,
     }
 }

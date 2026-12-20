@@ -8,7 +8,7 @@
         /// <summary>当前稳定运行阶段。</summary>
         public ResourceHotUpdatePhase phase { get; internal set; }
 
-        /// <summary>成功结束时的更新结论；运行中或失败时为 None。</summary>
+        /// <summary>更新编排结论；编排运行中或失败时为 None，成功后供后续启动阶段沿用。</summary>
         public ResourceHotUpdateOutcome outcome { get; internal set; }
 
         /// <summary>安装包携带或项目层注入的资源基线版本。</summary>

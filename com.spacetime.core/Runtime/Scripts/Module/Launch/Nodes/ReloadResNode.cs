@@ -8,6 +8,12 @@ namespace ST.Core.Launch
     /// </summary>
     public sealed class ReloadResNode : LaunchNode
     {
+        /// <summary>最近一次启动模块，供重载状态和失败事件上报。</summary>
+        LaunchModule m_LaunchModule;
+
+        /// <summary>本节点是否正在向热更面板报告重载阶段。</summary>
+        bool m_IsReportingStatus;
+
         /// <summary>创建资源重载节点。</summary>
         public ReloadResNode() : base(LaunchDefine.k_ReloadRes)
         {
@@ -16,6 +22,9 @@ namespace ST.Core.Launch
         /// <summary>仅在确实更新资源时重建加载器并触发配表重载。</summary>
         protected override void OnStart()
         {
+            LaunchModule launchModule = LaunchModule.S;
+            m_LaunchModule = launchModule;
+            m_IsReportingStatus = CanReportStartupStatus(launchModule);
             ResourceModule resourceModule = ResourceModule.instance;
             bool hasResourceModule = resourceModule != null;
             if (hasResourceModule)
@@ -23,16 +32,21 @@ namespace ST.Core.Launch
                 bool hasExistingError = resourceModule.hasInitError;
                 if (hasExistingError)
                 {
-                    Fail(resourceModule.initError);
+                    FailWithStatus(resourceModule.initError);
                     return;
                 }
             }
 
-            bool hasChanges = HasResourceChanges();
+            bool hasChanges = HasResourceChanges(launchModule);
             if (!hasChanges)
             {
                 Complete();
                 return;
+            }
+
+            if (m_IsReportingStatus)
+            {
+                m_LaunchModule.PublishResourceStartupPhase(ResourceHotUpdatePhase.ReloadingResources);
             }
 
             if (hasResourceModule)
@@ -42,7 +56,7 @@ namespace ST.Core.Launch
                 bool hasReloadError = resourceModule.hasInitError;
                 if (hasReloadError)
                 {
-                    Fail(resourceModule.initError);
+                    FailWithStatus(resourceModule.initError);
                     return;
                 }
             }
@@ -51,14 +65,14 @@ namespace ST.Core.Launch
             bool hasTables = tableModule != null && tableModule.registeredTableCount > 0;
             if (!hasTables)
             {
-                Complete();
+                CompleteWithStatus();
                 return;
             }
 
             bool isTableLoading = tableModule.isLoading;
             if (isTableLoading)
             {
-                Fail("数据表仍在加载，无法启动热更重载");
+                FailWithStatus("数据表仍在加载，无法启动热更重载");
                 return;
             }
 
@@ -73,7 +87,7 @@ namespace ST.Core.Launch
             bool hasTableModule = tableModule != null;
             if (!hasTableModule)
             {
-                Fail("数据表模块在重载期间丢失");
+                FailWithStatus("数据表模块在重载期间丢失");
                 return;
             }
 
@@ -82,9 +96,8 @@ namespace ST.Core.Launch
 
         /// <summary>判断本轮资源更新是否需要刷新加载缓存。</summary>
         /// <returns>快照结论为 Updated 时返回 <c>true</c>。</returns>
-        static bool HasResourceChanges()
+        static bool HasResourceChanges(LaunchModule launchModule)
         {
-            LaunchModule launchModule = LaunchModule.S;
             bool hasLaunchModule = launchModule != null;
             ResourceHotUpdateOutcome outcome = ResourceHotUpdateOutcome.None;
             if (hasLaunchModule)
@@ -109,11 +122,59 @@ namespace ST.Core.Launch
             bool hasError = tableModule.hasError;
             if (hasError)
             {
-                Fail(tableModule.error);
+                FailWithStatus(tableModule.error);
                 return;
             }
 
+            CompleteWithStatus();
+        }
+
+        /// <summary>判断启动快照是否处于可向面板报告重载阶段的成功结论。</summary>
+        /// <param name="launchModule">当前启动模块。</param>
+        /// <returns>存在已完成且可继续显示的更新结论时返回 true。</returns>
+        static bool CanReportStartupStatus(LaunchModule launchModule)
+        {
+            bool hasLaunchModule = launchModule != null;
+            if (!hasLaunchModule)
+            {
+                return false;
+            }
+
+            ResourceHotUpdateSnapshot snapshot = launchModule.resourceUpdateSnapshot;
+            bool isCompleted = snapshot.phase == ResourceHotUpdatePhase.Completed;
+            bool hasUpdated = snapshot.outcome == ResourceHotUpdateOutcome.Updated;
+            bool hasUpToDate = snapshot.outcome == ResourceHotUpdateOutcome.UpToDate;
+            bool hasOutcome = hasUpdated || hasUpToDate;
+            bool canReport = isCompleted && hasOutcome;
+            return canReport;
+        }
+
+        /// <summary>结束重载状态，恢复成功阶段并完成启动节点。</summary>
+        void CompleteWithStatus()
+        {
+            bool hasReport = m_IsReportingStatus && m_LaunchModule != null;
+            if (hasReport)
+            {
+                m_IsReportingStatus = false;
+                m_LaunchModule.PublishResourceStartupPhase(ResourceHotUpdatePhase.Completed);
+            }
+
             Complete();
+        }
+
+        /// <summary>重载失败时先向面板发布错误，再结束启动节点。</summary>
+        /// <param name="errorMessage">重载失败说明。</param>
+        void FailWithStatus(string errorMessage)
+        {
+            bool hasLaunchModule = m_LaunchModule != null;
+            bool shouldReport = m_IsReportingStatus && hasLaunchModule;
+            if (shouldReport)
+            {
+                m_IsReportingStatus = false;
+                m_LaunchModule.PublishResourceStartupFailure(errorMessage);
+            }
+
+            Fail(errorMessage);
         }
     }
 }

@@ -1,6 +1,6 @@
 # LaunchShell 热更面板设计
 
-> 状态：Core 状态快照、Update 节点订阅转发与重试入口，以及 LaunchShell 静态展示面板已实现。面板脚本和 prefab 位于模板工程，`art/ui` 保留静态来源与构建器；Editor、Windows 和未启用热更的启动不创建面板。
+> 状态：Core 状态快照、Update 节点订阅转发与重试入口、配置表重载与 Shader 预热阶段，以及 LaunchShell 静态展示面板已实现。面板脚本和 prefab 位于模板工程，`art/ui` 保留静态来源与构建器；Editor、Windows 和未启用热更的启动不创建面板。
 
 ## 定位
 
@@ -21,7 +21,7 @@
 | 层 | 职责 |
 | --- | --- |
 | `com.spacetime.core` | `ResourceUpdateModule` 维护状态机、进度、错误、版本和重试入口，不引用业务 UI 或预制体 |
-| `com.spacetime.core` 启动展示入口 | `SplashModule` 在提供器启用时按固定 `Resources` 路径实例化独立面板，只保存通用 `GameObject` 并管理隐藏和销毁，不引用项目面板类型 |
+| `com.spacetime.core` 启动展示入口 | `SplashModule` 按固定 `Resources` 路径实例化独立面板并管理隐藏和销毁；`ReloadResNode`、`CompileShaderNode` 转发启动阶段，Core 不引用项目面板类型 |
 | 模板工程面板脚本 | `ResourceUpdatePanel` 订阅 `LaunchModule` 快照和重试入口，刷新静态 prefab 上的 TMP 文本与进度节点，不执行下载或文件操作 |
 | 项目 UI 资源 | prefab 中直接制作面板节点、布局、按钮和文本，序列化绑定脚本字段；面板随 APK、IPA 内置，不进入热更清单 |
 | 模板工程与 `art/ui` | 模板工程注入 Android 运行提供器；`art/ui` 保存静态 prefab 来源和构建器，模板工程 `Resources` 保存运行副本 |
@@ -34,7 +34,7 @@ Core 通过明确的状态快照和事件与展示层通信。展示层不直接
 2. 资源热更启用时，`SplashModule` 同时实例化内置面板；更新阶段仍为 `Idle` 时保持透明且不阻挡交互。
 3. 资源入口检查开始后，面板首次进入非 `Idle` 阶段并锁定下层交互。
 4. 更新进入校验、安装和收尾阶段时继续显示当前阶段。
-5. 资源更新完成后隐藏面板，继续执行重载、Shader 预热和登录界面流程。
+5. 资源更新成功后继续显示配置表重载和 Shader 预热阶段；全部启动资源准备完成后隐藏面板并进入登录界面流程。
 6. 更新失败时面板保持打开，显示明确错误；只有快照允许重试时显示“重试”按钮。
 7. 登录界面显示前，关闭启动壳会隐藏并随后销毁面板；正常流程不提供热更面板入口。
 
@@ -46,6 +46,8 @@ Core 通过明确的状态快照和事件与展示层通信。展示层不直接
 - 正在比较、清理、下载、校验或安装资源
 - 等待自动重试
 - 正在完成资源更新
+- 正在重载资源与配置表
+- 正在预热着色器
 - 更新失败或启动准备失败
 
 展示数据来自 Core 的统一状态快照，建议包含：
@@ -69,10 +71,10 @@ canRetry
 `downloadSpeed`、`elapsedSeconds`、`currentFileName`、`retryCount`、`error`、`canRetry` 和 `hasChanges`。
 `activeVersion` 目前仅代表当前进程认可的包内基线或成功后目标版本，尚未新增持久化成功版本文件。
 
-`LaunchModule.resourceUpdateSnapshotChangedEvent` 转发 Update 节点快照，
-`LaunchModule.RetryResourceHotUpdate()` 可在 `Update` 节点等待失败重试时重新启动编排器。面板只订阅快照事件、读取最近快照并调用这个重试入口，不根据启动根节点状态猜测错误来源，也不直接访问编排器内部状态。更新配置恢复、编排器缺失和协程异常等准备或运行失败由 `UpdateNode` 统一发布 `Failed` 快照。
+`LaunchModule.resourceUpdateSnapshotChangedEvent` 转发 Update、ReloadRes 和 CompileShader 阶段快照，
+`LaunchModule.RetryResourceHotUpdate()` 可在 `Update` 节点等待失败重试时重新启动编排器。面板只订阅快照事件、读取最近快照并调用这个重试入口，不根据启动根节点状态猜测错误来源，也不直接访问编排器内部状态。更新配置恢复、编排器缺失、协程异常、配置表重载失败和 Shader 预热失败都会发布 `Failed` 快照；只有 Update 编排允许自动恢复的失败才带有 `canRetry=true`。
 
-进度百分比按下载总字节计算。文件只有下载、解压和 MD5 校验全部成功后才计入完成字节。没有需要下载的文件时应快速进入 `Completed` 并隐藏面板，不应显示虚假下载进度。
+进度百分比按下载总字节计算。文件只有下载、解压和 MD5 校验全部成功后才计入完成字节。没有需要下载的文件时仍继续配置表重载和 Shader 预热阶段，全部完成后进入 `Completed` 并隐藏面板，不应显示虚假下载进度。
 
 ## Prefab 结构
 
@@ -142,7 +144,7 @@ ResourceUpdatePanel
 | 单文件重试耗尽 | 显示失败文件和错误类型，保留已完成文件 |
 | MD5 或大小校验失败 | 提示资源校验失败，重试只重新下载失败文件 |
 | 磁盘空间不足 | 显示所需空间和可用空间，清理后允许重试 |
-| 重载或 Shader 预热失败 | 资源更新快照已完成时面板保持隐藏；由对应启动节点记录错误，不冒充资源下载失败 |
+| 重载或 Shader 预热失败 | 发布不可重试的 `Failed` 快照，面板保持遮罩并显示具体启动阶段错误 |
 | 用户退出应用 | 按已有文件级恢复逻辑处理，下次启动继续未完成更新 |
 
 ## 验收
@@ -151,7 +153,7 @@ ResourceUpdatePanel
 - Android、iOS 正式启动必然经过 LaunchShell 更新检查和面板生命周期。
 - 首次更新、无更新和增量更新均能在 LaunchShell 正确显示阶段。
 - 进度单调递增，校验失败的文件不计入完成进度。
-- 成功后面板隐藏且不残留遮罩，关闭启动壳后销毁实例。
+- 成功完成配置表重载和 Shader 预热后面板隐藏且不残留遮罩，关闭启动壳后销毁实例。
 - 失败时下层不可点击，重试成功后可以继续启动。
 - 横竖屏和项目支持的分辨率下节点不溢出。
 - 正式包和测试包均不提供版号点击入口。
