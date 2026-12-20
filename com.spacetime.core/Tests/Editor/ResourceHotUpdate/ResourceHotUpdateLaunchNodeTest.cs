@@ -139,6 +139,25 @@ namespace ST.Core.Tests
             Assert.AreEqual(LaunchNodeState.Ready, module.state);
         }
 
+        /// <summary>启动模块必须向展示层报告当前是否启用了资源热更。</summary>
+        [Test]
+        public void LaunchModuleReportsWhetherResourceHotUpdateIsEnabled()
+        {
+            ResourceHotUpdateOrchestrator orchestrator = CreateOrchestrator();
+            LaunchModule module = new LaunchModule();
+            Assert.IsFalse(module.isResourceHotUpdateEnabled);
+
+            module.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(false, orchestrator));
+
+            Assert.IsFalse(module.isResourceHotUpdateEnabled);
+
+            module.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(true, orchestrator));
+
+            Assert.IsTrue(module.isResourceHotUpdateEnabled);
+        }
+
         /// <summary>项目未注入提供器时，内核必须在模块初始化前注入空权威策略。</summary>
         [Test]
         public void GameWorldInstallsSafePolicyWhenProviderIsMissing()
@@ -188,6 +207,8 @@ namespace ST.Core.Tests
             File.WriteAllText(externalListPath, "broken-record");
             ResourceHotUpdateOrchestrator orchestrator = CreateOrchestrator();
             UpdateNode node = new UpdateNode();
+            List<ResourceHotUpdateSnapshot> snapshots = new List<ResourceHotUpdateSnapshot>();
+            node.snapshotChangedEvent.AddListener(snapshot => snapshots.Add(snapshot));
 
             node.SetResourceHotUpdateRuntimeProvider(
                 new FakeResourceHotUpdateRuntimeProvider(true, orchestrator));
@@ -200,6 +221,11 @@ namespace ST.Core.Tests
             Assert.IsFalse(safePolicy.ExistInExternal("ui/login.assetbundle"));
             Assert.AreEqual(LaunchNodeState.Failed, node.state);
             Assert.IsNotEmpty(node.error);
+            Assert.AreEqual(ResourceHotUpdatePhase.Failed, node.snapshot.phase);
+            Assert.IsNotNull(node.snapshot.error);
+            Assert.IsFalse(node.snapshot.canRetry);
+            Assert.AreEqual(1, snapshots.Count);
+            Assert.AreEqual(ResourceHotUpdatePhase.Failed, snapshots[0].phase);
         }
 
         /// <summary>启用的编排器成功后 Update 节点应注册 FileMgr 策略并继续启动树。</summary>

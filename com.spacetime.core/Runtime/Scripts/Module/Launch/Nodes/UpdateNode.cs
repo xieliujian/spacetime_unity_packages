@@ -111,14 +111,18 @@ namespace ST.Core.Launch
             bool hasPreparationError = m_PreparationError != null;
             if (hasPreparationError)
             {
-                Fail(m_PreparationError.message);
+                PublishFailure(m_PreparationError, "资源更新准备失败");
                 return;
             }
 
             m_Orchestrator = m_Provider.orchestrator;
             if (m_Orchestrator == null)
             {
-                Fail("资源热更已启用但未提供编排器");
+                string errorMessage = "资源热更已启用但未提供编排器";
+                ResourceHotUpdateError error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidArgument,
+                    errorMessage);
+                PublishFailure(error, errorMessage);
                 return;
             }
 
@@ -258,7 +262,11 @@ namespace ST.Core.Launch
             bool isRunningNode = this.state == LaunchNodeState.Running;
             if (isRunningNode)
             {
-                Fail(exception.ToString());
+                string errorMessage = "资源更新协程异常：" + exception.Message;
+                ResourceHotUpdateError error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InstallFailed,
+                    errorMessage);
+                PublishFailure(error, errorMessage);
             }
         }
 
@@ -269,7 +277,11 @@ namespace ST.Core.Launch
             if (!hasCallback)
             {
                 UnsubscribeSnapshot();
-                Fail("资源更新协程结束但未返回结果");
+                string noCallbackErrorMessage = "资源更新协程结束但未返回结果";
+                ResourceHotUpdateError noCallbackError = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidArgument,
+                    noCallbackErrorMessage);
+                PublishFailure(noCallbackError, noCallbackErrorMessage);
                 return;
             }
 
@@ -297,7 +309,40 @@ namespace ST.Core.Launch
             }
 
             UnsubscribeSnapshot();
-            Fail(errorMessage);
+            PublishFailure(error, errorMessage);
+        }
+
+        /// <summary>向启动展示层发布准备或运行阶段的不可重试失败快照，再结束节点。</summary>
+        /// <param name="error">已有的资源更新错误，可为空。</param>
+        /// <param name="fallbackMessage">错误为空或缺少说明时使用的失败文本。</param>
+        void PublishFailure(ResourceHotUpdateError error, string fallbackMessage)
+        {
+            string message = fallbackMessage;
+            ResourceHotUpdateError snapshotError = error;
+            bool hasError = snapshotError != null;
+            if (hasError)
+            {
+                bool hasMessage = !string.IsNullOrEmpty(snapshotError.message);
+                if (hasMessage)
+                {
+                    message = snapshotError.message;
+                }
+            }
+            else
+            {
+                snapshotError = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InstallFailed,
+                    message);
+            }
+
+            ResourceHotUpdateSnapshot snapshot = m_Snapshot;
+            snapshot.phase = ResourceHotUpdatePhase.Failed;
+            snapshot.outcome = ResourceHotUpdateOutcome.None;
+            snapshot.error = snapshotError;
+            snapshot.canRetry = false;
+            m_Snapshot = snapshot;
+            m_SnapshotChangedEvent.Invoke(snapshot);
+            Fail(message);
         }
 
         /// <summary>接编排器完成回调。</summary>

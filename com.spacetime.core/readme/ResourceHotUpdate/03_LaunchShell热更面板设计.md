@@ -1,6 +1,6 @@
 # LaunchShell 热更面板设计
 
-> 状态：Core 状态快照、Update 节点订阅转发与重试入口已实现，展示面板仍规划中。当前仓库尚未新增预制体和业务展示脚本。
+> 状态：Core 状态快照、Update 节点订阅转发与重试入口，以及 LaunchShell 静态展示面板已实现。面板脚本和 prefab 位于模板工程，`art/ui` 保留静态来源与构建器；Editor、Windows 和未启用热更的启动不创建面板。
 
 ## 定位
 
@@ -13,7 +13,7 @@
 - LaunchShell 热更流程只属于 Android、iOS 正式启动链路，运行时代码必须同时满足移动端目标且不是 Unity Editor。
 - Unity Editor、Windows 本地程序和以编辑器资源方式启动的测试工具不初始化远端资源入口，不执行资源比对、下载、重载节点，也不创建或打开热更面板。
 - 本地工具启动前由同步脚本、打包工具或人工流程把所需 `BuildRes` 更新到最新，直接按正常的编辑器资源或本地 `BuildRes` 路径加载。本地工具中的“最新资源”来自启动前的外部同步，不来自运行时热更。
-- 是否启用不能只依赖可被本地工具读取的普通配置值。应由编译平台、构建类型和项目资源策略共同决定，Engine 与 Editor 始终关闭。
+- 是否启用不能只依赖可被本地工具读取的普通配置值。应由编译平台、构建类型和项目资源策略共同决定，Windows 与 Editor 始终关闭。
 - Android、iOS 模拟器或真机只要执行正式启动流程，都进入 LaunchShell 更新检查。需要跳过时使用明确的测试构建策略，不在普通运行配置中自动降级。
 
 ## 分层职责
@@ -21,33 +21,32 @@
 | 层 | 职责 |
 | --- | --- |
 | `com.spacetime.core` | `ResourceUpdateModule` 维护状态机、进度、错误、版本和重试入口，不引用业务 UI 或预制体 |
-| `com.spacetime.business` | `LaunchShell` 展示器订阅 Core 状态，打开、刷新和关闭热更面板，不执行下载或文件操作 |
-| 项目 UI 资源 | prefab 中直接制作面板节点、布局、按钮和文本，序列化绑定脚本字段 |
-| 模板工程 | 注册热更展示器或业务面板数据，提供入口配置和最终启动编排 |
+| `com.spacetime.core` 启动展示入口 | `SplashModule` 在提供器启用时按固定 `Resources` 路径实例化独立面板，只保存通用 `GameObject` 并管理隐藏和销毁，不引用项目面板类型 |
+| 模板工程面板脚本 | `ResourceUpdatePanel` 订阅 `LaunchModule` 快照和重试入口，刷新静态 prefab 上的 TMP 文本与进度节点，不执行下载或文件操作 |
+| 项目 UI 资源 | prefab 中直接制作面板节点、布局、按钮和文本，序列化绑定脚本字段；面板随 APK、IPA 内置，不进入热更清单 |
+| 模板工程与 `art/ui` | 模板工程注入 Android 运行提供器；`art/ui` 保存静态 prefab 来源和构建器，模板工程 `Resources` 保存运行副本 |
 
 Core 通过明确的状态快照和事件与展示层通信。展示层不直接读取临时文件、服务端清单或网络错误对象。
 
 ## 展示时机
 
 1. `OpenLaunchShell` 打开启动背景或闪屏。
-2. 资源入口检查开始后，启动壳打开热更面板并锁定下层交互。
-3. 更新完成并进入重载阶段时继续显示当前阶段。
-4. 启动更新成功后关闭热更面板，继续显示启动壳到登录界面切换。
-5. 更新失败时面板保持打开，显示明确错误和“重试”操作。
-6. 登录界面显示后，正常流程不提供热更面板入口。
+2. 资源热更启用时，`SplashModule` 同时实例化内置面板；更新阶段仍为 `Idle` 时保持透明且不阻挡交互。
+3. 资源入口检查开始后，面板首次进入非 `Idle` 阶段并锁定下层交互。
+4. 更新进入校验、安装和收尾阶段时继续显示当前阶段。
+5. 资源更新完成后隐藏面板，继续执行重载、Shader 预热和登录界面流程。
+6. 更新失败时面板保持打开，显示明确错误；只有快照允许重试时显示“重试”按钮。
+7. 登录界面显示前，关闭启动壳会隐藏并随后销毁面板；正常流程不提供热更面板入口。
 
 ## 状态与文案
 
-面板至少支持以下状态：
+面板按当前 `ResourceHotUpdatePhase` 显示以下状态：
 
 - 检查更新
-- 正在下载
-- 正在校验
-- 正在重载资源
-- 已是最新版本
-- 更新完成
-- 更新失败
-- 等待重试
+- 正在比较、清理、下载、校验或安装资源
+- 等待自动重试
+- 正在完成资源更新
+- 更新失败或启动准备失败
 
 展示数据来自 Core 的统一状态快照，建议包含：
 
@@ -70,14 +69,24 @@ canRetry
 `downloadSpeed`、`elapsedSeconds`、`currentFileName`、`retryCount`、`error`、`canRetry` 和 `hasChanges`。
 `activeVersion` 目前仅代表当前进程认可的包内基线或成功后目标版本，尚未新增持久化成功版本文件。
 
-`LaunchModule.resourceUpdateSnapshotChangedEvent` 已转发 Update 节点快照，
-`LaunchModule.RetryResourceHotUpdate()` 可在 `Update` 节点等待失败重试时重新启动编排器。面板实现后只订阅这两个入口，不直接访问编排器内部状态。
+`LaunchModule.resourceUpdateSnapshotChangedEvent` 转发 Update 节点快照，
+`LaunchModule.RetryResourceHotUpdate()` 可在 `Update` 节点等待失败重试时重新启动编排器。面板只订阅快照事件、读取最近快照并调用这个重试入口，不根据启动根节点状态猜测错误来源，也不直接访问编排器内部状态。更新配置恢复、编排器缺失和协程异常等准备或运行失败由 `UpdateNode` 统一发布 `Failed` 快照。
 
-进度百分比按下载总字节计算。文件只有下载、解压和 MD5 校验全部成功后才计入完成字节。没有需要下载的文件时应快速进入“已是最新版本”或完成状态，不应显示虚假下载进度。
+进度百分比按下载总字节计算。文件只有下载、解压和 MD5 校验全部成功后才计入完成字节。没有需要下载的文件时应快速进入 `Completed` 并隐藏面板，不应显示虚假下载进度。
 
 ## Prefab 结构
 
-面板必须作为静态 prefab 维护，禁止在运行时代码中使用 `new GameObject`、`AddComponent` 或等价方式创建节点。建议节点：
+面板必须作为静态 prefab 维护，禁止在运行时代码中使用 `new GameObject`、`AddComponent` 或等价方式创建节点。运行副本固定在：
+
+```text
+client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab
+```
+
+`SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态来源保存在 `client/art/ui/Assets/UI/prefab/ResourceUpdatePanel.prefab`，占位脚本与真实 `ResourceUpdatePanel.cs` 使用同一 GUID，构建器为 `ArtUI.Editor.ResourceUpdatePanelStaticBuilder`。
+
+重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 与 `.meta` 一并复制到 `client/project/Assets/Resources/Internal/Launch/`，保持两侧 GUID 一致。
+
+实际节点：
 
 ```text
 ResourceUpdatePanel
@@ -86,32 +95,27 @@ ResourceUpdatePanel
   GraphicRaycaster
   Overlay
   Container
+    Accent
     TitleText
     StatusText
     ProgressBar
+      ProgressFill
     ProgressText
-    SizeText
-    SpeedText
-    ErrorRoot
-      ErrorTitle
-      ErrorText
+    ErrorText
     RetryButton
       RetryButtonText
-    DetailRoot（测试构建可选）
-      DetailToggle
-      DetailText
 ```
 
-脚本只序列化引用这些节点并刷新数据。刷新文本时继续使用项目登录界面的运行时 TMP 字体，同时设置 `font` 和 `fontSharedMaterial`，避免采样到默认字体图集。
+根节点带有 `Canvas`、`CanvasGroup` 和 `GraphicRaycaster`。进度填充使用 `RectTransform.anchorMax.x` 表现比例，不依赖 Sprite Filled。文本字段统一使用 TMP，运行时继续使用项目登录界面的动态 TMP 字体，同时设置 `font` 和 `fontSharedMaterial`。文件、字节与速度文本仅在显示值变化时格式化，阶段和进度不会因重复快照无条件重建 TMP 文本。
 
-预制体由 UI 工程制作并同步到项目资源。若预制体绑定真实业务脚本，按项目规则在 `client/art/ui/Assets/EmptyScript` 维护同名、同命名空间、同 GUID 的占位脚本。
+预制体由 UI 工程制作并同步到项目资源。占位脚本位于 `client/art/ui/Assets/EmptyScript/ResourceUpdatePanel.cs`，与真实脚本同名、同命名空间、同 GUID。
 
 ## 交互
 
 - 面板打开后阻止下层按钮、登录和服务选择交互。
 - 下载和校验过程中不提供暂停、取消或切换资源版本。
-- 失败时显示错误摘要与重试按钮。重试调用 Core 的 `Retry` 入口，从当前未完成文件继续。
-- 测试构建可以提供明确“显示详情”按钮，展示失败路径、错误码、已下载文件数和重试次数。不得使用隐藏多次点击触发。
+- 失败时显示错误摘要；快照 `canRetry` 为真时显示重试按钮。重试调用 Core 的 `Retry` 入口，从当前未完成文件继续，并清除旧错误文本。
+- 不可重试的失败只展示错误并保持遮罩，不提供无效按钮，也不使用隐藏多次点击触发。
 - 成功状态只短暂展示或不额外停留，避免延长正常启动时间。
 
 ## 与 LoginFormalPanel 的关系
@@ -125,7 +129,7 @@ ResourceUpdatePanel
 参考工程的 `ShellProgressPanel` 提供进度条、提示、百分比和错误文本布局参考，`LaunchShellModule` 负责将更新状态推送给启动壳。新实现复用这些信息组织思路，不复制以下内容：
 
 - `SoulEngine`、`SoulMonoBehaviour` 和旧 UI 框架。
-- `Awake` 中运行时添加 `GraphicRaycaster`。
+- `Awake` 中运行时添加 `GraphicRaycaster` 或生成界面节点。
 - 连续点击提示文本 20 次显示错误详情。
 - `LoginFormalPanel_Debug` 中点击版号切换内部配置并重启内核的逻辑。
 - 分包、静默下载、Bin 补丁和强制整包更新面板。
@@ -138,7 +142,7 @@ ResourceUpdatePanel
 | 单文件重试耗尽 | 显示失败文件和错误类型，保留已完成文件 |
 | MD5 或大小校验失败 | 提示资源校验失败，重试只重新下载失败文件 |
 | 磁盘空间不足 | 显示所需空间和可用空间，清理后允许重试 |
-| 重载失败 | 显示已下载但重载失败的信息，保留磁盘结果并提示重启 |
+| 重载或 Shader 预热失败 | 资源更新快照已完成时面板保持隐藏；由对应启动节点记录错误，不冒充资源下载失败 |
 | 用户退出应用 | 按已有文件级恢复逻辑处理，下次启动继续未完成更新 |
 
 ## 验收
@@ -147,7 +151,7 @@ ResourceUpdatePanel
 - Android、iOS 正式启动必然经过 LaunchShell 更新检查和面板生命周期。
 - 首次更新、无更新和增量更新均能在 LaunchShell 正确显示阶段。
 - 进度单调递增，校验失败的文件不计入完成进度。
-- 成功后面板关闭且不残留遮罩。
+- 成功后面板隐藏且不残留遮罩，关闭启动壳后销毁实例。
 - 失败时下层不可点击，重试成功后可以继续启动。
 - 横竖屏和项目支持的分辨率下节点不溢出。
 - 正式包和测试包均不提供版号点击入口。

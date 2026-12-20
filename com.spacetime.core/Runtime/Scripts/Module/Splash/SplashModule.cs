@@ -22,6 +22,9 @@ namespace ST.Core.Launch
         /// <summary>当前闪屏面板实例，未打开时为 null。</summary>
         SplashPanel m_Panel;
 
+        /// <summary>独立热更进度面板实例，仅在资源热更启用时创建。</summary>
+        GameObject m_ResourceUpdatePanel;
+
         /// <summary>闪屏是否已经成功打开。</summary>
         bool m_IsOpen;
 
@@ -128,6 +131,7 @@ namespace ST.Core.Launch
             m_Panel = panel;
             m_IsOpen = true;
             m_Panel.StartShow();
+            OpenResourceUpdatePanel(parent);
             STLogger.LogInfo("[Splash] 开始播放闪屏");
         }
 
@@ -140,6 +144,12 @@ namespace ST.Core.Launch
                 return;
             }
 
+            bool hasResourceUpdatePanel = m_ResourceUpdatePanel != null;
+            if (hasResourceUpdatePanel)
+            {
+                m_ResourceUpdatePanel.SetActive(false);
+            }
+
             m_Panel.StartClose();
         }
 
@@ -147,8 +157,16 @@ namespace ST.Core.Launch
         public void DestroyPanel()
         {
             SplashPanel panel = m_Panel;
+            GameObject resourceUpdatePanel = m_ResourceUpdatePanel;
             m_Panel = null;
+            m_ResourceUpdatePanel = null;
             m_IsOpen = false;
+
+            bool hasResourceUpdatePanel = resourceUpdatePanel != null;
+            if (hasResourceUpdatePanel)
+            {
+                Object.Destroy(resourceUpdatePanel);
+            }
 
             bool isPanelNull = panel == null;
             if (isPanelNull)
@@ -158,6 +176,32 @@ namespace ST.Core.Launch
 
             GameObject panelObject = panel.gameObject;
             Object.Destroy(panelObject);
+        }
+
+        /// <summary>资源热更启用时实例化独立进度面板并挂到同一启动壳层。</summary>
+        /// <param name="parent">启动面板父节点。</param>
+        void OpenResourceUpdatePanel(Transform parent)
+        {
+            LaunchModule launchModule = LaunchModule.S;
+            bool hasLaunchModule = launchModule != null;
+            bool isEnabled = hasLaunchModule && launchModule.isResourceHotUpdateEnabled;
+            if (!isEnabled)
+            {
+                return;
+            }
+
+            GameObject prefab = Resources.Load<GameObject>(SplashDefine.k_ResourceUpdatePanelPrefabPath);
+            bool isPrefabNull = prefab == null;
+            if (isPrefabNull)
+            {
+                STLogger.LogWarningF(
+                    "[Splash] 热更面板预制体缺失：Resources/{0}",
+                    SplashDefine.k_ResourceUpdatePanelPrefabPath);
+                return;
+            }
+
+            m_ResourceUpdatePanel = Object.Instantiate(prefab, parent);
+            m_ResourceUpdatePanel.name = "ResourceUpdatePanel";
         }
 
         /// <summary>解析面板挂载父节点，优先使用顶层面板根，缺失时退到普通面板根。</summary>

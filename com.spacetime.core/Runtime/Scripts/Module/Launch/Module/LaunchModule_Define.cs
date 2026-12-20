@@ -77,6 +77,18 @@ namespace ST.Core.Launch
             get { return m_ResourceUpdateSnapshot; }
         }
 
+        /// <summary>当前正式启动是否启用了资源热更，供启动展示层决定是否显示面板。</summary>
+        public bool isResourceHotUpdateEnabled
+        {
+            get
+            {
+                IResourceHotUpdateRuntimeProvider provider = m_ResourceHotUpdateRuntimeProvider;
+                bool hasProvider = provider != null;
+                bool isEnabled = hasProvider && provider.isEnabled;
+                return isEnabled;
+            }
+        }
+
         /// <summary>登录界面是否已经真正显示。</summary>
         public bool isLoginPanelOpened
         {

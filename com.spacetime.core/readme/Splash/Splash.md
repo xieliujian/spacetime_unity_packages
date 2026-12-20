@@ -2,7 +2,7 @@
 
 ## 目标
 
-Splash 是启动流程里的首屏画面，负责在 AppInit 之后、首屏资源加载期间，把发行商 logo 与健康游戏忠告按顺序播放出来。模块只做显示与时序，不参与资源加载，也不阻塞启动流程里的其它节点。
+Splash 是启动流程里的首屏画面，负责在 AppInit 之后、首屏资源加载期间，把发行商 logo 与健康游戏忠告按顺序播放出来。模块只做显示与时序，不参与资源下载或文件替换，也不阻塞启动流程里的其它节点。正式移动端启用资源热更时，它还按固定 `Resources` 路径挂载独立的资源更新状态面板。
 
 ## 组成
 
@@ -22,6 +22,7 @@ Editor/Scripts/UI/
 
 ~~~text
 Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
+Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab 资源更新面板（模板工程提供）
 Assets/UI/BuildAsset/Splash/lingren_sdk_logo_cg2.png     第一张源图（健康游戏忠告）
 Assets/UI/BuildAsset/Splash/lingren_base_splash_icon.png 第二张源图（发行商 logo）
 Assets/StreamingAssets/                                  构建同步产物，不进版本库
@@ -81,6 +82,14 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 
 编辑器环境不播放闪屏。SplashModule.Open 在编辑器里直接返回，不加载预制体也不解码贴图，避免每次进入 Play 都多等几秒，这一点和参考工程的 `#if !UNITY_EDITOR` 行为一致。
 
+## 资源更新面板挂载
+
+`SplashModule.Open` 创建闪屏后检查 `LaunchModule.S.isResourceHotUpdateEnabled`。仅资源热更提供器已启用时，模块按 `SplashDefine.k_ResourceUpdatePanelPrefabPath` 加载 `Internal/Launch/ResourceUpdatePanel` 并实例化到同一启动父节点；预制体缺失只记录警告，不阻断启动。
+
+Core 只保存通用 `GameObject`，不引用模板工程的面板脚本类型。面板脚本订阅 `LaunchModule` 快照：更新阶段为 `Idle` 时保持透明且不阻挡交互，进入检查或下载后显示，完成后隐藏，失败时保留遮罩和可重试入口。`SplashModule.Close` 先隐藏面板，`DestroyPanel` 再销毁实例，避免退出启动壳后残留遮罩。
+
+Editor 在 `Open` 开始处直接返回，不会创建资源更新面板。Windows 和其他未注入启用提供器的启动同样不会创建，因此本地程序不访问远端入口、不显示热更状态。
+
 ## 构建期同步
 
 PlayerBuilder.BuildWindows 在 BuildPlayer 之前，把 Assets/UI/Internal/Splash 下清单内的 png 复制到 Assets/StreamingAssets 根目录，Unity 会把这些文件原样带进 game_Data/StreamingAssets。复制清单来自 SplashDefine.s_TextureFiles，和预制体上的 m_LogoPaths 共用同一份配置。
@@ -119,7 +128,5 @@ Unity.exe -batchmode -quit ^
 
 ## 尚未覆盖
 
-- 闪屏期间展示资源加载进度。
-
-闪屏进度展示在参考工程的 LaunchShellModule 里有实现，后续需要时再补。
+- 除资源热更外的首屏节点没有独立进度界面；当前只展示 Core 资源更新状态。
 
