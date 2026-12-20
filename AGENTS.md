@@ -23,7 +23,8 @@
 - 当前只支持 Android、iOS 的 CDN 资源热更包。Windows 只使用本地 `BuildRes`。不得实现完整离线包、`OFFLINE_FULL_RESOURCES`、低清、提审、新手、智能裁剪、子包、静默下载或按场景下载。
 - 当前只热更资源，包括 AssetBundle、配表、纹理、音频、视频、Shader、加载依赖库和对应清单。首版直接使用独立 AssetBundle，不启用 VFS Redirect。禁止恢复 Lua、XLua、Struct、Android Bin 或 Windows Bin 等代码与原生补丁。
 - 协议层必须严格解析 `VersionEntry` 和六字段清单。当前 `schema_version = 1`，`FileSubpackID` 固定为 `0`，非零值拒绝。`FileSize` 表示最终传输大小，zip 对象记录压缩包大小；`FileMD5` 表示解压后原始文件 MD5。
-- 当前入口和清单规则为 `{file_list_base_url}/version_{FileListNo}/file_list.txt.zip`，当前版本所有 `FileUrl` 位于 `version_{FileListNo}/...`。路径统一使用 `/`，禁止绝对路径、盘符、反斜杠逃逸、`..`、空路径段和控制字符。
+- 当前入口和清单规则为 `{file_list_base_url}/version_{FileListNo}/file_list.txt.zip`。完整清单中的 `FileVersion` 是该行最后一次新增或变化时的版本，不得大于顶层 `FileListNo`；`FileUrl` 必须位于该行 `FileVersion` 对应的 `version_{FileVersion}/...`，可以继续引用历史版本目录。路径统一使用 `/`，禁止绝对路径、盘符、反斜杠逃逸、`..`、空路径段和控制字符。
+- `file_list.txt.zip` 是当前版本完整资源索引，客户端每次检查当前入口时都应下载并严格解析；它不是六字段资源行，不参与资源新增、变化、未变化或删除统计。资源变化仍按普通行的 `FileName` 和原始 `FileMD5` 判断。
 - 代码按协议、文件清单、状态与恢复、下载与解压、资源解析、重载协调、诊断拆分。纯协议和状态机不得引用 `SoulEngine`、`LRFileWebRequest`、`LRZip`、`Debugger`、GitHub、Jenkins 或 `localpatchserver` 类型。
 - HTTP、压缩、时间、文件系统和平台路径通过窄接口或适配器注入。单元测试必须在 Editor 中通过假传输、假时钟和临时目录运行，不访问真实内网服务。
 - 资源热更逻辑模块在初始化时解析依赖模块并缓存到 `m_` 字段。逐帧和下载回调不得反复调用 `m_Kernel.GetModule<T>()`。
