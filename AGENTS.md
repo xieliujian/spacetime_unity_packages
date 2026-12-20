@@ -29,6 +29,7 @@
 - HTTP、压缩、时间、文件系统和平台路径通过窄接口或适配器注入。单元测试必须在 Editor 中通过假传输、假时钟和临时目录运行，不访问真实内网服务。
 - 资源热更逻辑模块在初始化时解析依赖模块并缓存到 `m_` 字段。逐帧和下载回调不得反复调用 `m_Kernel.GetModule<T>()`。
 - 所有 C# 修改同时遵守 LingRen C# 规范中的 GC、返回值局部变量、注释、命名和 UTF-8 BOM 要求。项目代码禁止使用 `??`。
+- 分隔文本解析统一复用 `ST.Core.ParamReader` 值类型读取器；分段、路径、数值和 MD5 校验使用源区间与 `ReadOnlySpan<char>`，禁止为数值字段创建子字符串或调用 `Split`。只有需要长期保存或对外返回文本时才调用 `ReadString` / `ToString`，并用分配断言测试覆盖热点解析循环。
 - Core 只接收项目层注入的完整 `entryUrl`、资源根、临时根、请求总超时和解压上限，不得写死内网 IP。入口响应中的 `file_list_base_url` 仅用于组合当前版本的清单和资源地址。
 - 下载文件先进入 `persistentDataPath4Temp` 的版本暂存路径，校验成功后才能原子替换到 `persistentDataPath4Res`。只写入磁盘但未写入 `external_file_list.txt` 的文件不得作为有效外存资源。
 - 资源根内的 `external_file_list.txt`、`WritingBin.txt` 及两者 `.tmp` 原子写名是事务保留名称；清单逻辑路径不得占用这些名称，也不得使用 `.hotupdate.install.tmp` 暂存后缀，大小写不同同样拒绝。

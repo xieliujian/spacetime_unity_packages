@@ -1,7 +1,7 @@
 # 资源热更运行时设计
 
 > 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载以及单文件下载校验安装已实现，
-> 并通过 47 个 Unity EditMode 定向测试。多文件更新编排、磁盘空间检查、重试与并发控制、资源重载、
+> 并通过 52 个 Unity EditMode 定向测试。多文件更新编排、磁盘空间检查、重试与并发控制、资源重载、
 > 项目启动节点接入、Android 真机适配和 LaunchShell 面板尚未实现，整体流程仍不能视为可用。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
@@ -44,6 +44,7 @@
 代码位于 `Runtime/Scripts/Module/ResourceHotUpdate/`：
 
 - `ResourceHotUpdateProtocol`：严格解析 `VersionEntry`、六字段完整清单、包内清单、外存追加日志和 `file_list.txt.zip`；拒绝重复字段、重复对象位置、非法路径、非零分包、错误 MD5 和错误 URL。
+- `ParamReader`：位于 `Core/IO/Text/` 的通用值类型参数读取器，以分段、`ReadOnlySpan<char>` 和数值直接解析避免临时字符串及 `Split` 分配；只有显式 `ReadString` 或记录需要长期保存文本时才创建字符串。热更完整清单按源文本区间解析行和数值字段。
 - `ResourceUpdatePlanner`：根据包内、外存和服务端提示生成下载、清理和保留计划，使用传入的 `ResourceUpdatePlan` 复用容器。
 - `ResourceExternalFileStore`：管理外存清单追加、稳定整理、单文件 `WritingBin.txt` 事务和启动恢复。
 - `ResourceHotUpdateResolvePolicy`：接入 `FileMgr`，只允许当前有效外存清单中的文件覆盖包内资源，并在正式文件缺失时回退。
@@ -53,6 +54,6 @@
 - `ResourceHotUpdateFileInstaller`：执行传输大小与原始 MD5 校验、单成员 ZIP 解压、目标目录暂存、`WritingBin.txt` 事务提交、失败恢复和清理计划；测试覆盖替换失败取消标记及追加日志失败后的立即恢复。
 - `SystemResourceHotUpdateFileSystem`：提供 Editor 测试与普通持久化目录的 System.IO 适配器，并以 `File.Replace` / 首次移动保证原子替换；Android 包内读取、正式外存适配和真机验证尚未接入。
 
-对应测试位于 `Tests/Editor/ResourceHotUpdate/`，当前 47 个资源热更测试全部通过，包含本机临时 HTTP 服务驱动
+对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 52 个定向测试全部通过，包含零分配数值解析断言和本机临时 HTTP 服务驱动
 真实 `UnityWebRequest` 的成功、超限和 404 场景。完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中
 失败，与本模块无关。
