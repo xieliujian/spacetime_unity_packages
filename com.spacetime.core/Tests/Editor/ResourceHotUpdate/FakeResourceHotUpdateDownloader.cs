@@ -17,6 +17,10 @@ namespace ST.Core.Tests
         /// <summary>按 URL 保存的失败说明。</summary>
         readonly Dictionary<string, string> m_Failures = new Dictionary<string, string>();
 
+        /// <summary>按 URL 保存的一次性失败队列，用于编排重试测试。</summary>
+        readonly Dictionary<string, Queue<string>> m_ScriptedFailures =
+            new Dictionary<string, Queue<string>>();
+
         /// <summary>已请求过的 URL 列表。</summary>
         readonly List<string> m_RequestedUrls = new List<string>();
 
@@ -47,6 +51,23 @@ namespace ST.Core.Tests
         }
 
         /// <summary>
+        /// 为指定 URL 追加一次失败响应，耗尽后继续使用固定响应。
+        /// </summary>
+        /// <param name="url">完整下载地址。</param>
+        /// <param name="errorMessage">失败说明。</param>
+        public void AddFailureOnce(string url, string errorMessage)
+        {
+            bool hasQueue = m_ScriptedFailures.TryGetValue(url, out Queue<string> failures);
+            if (!hasQueue)
+            {
+                failures = new Queue<string>();
+                m_ScriptedFailures.Add(url, failures);
+            }
+
+            failures.Enqueue(errorMessage);
+        }
+
+        /// <summary>
         /// 创建立即完成的下载操作。
         /// </summary>
         /// <param name="url">完整下载地址。</param>
@@ -59,7 +80,18 @@ namespace ST.Core.Tests
             long maxBytes)
         {
             m_RequestedUrls.Add(url);
-            m_Failures.TryGetValue(url, out string failure);
+            string failure = string.Empty;
+            bool hasScriptedFailure = m_ScriptedFailures.TryGetValue(url, out Queue<string> failures) &&
+                failures.Count > 0;
+            if (hasScriptedFailure)
+            {
+                failure = failures.Dequeue();
+            }
+            else
+            {
+                m_Failures.TryGetValue(url, out failure);
+            }
+
             m_Responses.TryGetValue(url, out byte[] response);
             return new FakeResourceHotUpdateDownloadOperation(
                 destinationPath,

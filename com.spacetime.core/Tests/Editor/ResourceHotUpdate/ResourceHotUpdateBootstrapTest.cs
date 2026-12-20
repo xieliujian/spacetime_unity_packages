@@ -64,6 +64,16 @@ namespace ST.Core.Tests
                 new ResourceHotUpdateOptions("ftp://host/entry.json", "res", "temp"));
             Assert.Throws<ArgumentException>(() =>
                 new ResourceHotUpdateOptions("http://user:pass@host/entry.json", "res", "temp"));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new ResourceHotUpdateOptions("http://host/entry.json", "res", "temp", packageVersion: -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new ResourceHotUpdateOptions("http://host/entry.json", "res", "temp", fileRetryCount: -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new ResourceHotUpdateOptions(
+                    "http://host/entry.json",
+                    "res",
+                    "temp",
+                    retryDelaySeconds: double.NaN));
         }
 
         /// <summary>入口下载必须使用项目注入的 URL，并解析服务端返回的内网基础地址。</summary>

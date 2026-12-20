@@ -58,5 +58,11 @@
 
         /// <summary>临时文件解压、替换或安装事务执行失败。</summary>
         InstallFailed = 17,
+
+        /// <summary>已有资源更新协程正在运行，拒绝重复启动。</summary>
+        Busy = 18,
+
+        /// <summary>目标存储可用空间小于本轮下载所需的传输大小。</summary>
+        InsufficientSpace = 19,
     }
 }

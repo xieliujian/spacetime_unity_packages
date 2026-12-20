@@ -22,6 +22,15 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>压缩资源允许解压出的最大原始文件字节数。</summary>
         public long maxExtractedFileBytes { get; }
 
+        /// <summary>安装包携带或项目层注入的当前资源基线版本。</summary>
+        public int packageVersion { get; }
+
+        /// <summary>单文件首次失败后允许自动重试的次数。</summary>
+        public int fileRetryCount { get; }
+
+        /// <summary>自动重试前的等待秒数。</summary>
+        public double retryDelaySeconds { get; }
+
         /// <summary>
         /// 创建经过基本格式校验的运行时配置。
         /// </summary>
@@ -30,12 +39,18 @@ namespace ST.Core.ResourceHotUpdate
         /// <param name="tempRootDirectory">下载与解压临时目录。</param>
         /// <param name="requestTimeoutSeconds">请求超时秒数，默认 15 秒。</param>
         /// <param name="maxExtractedFileBytes">单文件解压上限，默认 8 GiB。</param>
+        /// <param name="packageVersion">当前资源基线版本，默认 0。</param>
+        /// <param name="fileRetryCount">单文件自动重试次数，默认 2 次。</param>
+        /// <param name="retryDelaySeconds">自动重试等待秒数，默认 1 秒。</param>
         public ResourceHotUpdateOptions(
             string entryUrl,
             string resourceRootDirectory,
             string tempRootDirectory,
             int requestTimeoutSeconds = 15,
-            long maxExtractedFileBytes = 8L * 1024L * 1024L * 1024L)
+            long maxExtractedFileBytes = 8L * 1024L * 1024L * 1024L,
+            int packageVersion = 0,
+            int fileRetryCount = 2,
+            double retryDelaySeconds = 1d)
         {
             ValidateEntryUrl(entryUrl);
             if (string.IsNullOrWhiteSpace(resourceRootDirectory))
@@ -58,11 +73,31 @@ namespace ST.Core.ResourceHotUpdate
                 throw new ArgumentOutOfRangeException(nameof(maxExtractedFileBytes), "解压上限必须大于 0");
             }
 
+            if (packageVersion < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(packageVersion), "资源基线版本不得小于 0");
+            }
+
+            if (fileRetryCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fileRetryCount), "自动重试次数不得小于 0");
+            }
+
+            bool retryDelayInvalid = retryDelaySeconds < 0 || double.IsNaN(retryDelaySeconds) ||
+                double.IsInfinity(retryDelaySeconds);
+            if (retryDelayInvalid)
+            {
+                throw new ArgumentOutOfRangeException(nameof(retryDelaySeconds), "重试等待秒数必须为有限非负数");
+            }
+
             this.entryUrl = entryUrl;
             this.resourceRootDirectory = resourceRootDirectory;
             this.tempRootDirectory = tempRootDirectory;
             this.requestTimeoutSeconds = requestTimeoutSeconds;
             this.maxExtractedFileBytes = maxExtractedFileBytes;
+            this.packageVersion = packageVersion;
+            this.fileRetryCount = fileRetryCount;
+            this.retryDelaySeconds = retryDelaySeconds;
         }
 
         /// <summary>

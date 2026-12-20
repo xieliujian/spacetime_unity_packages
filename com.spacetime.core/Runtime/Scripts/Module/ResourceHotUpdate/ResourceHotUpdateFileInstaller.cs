@@ -87,6 +87,24 @@ namespace ST.Core.ResourceHotUpdate
             ResourceFileInfo fileInfo,
             Run<bool, ResourceHotUpdateError> callback)
         {
+            IEnumerator iterator = InstallFile(entry, fileInfo, null, callback);
+            return iterator;
+        }
+
+        /// <summary>
+        /// 下载并安装一条服务端资源记录，同时在下载、校验和提交阶段报告进度。
+        /// </summary>
+        /// <param name="entry">当前版本入口，用于组合相对资源 URL。</param>
+        /// <param name="fileInfo">服务端完整清单中的资源记录。</param>
+        /// <param name="progress">可选阶段进度回调，参数为阶段、当前字节和期望字节。</param>
+        /// <param name="callback">完成回调，参数为成功标记和错误对象。</param>
+        /// <returns>可由 Unity 协程驱动的枚举器。</returns>
+        public IEnumerator InstallFile(
+            ResourceVersionEntry entry,
+            ResourceFileInfo fileInfo,
+            Run<ResourceHotUpdateTransferStage, long, long> progress,
+            Run<bool, ResourceHotUpdateError> callback)
+        {
             bool prepared = TryPreparePaths(entry, fileInfo, out InstallPaths paths, out ResourceHotUpdateError error);
             if (!prepared)
             {
@@ -94,72 +112,117 @@ namespace ST.Core.ResourceHotUpdate
                 yield break;
             }
 
-            IResourceHotUpdateDownloadOperation operation = m_Downloader.Download(
-                paths.url,
-                paths.downloadTempPath,
-                fileInfo.fileSize);
-            yield return operation;
-            bool downloadSucceeded = operation.isSuccess;
-            string downloadErrorText = operation.errorMessage;
-            long downloadedBytes = operation.downloadedBytes;
-            operation.Dispose();
-            if (!downloadSucceeded)
+            IResourceHotUpdateDownloadOperation operation = null;
+            try
             {
-                CleanupTransferFiles(paths);
-                string detail = string.IsNullOrEmpty(downloadErrorText) ? "资源下载失败" : downloadErrorText;
-                ResourceHotUpdateError downloadError = CreateInstallError(
-                    ResourceHotUpdateErrorCode.DownloadFailed,
-                    detail);
-                Notify(callback, false, downloadError);
-                yield break;
-            }
-
-            bool transferValid = ValidateTransferSize(paths.downloadTempPath, fileInfo, downloadedBytes);
-            if (!transferValid)
-            {
-                CleanupTransferFiles(paths);
-                ResourceHotUpdateError sizeError = CreateInstallError(
-                    ResourceHotUpdateErrorCode.SizeMismatch,
-                    "资源传输大小与完整清单不一致: " + fileInfo.name);
-                Notify(callback, false, sizeError);
-                yield break;
-            }
-
-            bool rawPrepared = TryPrepareRawFile(fileInfo, paths, out string rawTempPath, out error);
-            if (!rawPrepared || !ValidateMd5(rawTempPath, fileInfo))
-            {
-                CleanupTransferFiles(paths);
-                if (!rawPrepared && error == null)
+                operation = m_Downloader.Download(paths.url, paths.downloadTempPath, fileInfo.fileSize);
+                bool moved = true;
+                while (!operation.isDone)
                 {
-                    error = CreateInstallError(ResourceHotUpdateErrorCode.InstallFailed, "准备原始资源失败");
-                }
-                else if (rawPrepared)
-                {
-                    error = CreateInstallError(
-                        ResourceHotUpdateErrorCode.Md5Mismatch,
-                        "资源原始内容 MD5 与完整清单不一致: " + fileInfo.name);
+                    moved = operation.MoveNext();
+                    long currentBytes = operation.downloadedBytes;
+                    NotifyProgress(
+                        progress,
+                        ResourceHotUpdateTransferStage.Downloading,
+                        currentBytes,
+                        fileInfo.fileSize);
+                    if (!moved)
+                    {
+                        break;
+                    }
+
+                    yield return null;
                 }
 
-                Notify(callback, false, error);
+                bool downloadSucceeded = operation.isSuccess;
+                string downloadErrorText = operation.errorMessage;
+                long downloadedBytes = operation.downloadedBytes;
+                NotifyProgress(
+                    progress,
+                    ResourceHotUpdateTransferStage.Downloading,
+                    downloadedBytes,
+                    fileInfo.fileSize);
+                DisposeDownloadOperation(operation);
+                operation = null;
+                if (!downloadSucceeded)
+                {
+                    CleanupTransferFiles(paths);
+                    string detail = string.IsNullOrEmpty(downloadErrorText) ? "资源下载失败" : downloadErrorText;
+                    ResourceHotUpdateError downloadError = CreateInstallError(
+                        ResourceHotUpdateErrorCode.DownloadFailed,
+                        detail);
+                    Notify(callback, false, downloadError);
+                    yield break;
+                }
+
+                NotifyProgress(
+                    progress,
+                    ResourceHotUpdateTransferStage.Verifying,
+                    downloadedBytes,
+                    fileInfo.fileSize);
+                bool transferValid = ValidateTransferSize(paths.downloadTempPath, fileInfo, downloadedBytes);
+                if (!transferValid)
+                {
+                    CleanupTransferFiles(paths);
+                    ResourceHotUpdateError sizeError = CreateInstallError(
+                        ResourceHotUpdateErrorCode.SizeMismatch,
+                        "资源传输大小与完整清单不一致: " + fileInfo.name);
+                    Notify(callback, false, sizeError);
+                    yield break;
+                }
+
+                bool rawPrepared = TryPrepareRawFile(fileInfo, paths, out string rawTempPath, out error);
+                bool md5Valid = false;
+                if (rawPrepared)
+                {
+                    md5Valid = ValidateMd5(rawTempPath, fileInfo);
+                }
+
+                if (!rawPrepared || !md5Valid)
+                {
+                    CleanupTransferFiles(paths);
+                    if (!rawPrepared && error == null)
+                    {
+                        error = CreateInstallError(ResourceHotUpdateErrorCode.InstallFailed, "准备原始资源失败");
+                    }
+                    else if (rawPrepared)
+                    {
+                        error = CreateInstallError(
+                            ResourceHotUpdateErrorCode.Md5Mismatch,
+                            "资源原始内容 MD5 与完整清单不一致: " + fileInfo.name);
+                    }
+
+                    Notify(callback, false, error);
+                    yield break;
+                }
+
+                NotifyProgress(
+                    progress,
+                    ResourceHotUpdateTransferStage.Installing,
+                    downloadedBytes,
+                    fileInfo.fileSize);
+                bool staged = TryStageForTarget(rawTempPath, fileInfo, paths, out error);
+                CleanupTransferFiles(paths);
+                if (!staged)
+                {
+                    TryDeleteTemporaryFile(paths.installTempPath);
+                    Notify(callback, false, error);
+                    yield break;
+                }
+
+                bool committed = TryCommitStagedFile(fileInfo, paths, out error);
+                if (!committed)
+                {
+                    TryDeleteTemporaryFile(paths.installTempPath);
+                }
+
+                Notify(callback, committed, error);
                 yield break;
             }
-
-            bool staged = TryStageForTarget(rawTempPath, fileInfo, paths, out error);
-            CleanupTransferFiles(paths);
-            if (!staged)
+            finally
             {
-                TryDeleteTemporaryFile(paths.installTempPath);
-                Notify(callback, false, error);
-                yield break;
+                DisposeDownloadOperation(operation);
             }
-
-            bool committed = TryCommitStagedFile(fileInfo, paths, out error);
-            if (!committed)
-            {
-                TryDeleteTemporaryFile(paths.installTempPath);
-            }
-
-            Notify(callback, committed, error);
         }
 
         /// <summary>
@@ -604,6 +667,42 @@ namespace ST.Core.ResourceHotUpdate
             if (callback != null)
             {
                 ERunner.Run(callback, success, error);
+            }
+        }
+
+        /// <summary>转发当前资源文件的细分进度回调。</summary>
+        /// <param name="callback">调用方进度回调。</param>
+        /// <param name="stage">当前下载、校验或安装阶段。</param>
+        /// <param name="currentBytes">当前已完成传输字节。</param>
+        /// <param name="expectedBytes">协议声明的传输字节。</param>
+        static void NotifyProgress(
+            Run<ResourceHotUpdateTransferStage, long, long> callback,
+            ResourceHotUpdateTransferStage stage,
+            long currentBytes,
+            long expectedBytes)
+        {
+            if (callback != null)
+            {
+                ERunner.Run(callback, stage, currentBytes, expectedBytes);
+            }
+        }
+
+        /// <summary>释放下载操作，避免清理异常覆盖已经确定的安装结果。</summary>
+        /// <param name="operation">待释放操作，可为空。</param>
+        static void DisposeDownloadOperation(IResourceHotUpdateDownloadOperation operation)
+        {
+            if (operation == null)
+            {
+                return;
+            }
+
+            try
+            {
+                operation.Dispose();
+            }
+            catch (Exception)
+            {
+                // 标准实现已经吞掉释放异常；异常扩展实现也不能破坏热更回调约定。
             }
         }
 
