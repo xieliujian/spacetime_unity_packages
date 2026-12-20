@@ -1,7 +1,7 @@
 ﻿# 资源热更运行时设计
 
 > 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载、单文件安装、并发下载与串行提交编排、
-> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android 运行提供器和 APK 包内/StatFs 适配、逐帧 Shader 预热及 LaunchShell 资源更新面板已实现。Android 真机端到端验收、iOS 接入和 PSO 采集尚未实现，整体流程仍不能视为可用。
+> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android/iOS 运行提供器、APK/FileManager 容量适配、逐帧 Shader 预热及 LaunchShell 资源更新面板已实现。2026-12-20 已在 Mac mini 与 iPhone 真机完成 iOS version_1 的空逻辑基线完整下载验收；PSO 采集、正式 CDN 与其余故障注入场景仍待完成。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见
@@ -55,10 +55,10 @@
 - `ResourceHotUpdateSnapshot`、`ResourceHotUpdatePhase`、`ResourceHotUpdateOutcome`：向启动展示层提供阶段、版本、文件/字节进度、当前文件、速度、经过时间、重试次数、错误和可否重试，不依赖 UI 类型。
 - `LaunchModule`、`SplashModule`：启动模块向展示层报告当前是否启用热更，转发快照并提供唯一重试入口；正式启动先播放 `Resources/Internal/Splash/SplashPanel` 两段闪屏，热更启用时同步在下方准备 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 与 `Resources/Internal/Launch/ResourceUpdatePanel`。两段闪屏播放完成后再露出启动背景，Update 节点发布的进度状态覆盖下载、配置表重载和 Shader 预热阶段，失败时保留错误；未启用、Editor 和 Windows 本地启动不创建背景或进度面板。Core 不引用模板工程 UI 类型。
 - `ResourceHotUpdateOptions` 扩展资源基线版本、单文件自动重试次数、重试间隔和最大并发下载数；仅网络、大小、MD5 和 ZIP 校验类事务前错误自动重试，`InstallFailed` 必须进入失败终态后通过 `Retry` 重新恢复与规划。
-- `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 仅用于 Editor/Windows，Android 使用 `AndroidResourceHotUpdateDiskSpace` 调用 StatFs，iOS 真机适配仍待实现。
+- `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 用于 Editor/Windows，Android 使用 `AndroidResourceHotUpdateDiskSpace` 调用 StatFs，iOS 使用 `IOSResourceHotUpdateDiskSpace` 经 Unity 原生桥接调用 FileManager 查询可用空间。
 - `IResourceHotUpdateRuntimeProvider`、`UpdateNode`：项目启动层通过 `ConfigureLaunchModule` 或 `GameWorld` 在模块初始化前注入提供器并建立权威 `FileMgr` 策略，节点创建时会再次确认状态，保证首屏 TableLoad 和首次资源读取不命中未校验残留。首个 Update 失败时保留已验证策略并保持 Running，成功后切换到新版本清单并继续启动树；恢复失败、未注入或禁用时都注入空权威策略，前两者明确失败、禁用时立即完成且不会命中本地残留。
-- `ResourceHotUpdateRuntimeFactory`、`ResourceHotUpdateRuntimeProvider`：严格读取 `hotupdate.json` 和最终包内 `internal_file_list.txt`，校验正资源基线，使用项目注入根目录和平台依赖组装编排器；配置或清单失败时保留启用状态并把具体 `error` 传递到 Update 节点终态。
-- `GameLauncher.ConfigureLaunchModule`：模板工程 Android 非 Editor 入口在基础模块初始化前读取 APK 内配置、包内清单和资源根并注入真实提供器；Editor、Windows 和当前未接入的 iOS 保持禁用，由 `GameWorld` 注入空权威策略。
+- `ResourceHotUpdateRuntimeFactory`、`ResourceHotUpdateRuntimeProvider`：严格读取 `hotupdate.json` 和最终包内 `internal_file_list.txt`，普通模式校验正资源基线；仅当 Debug 包显式设置 `allowEmptyBaselineForDebug=true` 时允许 `packageVersion=0` 和零行清单，用于完整下载测试。Release 始终拒绝该模式，配置或清单失败会把具体 `error` 传递到 Update 节点终态。
+- `GameLauncher.ConfigureLaunchModule`：模板工程 Android、iOS 非 Editor 入口在基础模块初始化前读取包内配置、清单和资源根，使用同一工厂注入真实提供器；Editor、Windows 保持禁用，由 `GameWorld` 注入空权威策略。
 - `FilePathHelper`、`AssetBundleLoad`：Bundle 文件与依赖数据库都先经 `FileMgr` 解析，外存命中时读取热更对象，否则回退包内路径；依赖数据库不存在、为空或解析失败时返回明确失败，不再只写日志后继续。
 - `TableModule`、`ResourceModule`、`ReloadResNode`：配表路径经 `FileMgr` 解析并新增 `ReloadAll()`；`ReloadRes` 只在快照结论为 Updated 时重建 ResourceModule，先检查数据库初始化错误，再分帧重载已登记配表，任一初始化或配表加载失败都停留在节点错误状态。
 - `ShaderWarmupRunner`、`CompileShaderNode`：热更正式启动成功后加载 character、particle、scene、ui 四个 ShaderBundle，先对全部 ShaderVariantCollection 执行 WarmUp，再调用 `Shader.WarmupAllShaders`；资源更新卸载旧 Bundle 后会重新绑定 UGUI 默认和 ImageEffect Shader。
@@ -67,3 +67,5 @@
 对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 104 个定向测试全部通过，包含运行配置与包内清单组装、具体错误传播、Android 适配器非目标平台闭环失败、禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、依赖数据库初始化失败、ShaderBundle 加载与变体预热、配表重载与阶段快照、ReloadRes、Update 节点同步/跨帧推进、展示层启用状态、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
 真实 `UnityWebRequest` 的成功、超限和 404 场景。完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中
 失败，与本模块无关。
+
+2026-12-20 iOS 空逻辑基线真机验收：Debug IPA 保留物理资源作为启动兜底，但 `packageVersion=0`、`internal_file_list.txt` 为零字节。首次启动从 `localpatchserver` 请求入口、完整清单和 38 个资源对象，全部返回 200；第二次启动只重新获取入口与完整清单，资源对象请求数为 0，证明完整下载、校验落盘、外存覆盖与重启复用链路成立。
