@@ -76,6 +76,9 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>当前单文件安装错误。</summary>
         ResourceHotUpdateError m_FileInstallError;
 
+        /// <summary>最近一次触发自动重试的文件错误，用于等待提示。</summary>
+        ResourceHotUpdateError m_LastRetryError;
+
         /// <summary>本轮是否已因失败进入终态。</summary>
         bool m_AttemptFailed;
 
@@ -87,6 +90,48 @@ namespace ST.Core.ResourceHotUpdate
 
         /// <summary>本轮累计自动重试次数。</summary>
         int m_AutoRetryCount;
+
+        /// <summary>按计划索引保存的活动安装协程。</summary>
+        IEnumerator[] m_FileEnumerators;
+
+        /// <summary>按计划索引保存的当前文件已执行自动重试次数。</summary>
+        int[] m_FileRetryCounts;
+
+        /// <summary>按计划索引保存的当前文件活动下载字节。</summary>
+        long[] m_FileCurrentBytes;
+
+        /// <summary>按计划索引保存的自动重试最早开始时间。</summary>
+        double[] m_FileRetryReadyTimes;
+
+        /// <summary>按计划索引保存文件是否正在等待自动重试。</summary>
+        bool[] m_FileWaitingRetry;
+
+        /// <summary>按计划索引保存文件是否已经完整提交成功。</summary>
+        bool[] m_FileCompleted;
+
+        /// <summary>按计划索引保存安装协程是否已经执行过首次 MoveNext。</summary>
+        bool[] m_FileStarted;
+
+        /// <summary>下一尚未首次启动的计划文件索引。</summary>
+        int m_NextPendingFileIndex;
+
+        /// <summary>当前正在推进的并发文件任务数。</summary>
+        int m_ActiveDownloadTaskCount;
+
+        /// <summary>已创建并占用并发槽位、尚未结束的安装协程数。</summary>
+        int m_ScheduledDownloadTaskCount;
+
+        /// <summary>当前正在等待自动重试的文件数。</summary>
+        int m_WaitingRetryTaskCount;
+
+        /// <summary>当前计划已经完整提交的文件数。</summary>
+        int m_CommittedPlanFileCount;
+
+        /// <summary>当前正在被编排器推进的活动文件索引；非推进期间为 -1。</summary>
+        int m_ActiveTaskIndex = -1;
+
+        /// <summary>当前全部活动文件累计已传输字节。</summary>
+        long m_CurrentInflightBytes;
 
         /// <summary>本轮更新时间起点。</summary>
         double m_AttemptStartedAt;
@@ -247,6 +292,7 @@ namespace ST.Core.ResourceHotUpdate
             m_Snapshot.totalBytes = 0;
             m_Snapshot.completedBytes = 0;
             m_Snapshot.currentFileBytes = 0;
+            m_Snapshot.activeFileCount = 0;
             m_Snapshot.downloadSpeed = 0d;
             m_Snapshot.elapsedSeconds = 0d;
             m_Snapshot.currentFileName = string.Empty;
@@ -264,9 +310,17 @@ namespace ST.Core.ResourceHotUpdate
             m_CallbackError = null;
             m_FileInstallSucceeded = false;
             m_FileInstallError = null;
+            m_LastRetryError = null;
             m_AttemptFailed = false;
             m_AttemptSucceeded = false;
             m_AutoRetryCount = 0;
+            m_NextPendingFileIndex = 0;
+            m_ActiveDownloadTaskCount = 0;
+            m_ScheduledDownloadTaskCount = 0;
+            m_WaitingRetryTaskCount = 0;
+            m_CommittedPlanFileCount = 0;
+            m_ActiveTaskIndex = -1;
+            m_CurrentInflightBytes = 0;
             m_AttemptStartedAt = m_Clock.realtimeSeconds;
             PublishSnapshot();
         }
@@ -392,7 +446,9 @@ namespace ST.Core.ResourceHotUpdate
             m_Snapshot.completedFiles = 0;
             m_Snapshot.totalBytes = totalBytes;
             m_Snapshot.completedBytes = 0;
+            m_Snapshot.activeFileCount = 0;
             m_Snapshot.hasChanges = m_Plan.hasChanges;
+            InitializeDownloadScheduler(totalFiles);
             PublishSnapshot();
 
             bool requiresTransferSpace = totalBytes > 0;
@@ -475,66 +531,290 @@ namespace ST.Core.ResourceHotUpdate
             return enough;
         }
 
-        /// <summary>串行安装计划中的资源，并对单个文件执行有限次数自动重试。</summary>
+        /// <summary>
+        /// 在统一主线程调度器中并发推进文件下载，并在每个协程完成时同步串行提交。
+        /// </summary>
         /// <returns>可由 Unity 协程驱动的枚举器。</returns>
         IEnumerator RunDownloadFiles()
         {
-            for (int index = 0; index < m_Plan.downloadFiles.Count; ++index)
+            int fileCount = m_Plan.downloadFiles.Count;
+            while (m_CommittedPlanFileCount < fileCount)
             {
-                ResourceFileInfo fileInfo = m_Plan.downloadFiles[index];
-                m_Snapshot.currentFileName = fileInfo.name;
-                m_Snapshot.currentFileBytes = 0;
+                LaunchReadyDownloadTasks();
+                bool hasActiveTasks = m_ActiveDownloadTaskCount > 0;
+                bool hasScheduledTasks = m_ScheduledDownloadTaskCount > 0;
+                bool isOnlyWaitingForRetry = !hasActiveTasks && !hasScheduledTasks &&
+                    m_WaitingRetryTaskCount > 0;
+                if (isOnlyWaitingForRetry)
+                {
+                    m_Snapshot.phase = ResourceHotUpdatePhase.WaitingRetry;
+                    m_Snapshot.currentFileBytes = 0;
+                    m_Snapshot.activeFileCount = 0;
+                    m_Snapshot.error = m_LastRetryError;
+                    m_Snapshot.retryCount = m_AutoRetryCount;
+                    m_Snapshot.canRetry = false;
+                    PublishSnapshot();
+                    yield return null;
+                    continue;
+                }
+
+                for (int index = 0; index < fileCount; ++index)
+                {
+                    IEnumerator fileIterator = m_FileEnumerators[index];
+                    bool isActive = fileIterator != null;
+                    if (!isActive)
+                    {
+                        continue;
+                    }
+
+                    m_FileInstallSucceeded = false;
+                    m_FileInstallError = null;
+                    bool isFirstMove = !m_FileStarted[index];
+                    if (isFirstMove)
+                    {
+                        m_FileStarted[index] = true;
+                        ++m_ActiveDownloadTaskCount;
+                        m_Snapshot.currentFileName = m_Plan.downloadFiles[index].name;
+                    }
+
+                    m_ActiveTaskIndex = index;
+                    bool moved;
+                    try
+                    {
+                        moved = fileIterator.MoveNext();
+                    }
+                    finally
+                    {
+                        m_ActiveTaskIndex = -1;
+                    }
+
+                    if (moved)
+                    {
+                        continue;
+                    }
+
+                    FinishFileTask(index, fileIterator);
+                    if (m_AttemptFailed)
+                    {
+                        AbortActiveFileTasks();
+                        yield break;
+                    }
+                }
+
+                bool allCommitted = m_CommittedPlanFileCount >= fileCount;
+                if (!allCommitted)
+                {
+                    yield return null;
+                }
+            }
+        }
+
+        /// <summary>准备按计划索引复用的并发文件任务数组。</summary>
+        /// <param name="fileCount">本轮计划下载文件数。</param>
+        void InitializeDownloadScheduler(int fileCount)
+        {
+            bool needsAllocate = m_FileEnumerators == null || m_FileEnumerators.Length < fileCount;
+            if (needsAllocate)
+            {
+                m_FileEnumerators = new IEnumerator[fileCount];
+                m_FileRetryCounts = new int[fileCount];
+                m_FileCurrentBytes = new long[fileCount];
+                m_FileRetryReadyTimes = new double[fileCount];
+                m_FileWaitingRetry = new bool[fileCount];
+                m_FileCompleted = new bool[fileCount];
+                m_FileStarted = new bool[fileCount];
+            }
+
+            for (int index = 0; index < fileCount; ++index)
+            {
+                m_FileEnumerators[index] = null;
+                m_FileRetryCounts[index] = 0;
+                m_FileCurrentBytes[index] = 0;
+                m_FileRetryReadyTimes[index] = 0d;
+                m_FileWaitingRetry[index] = false;
+                m_FileCompleted[index] = false;
+                m_FileStarted[index] = false;
+            }
+        }
+
+        /// <summary>在并发预算内启动到期的重试任务和尚未开始的计划文件。</summary>
+        void LaunchReadyDownloadTasks()
+        {
+            int maximum = m_Options.maxConcurrentDownloads;
+            bool hasLaunchBudget = m_ScheduledDownloadTaskCount < maximum;
+            bool launchedAny = false;
+            double now = m_Clock.realtimeSeconds;
+            for (int index = 0; index < m_NextPendingFileIndex && hasLaunchBudget; ++index)
+            {
+                bool canRetryNow = m_FileWaitingRetry[index] && !m_FileCompleted[index] &&
+                    m_FileRetryReadyTimes[index] <= now;
+                if (!canRetryNow)
+                {
+                    continue;
+                }
+
+                m_FileWaitingRetry[index] = false;
+                --m_WaitingRetryTaskCount;
+                StartFileTask(index);
+                launchedAny = true;
+                hasLaunchBudget = m_ScheduledDownloadTaskCount < maximum;
+            }
+
+            int fileCount = m_Plan.downloadFiles.Count;
+            while (m_ScheduledDownloadTaskCount < maximum && m_NextPendingFileIndex < fileCount)
+            {
+                int pendingIndex = m_NextPendingFileIndex;
+                ++m_NextPendingFileIndex;
+                StartFileTask(pendingIndex);
+                launchedAny = true;
+            }
+
+            if (launchedAny)
+            {
+                m_Snapshot.activeFileCount = m_ActiveDownloadTaskCount;
+                m_Snapshot.currentFileBytes = m_CurrentInflightBytes;
                 m_Snapshot.error = null;
                 m_Snapshot.canRetry = false;
                 m_Snapshot.phase = ResourceHotUpdatePhase.DownloadingFiles;
                 PublishSnapshot();
+            }
+        }
 
-                int automaticRetries = 0;
-                while (true)
+        /// <summary>为指定计划文件创建并登记一次安装协程。</summary>
+        /// <param name="index">计划文件索引。</param>
+        void StartFileTask(int index)
+        {
+            ResourceFileInfo fileInfo = m_Plan.downloadFiles[index];
+            IEnumerator iterator = m_Installer.InstallFile(
+                m_TargetEntry,
+                fileInfo,
+                OnFileProgress,
+                OnFileInstalled);
+            m_FileEnumerators[index] = iterator;
+            m_FileCurrentBytes[index] = 0;
+            m_FileStarted[index] = false;
+            ++m_ScheduledDownloadTaskCount;
+        }
+
+        /// <summary>处理一个已结束文件协程的成功、自动重试或失败终态。</summary>
+        /// <param name="index">计划文件索引。</param>
+        /// <param name="iterator">刚完成的安装协程。</param>
+        void FinishFileTask(int index, IEnumerator iterator)
+        {
+            m_FileEnumerators[index] = null;
+            DisposeFileIterator(iterator);
+            long finishedBytes = m_FileCurrentBytes[index];
+            m_FileCurrentBytes[index] = 0;
+            m_CurrentInflightBytes -= finishedBytes;
+            if (m_CurrentInflightBytes < 0)
+            {
+                m_CurrentInflightBytes = 0;
+            }
+
+            --m_ActiveDownloadTaskCount;
+            --m_ScheduledDownloadTaskCount;
+            ResourceFileInfo fileInfo = m_Plan.downloadFiles[index];
+            if (m_FileInstallSucceeded)
+            {
+                CompleteFileTask(index, fileInfo);
+                return;
+            }
+
+            ResourceHotUpdateError fileError = m_FileInstallError;
+            int automaticRetries = m_FileRetryCounts[index];
+            bool retryableError = IsRetryableFileError(fileError);
+            bool hasRetryBudget = automaticRetries < m_Options.fileRetryCount;
+            bool canAutoRetry = retryableError && hasRetryBudget;
+            if (!canAutoRetry)
+            {
+                Fail(fileError);
+                return;
+            }
+
+            ScheduleFileRetry(index, fileError);
+        }
+
+        /// <summary>累计已提交文件进度并发布状态。</summary>
+        /// <param name="index">计划文件索引。</param>
+        /// <param name="fileInfo">已提交的资源记录。</param>
+        void CompleteFileTask(int index, ResourceFileInfo fileInfo)
+        {
+            m_FileCompleted[index] = true;
+            ++m_CommittedPlanFileCount;
+            ++m_Snapshot.completedFiles;
+            m_Snapshot.completedBytes += fileInfo.fileSize;
+            m_Snapshot.currentFileBytes = m_CurrentInflightBytes;
+            m_Snapshot.activeFileCount = m_ActiveDownloadTaskCount;
+            m_Snapshot.currentFileName = fileInfo.name;
+            m_Snapshot.error = null;
+            m_Snapshot.canRetry = false;
+            m_Snapshot.phase = ResourceHotUpdatePhase.DownloadingFiles;
+            PublishSnapshot();
+        }
+
+        /// <summary>为事务前错误安排单文件有限次自动重试。</summary>
+        /// <param name="index">计划文件索引。</param>
+        /// <param name="error">触发重试的错误。</param>
+        void ScheduleFileRetry(int index, ResourceHotUpdateError error)
+        {
+            ++m_FileRetryCounts[index];
+            ++m_AutoRetryCount;
+            m_FileWaitingRetry[index] = true;
+            ++m_WaitingRetryTaskCount;
+            double readyAt = m_Clock.realtimeSeconds + m_Options.retryDelaySeconds;
+            m_Snapshot.retryCount = m_AutoRetryCount;
+            m_LastRetryError = error;
+            bool hasActiveDownloads = m_ActiveDownloadTaskCount > 0;
+            if (hasActiveDownloads)
+            {
+                m_Snapshot.phase = ResourceHotUpdatePhase.DownloadingFiles;
+                m_Snapshot.error = null;
+                m_Snapshot.currentFileBytes = m_CurrentInflightBytes;
+            }
+            else
+            {
+                m_Snapshot.phase = ResourceHotUpdatePhase.WaitingRetry;
+                m_Snapshot.error = error;
+                m_Snapshot.currentFileBytes = 0;
+            }
+
+            m_Snapshot.activeFileCount = m_ActiveDownloadTaskCount;
+            m_Snapshot.currentFileName = m_Plan.downloadFiles[index].name;
+            m_Snapshot.canRetry = false;
+            PublishSnapshot();
+            m_FileRetryReadyTimes[index] = readyAt;
+        }
+
+        /// <summary>失败终止时释放全部仍在下载或等待中的文件协程和临时文件。</summary>
+        void AbortActiveFileTasks()
+        {
+            for (int index = 0; index < m_Plan.downloadFiles.Count; ++index)
+            {
+                IEnumerator iterator = m_FileEnumerators[index];
+                bool isActive = iterator != null;
+                if (!isActive)
                 {
-                    m_FileInstallSucceeded = false;
-                    m_FileInstallError = null;
-                    yield return m_Installer.InstallFile(
-                        m_TargetEntry,
-                        fileInfo,
-                        OnFileProgress,
-                        OnFileInstalled);
-                    if (m_FileInstallSucceeded)
-                    {
-                        break;
-                    }
-
-                    ResourceHotUpdateError fileError = m_FileInstallError;
-                    bool retryableError = IsRetryableFileError(fileError);
-                    bool hasRetryBudget = automaticRetries < m_Options.fileRetryCount;
-                    bool canAutoRetry = retryableError && hasRetryBudget;
-                    if (!canAutoRetry)
-                    {
-                        Fail(fileError);
-                        yield break;
-                    }
-
-                    ++automaticRetries;
-                    ++m_AutoRetryCount;
-                    m_Snapshot.retryCount = m_AutoRetryCount;
-                    m_Snapshot.phase = ResourceHotUpdatePhase.WaitingRetry;
-                    m_Snapshot.error = fileError;
-                    m_Snapshot.currentFileBytes = 0;
-                    m_Snapshot.canRetry = false;
-                    PublishSnapshot();
-                    yield return WaitForRetry();
-
-                    m_Snapshot.phase = ResourceHotUpdatePhase.DownloadingFiles;
-                    m_Snapshot.error = null;
-                    PublishSnapshot();
+                    continue;
                 }
 
-                ++m_Snapshot.completedFiles;
-                m_Snapshot.completedBytes += fileInfo.fileSize;
-                m_Snapshot.currentFileBytes = 0;
-                m_Snapshot.error = null;
-                m_Snapshot.phase = ResourceHotUpdatePhase.DownloadingFiles;
-                PublishSnapshot();
+                m_FileEnumerators[index] = null;
+                DisposeFileIterator(iterator);
+                m_FileCurrentBytes[index] = 0;
+            }
+
+            m_ActiveDownloadTaskCount = 0;
+            m_ScheduledDownloadTaskCount = 0;
+            m_CurrentInflightBytes = 0;
+        }
+
+        /// <summary>释放已经结束或被中止的安装枚举器，触发其 finally 清理。</summary>
+        /// <param name="iterator">待释放枚举器。</param>
+        static void DisposeFileIterator(IEnumerator iterator)
+        {
+            IDisposable disposable = iterator as IDisposable;
+            if (disposable != null)
+            {
+                disposable.Dispose();
             }
         }
 
@@ -556,18 +836,6 @@ namespace ST.Core.ResourceHotUpdate
                 code == ResourceHotUpdateErrorCode.Md5Mismatch ||
                 code == ResourceHotUpdateErrorCode.InvalidZip;
             return retryable;
-        }
-
-        /// <summary>等待配置的自动重试间隔；测试使用零间隔时立即继续。</summary>
-        /// <returns>可由 Unity 协程驱动的枚举器。</returns>
-        IEnumerator WaitForRetry()
-        {
-            double delaySeconds = m_Options.retryDelaySeconds;
-            double startedAt = m_Clock.realtimeSeconds;
-            while (m_Clock.realtimeSeconds - startedAt < delaySeconds)
-            {
-                yield return null;
-            }
         }
 
         /// <summary>接收入口下载解析回调。</summary>
@@ -613,7 +881,19 @@ namespace ST.Core.ResourceHotUpdate
                 safeBytes = expectedBytes;
             }
 
-            m_Snapshot.currentFileBytes = safeBytes;
+            int taskIndex = m_ActiveTaskIndex;
+            bool hasActiveTask = taskIndex >= 0 && taskIndex < m_Plan.downloadFiles.Count &&
+                m_FileCurrentBytes != null && taskIndex < m_FileCurrentBytes.Length;
+            if (hasActiveTask)
+            {
+                long previousBytes = m_FileCurrentBytes[taskIndex];
+                m_FileCurrentBytes[taskIndex] = safeBytes;
+                m_CurrentInflightBytes += safeBytes - previousBytes;
+                m_Snapshot.currentFileName = m_Plan.downloadFiles[taskIndex].name;
+            }
+
+            m_Snapshot.currentFileBytes = m_CurrentInflightBytes;
+            m_Snapshot.activeFileCount = m_ActiveDownloadTaskCount;
             m_Snapshot.error = null;
             bool isVerifying = stage == ResourceHotUpdateTransferStage.Verifying;
             bool isInstalling = stage == ResourceHotUpdateTransferStage.Installing;
@@ -673,6 +953,7 @@ namespace ST.Core.ResourceHotUpdate
             m_Snapshot.error = safeError;
             m_Snapshot.canRetry = true;
             m_Snapshot.currentFileBytes = 0;
+            m_Snapshot.activeFileCount = 0;
             PublishSnapshot();
             m_AttemptFailed = true;
         }

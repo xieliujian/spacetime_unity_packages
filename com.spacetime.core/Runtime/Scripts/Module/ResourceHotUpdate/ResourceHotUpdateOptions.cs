@@ -31,6 +31,9 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>自动重试前的等待秒数。</summary>
         public double retryDelaySeconds { get; }
 
+        /// <summary>允许同时进行临时文件传输的最大资源文件数。</summary>
+        public int maxConcurrentDownloads { get; }
+
         /// <summary>
         /// 创建经过基本格式校验的运行时配置。
         /// </summary>
@@ -42,6 +45,7 @@ namespace ST.Core.ResourceHotUpdate
         /// <param name="packageVersion">当前资源基线版本，默认 0。</param>
         /// <param name="fileRetryCount">单文件自动重试次数，默认 2 次。</param>
         /// <param name="retryDelaySeconds">自动重试等待秒数，默认 1 秒。</param>
+        /// <param name="maxConcurrentDownloads">最大并发下载文件数，默认 4。</param>
         public ResourceHotUpdateOptions(
             string entryUrl,
             string resourceRootDirectory,
@@ -50,7 +54,8 @@ namespace ST.Core.ResourceHotUpdate
             long maxExtractedFileBytes = 8L * 1024L * 1024L * 1024L,
             int packageVersion = 0,
             int fileRetryCount = 2,
-            double retryDelaySeconds = 1d)
+            double retryDelaySeconds = 1d,
+            int maxConcurrentDownloads = 4)
         {
             ValidateEntryUrl(entryUrl);
             if (string.IsNullOrWhiteSpace(resourceRootDirectory))
@@ -90,6 +95,11 @@ namespace ST.Core.ResourceHotUpdate
                 throw new ArgumentOutOfRangeException(nameof(retryDelaySeconds), "重试等待秒数必须为有限非负数");
             }
 
+            if (maxConcurrentDownloads <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxConcurrentDownloads), "并发下载数必须大于 0");
+            }
+
             this.entryUrl = entryUrl;
             this.resourceRootDirectory = resourceRootDirectory;
             this.tempRootDirectory = tempRootDirectory;
@@ -98,6 +108,7 @@ namespace ST.Core.ResourceHotUpdate
             this.packageVersion = packageVersion;
             this.fileRetryCount = fileRetryCount;
             this.retryDelaySeconds = retryDelaySeconds;
+            this.maxConcurrentDownloads = maxConcurrentDownloads;
         }
 
         /// <summary>

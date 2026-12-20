@@ -74,6 +74,12 @@ namespace ST.Core.Tests
                     "res",
                     "temp",
                     retryDelaySeconds: double.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new ResourceHotUpdateOptions(
+                    "http://host/entry.json",
+                    "res",
+                    "temp",
+                    maxConcurrentDownloads: 0));
         }
 
         /// <summary>入口下载必须使用项目注入的 URL，并解析服务端返回的内网基础地址。</summary>

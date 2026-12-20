@@ -21,6 +21,9 @@ namespace ST.Core.Tests
         readonly Dictionary<string, Queue<string>> m_ScriptedFailures =
             new Dictionary<string, Queue<string>>();
 
+        /// <summary>按 URL 保存的分步下载推进次数。</summary>
+        readonly Dictionary<string, int> m_ProgressiveSteps = new Dictionary<string, int>();
+
         /// <summary>已请求过的 URL 列表。</summary>
         readonly List<string> m_RequestedUrls = new List<string>();
 
@@ -38,6 +41,23 @@ namespace ST.Core.Tests
         public void AddResponse(string url, byte[] data)
         {
             m_Responses[url] = data;
+        }
+
+        /// <summary>
+        /// 为指定 URL 注册需要多帧推进的响应，用于验证并发下载交错。
+        /// </summary>
+        /// <param name="url">完整下载地址。</param>
+        /// <param name="data">响应字节。</param>
+        /// <param name="stepCount">完成下载所需的 MoveNext 次数。</param>
+        public void AddProgressiveResponse(string url, byte[] data, int stepCount)
+        {
+            if (stepCount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stepCount));
+            }
+
+            m_Responses[url] = data;
+            m_ProgressiveSteps[url] = stepCount;
         }
 
         /// <summary>
@@ -93,11 +113,19 @@ namespace ST.Core.Tests
             }
 
             m_Responses.TryGetValue(url, out byte[] response);
+            int stepCount = 1;
+            bool hasSteps = m_ProgressiveSteps.TryGetValue(url, out int configuredSteps);
+            if (hasSteps)
+            {
+                stepCount = configuredSteps;
+            }
+
             return new FakeResourceHotUpdateDownloadOperation(
                 destinationPath,
                 maxBytes,
                 response,
-                failure);
+                failure,
+                stepCount);
         }
     }
 
@@ -118,8 +146,14 @@ namespace ST.Core.Tests
         /// <summary>预置失败说明。</summary>
         readonly string m_Failure;
 
+        /// <summary>完成模拟传输需要的总推进次数。</summary>
+        readonly int m_TotalSteps;
+
         /// <summary>是否已开始并完成模拟传输。</summary>
         bool m_Started;
+
+        /// <summary>已完成的模拟推进次数。</summary>
+        int m_CompletedSteps;
 
         /// <summary>是否完成。</summary>
         bool m_IsDone;
@@ -170,56 +204,75 @@ namespace ST.Core.Tests
         /// <param name="maxBytes">最大允许字节数。</param>
         /// <param name="response">预置响应。</param>
         /// <param name="failure">预置失败说明。</param>
+        /// <param name="totalSteps">完成下载需要的总推进次数。</param>
         internal FakeResourceHotUpdateDownloadOperation(
             string destinationPath,
             long maxBytes,
             byte[] response,
-            string failure)
+            string failure,
+            int totalSteps)
         {
             m_DestinationPath = destinationPath;
             m_MaxBytes = maxBytes;
             m_Response = response;
             m_Failure = failure;
+            m_TotalSteps = totalSteps;
         }
 
-        /// <summary>首次推进时一次性完成模拟响应。</summary>
-        /// <returns>始终返回 <c>false</c>，表示当次推进即完成。</returns>
+        /// <summary>按配置步数写入响应前缀，最后一步完成模拟下载。</summary>
+        /// <returns>仍有后续步骤时返回 <c>true</c>，完成或失败时返回 <c>false</c>。</returns>
         public bool MoveNext()
         {
-            if (m_Started)
+            if (!m_Started)
             {
-                m_IsDone = true;
-                return false;
+                m_Started = true;
+                if (!string.IsNullOrEmpty(m_Failure))
+                {
+                    m_ErrorMessage = m_Failure;
+                    m_IsDone = true;
+                    return false;
+                }
+
+                if (m_Response == null)
+                {
+                    m_ErrorMessage = "fake response missing";
+                    m_IsDone = true;
+                    return false;
+                }
+
+                if (m_MaxBytes >= 0 && m_Response.LongLength > m_MaxBytes)
+                {
+                    m_ErrorMessage = "fake response exceeds max bytes";
+                    m_IsDone = true;
+                    return false;
+                }
+
+                string parent = Path.GetDirectoryName(m_DestinationPath);
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    Directory.CreateDirectory(parent);
+                }
             }
 
-            m_Started = true;
+            ++m_CompletedSteps;
+            int stepBytes = m_Response.Length * m_CompletedSteps / m_TotalSteps;
+            using (FileStream stream = new FileStream(
+                m_DestinationPath,
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.Read))
+            {
+                stream.Write(m_Response, 0, stepBytes);
+            }
+
+            m_DownloadedBytes = stepBytes;
+            bool completed = m_CompletedSteps >= m_TotalSteps;
+            if (!completed)
+            {
+                return true;
+            }
+
             m_IsDone = true;
-            if (!string.IsNullOrEmpty(m_Failure))
-            {
-                m_ErrorMessage = m_Failure;
-                return false;
-            }
-
-            if (m_Response == null)
-            {
-                m_ErrorMessage = "fake response missing";
-                return false;
-            }
-
-            if (m_MaxBytes >= 0 && m_Response.LongLength > m_MaxBytes)
-            {
-                m_ErrorMessage = "fake response exceeds max bytes";
-                return false;
-            }
-
-            string parent = Path.GetDirectoryName(m_DestinationPath);
-            if (!string.IsNullOrEmpty(parent))
-            {
-                Directory.CreateDirectory(parent);
-            }
-
-            File.WriteAllBytes(m_DestinationPath, m_Response);
-            m_DownloadedBytes = m_Response.LongLength;
             m_IsSuccess = true;
             return false;
         }
@@ -230,9 +283,14 @@ namespace ST.Core.Tests
             throw new NotSupportedException();
         }
 
-        /// <summary>测试操作无需释放网络资源。</summary>
+        /// <summary>未成功时删除可能残留的半截目标文件。</summary>
         public void Dispose()
         {
+            bool shouldDelete = !m_IsSuccess && File.Exists(m_DestinationPath);
+            if (shouldDelete)
+            {
+                File.Delete(m_DestinationPath);
+            }
         }
     }
 }

@@ -472,6 +472,175 @@ namespace ST.Core.Tests
             Assert.IsTrue(callbackSnapshot.canRetry);
         }
 
+        /// <summary>并发下载应重叠传输并在单协程调度中串行完成正式提交和进度累计。</summary>
+        [Test]
+        public void RunDownloadsConcurrentlyAndCommitsEachFileSerially()
+        {
+            string firstUrl = k_BaseUrl + "/version_2/config/item.txt";
+            string secondUrl = k_BaseUrl + "/version_2/ui/login.assetbundle";
+            m_Downloader.AddProgressiveResponse(firstUrl, ResourceHotUpdateTestData.s_ContentA, 2);
+            m_Downloader.AddProgressiveResponse(secondUrl, ResourceHotUpdateTestData.s_ContentB, 2);
+            ResourceHotUpdateOptions options = CreateOptions(0, 0d, 2);
+            ResourceHotUpdateOrchestrator orchestrator = new ResourceHotUpdateOrchestrator(
+                options,
+                ResourceHotUpdateTestData.CreateFileList(),
+                m_FileSystem,
+                m_Downloader,
+                m_Clock,
+                m_DiskSpace);
+            List<ResourceHotUpdateSnapshot> snapshots = new List<ResourceHotUpdateSnapshot>();
+            orchestrator.snapshotChangedEvent.AddListener(snapshot => snapshots.Add(snapshot));
+            bool callbackSuccess = false;
+            ResourceHotUpdateSnapshot callbackSnapshot = default(ResourceHotUpdateSnapshot);
+
+            ResourceHotUpdateTestData.RunCoroutine(orchestrator.Run((success, snapshot) =>
+            {
+                callbackSuccess = success;
+                callbackSnapshot = snapshot;
+            }));
+
+            Assert.IsTrue(callbackSuccess, GetErrorMessage(callbackSnapshot));
+            Assert.AreEqual(2, callbackSnapshot.completedFiles);
+            Assert.AreEqual(2, callbackSnapshot.totalFiles);
+            long expectedInflightBytes = ResourceHotUpdateTestData.s_ContentA.Length / 2 +
+                ResourceHotUpdateTestData.s_ContentB.Length / 2;
+            AssertConcurrentInflightSnapshot(snapshots, expectedInflightBytes);
+            AssertRequested(m_Downloader.requestedUrls, firstUrl);
+            AssertRequested(m_Downloader.requestedUrls, secondUrl);
+            AssertProgressMonotonic(snapshots);
+        }
+
+        /// <summary>并发度配置为一时不得同时启动第二个文件下载。</summary>
+        [Test]
+        public void RunRespectsMaximumConcurrentDownloadLimit()
+        {
+            string firstUrl = k_BaseUrl + "/version_2/config/item.txt";
+            string secondUrl = k_BaseUrl + "/version_2/ui/login.assetbundle";
+            m_Downloader.AddProgressiveResponse(firstUrl, ResourceHotUpdateTestData.s_ContentA, 2);
+            m_Downloader.AddProgressiveResponse(secondUrl, ResourceHotUpdateTestData.s_ContentB, 2);
+            ResourceHotUpdateOptions options = CreateOptions(0, 0d, 1);
+            ResourceHotUpdateOrchestrator orchestrator = new ResourceHotUpdateOrchestrator(
+                options,
+                ResourceHotUpdateTestData.CreateFileList(),
+                m_FileSystem,
+                m_Downloader,
+                m_Clock,
+                m_DiskSpace);
+            List<ResourceHotUpdateSnapshot> snapshots = new List<ResourceHotUpdateSnapshot>();
+            orchestrator.snapshotChangedEvent.AddListener(snapshot => snapshots.Add(snapshot));
+            bool callbackSuccess = false;
+            ResourceHotUpdateSnapshot callbackSnapshot = default(ResourceHotUpdateSnapshot);
+
+            ResourceHotUpdateTestData.RunCoroutine(orchestrator.Run((success, snapshot) =>
+            {
+                callbackSuccess = success;
+                callbackSnapshot = snapshot;
+            }));
+
+            Assert.IsTrue(callbackSuccess, GetErrorMessage(callbackSnapshot));
+            int maximumActiveFiles = 0;
+            for (int index = 0; index < snapshots.Count; ++index)
+            {
+                bool isHigher = snapshots[index].activeFileCount > maximumActiveFiles;
+                if (isHigher)
+                {
+                    maximumActiveFiles = snapshots[index].activeFileCount;
+                }
+            }
+
+            Assert.AreEqual(1, maximumActiveFiles);
+            Assert.AreEqual(2, callbackSnapshot.completedFiles);
+        }
+
+        /// <summary>其他并发下载失败终止时，必须释放并清理尚未完成的临时下载。</summary>
+        [Test]
+        public void FatalFailureAbortsConcurrentDownloadAndCleansTemporaryFile()
+        {
+            string firstUrl = k_BaseUrl + "/version_2/config/item.txt";
+            string secondUrl = k_BaseUrl + "/version_2/ui/login.assetbundle";
+            m_Downloader.AddProgressiveResponse(firstUrl, ResourceHotUpdateTestData.s_ContentA, 3);
+            m_Downloader.AddFailureOnce(secondUrl, "simulated concurrent failure");
+            ResourceHotUpdateOptions options = CreateOptions(0, 0d, 2);
+            ResourceHotUpdateOrchestrator orchestrator = new ResourceHotUpdateOrchestrator(
+                options,
+                ResourceHotUpdateTestData.CreateFileList(),
+                m_FileSystem,
+                m_Downloader,
+                m_Clock,
+                m_DiskSpace);
+            bool callbackSuccess = true;
+            ResourceHotUpdateSnapshot callbackSnapshot = default(ResourceHotUpdateSnapshot);
+
+            ResourceHotUpdateTestData.RunCoroutine(orchestrator.Run((success, snapshot) =>
+            {
+                callbackSuccess = success;
+                callbackSnapshot = snapshot;
+            }));
+
+            Assert.IsFalse(callbackSuccess);
+            Assert.AreEqual(ResourceHotUpdatePhase.Failed, callbackSnapshot.phase);
+            Assert.AreEqual(0, callbackSnapshot.activeFileCount);
+            Assert.AreEqual(1, CountRequests(firstUrl));
+            Assert.AreEqual(1, CountRequests(secondUrl));
+            string temporaryPath = Path.Combine(
+                m_TempRoot,
+                "version_2",
+                "config",
+                "item.txt.download.tmp");
+            Assert.IsFalse(File.Exists(temporaryPath));
+            Assert.IsFalse(orchestrator.resolvePolicy.IsManifestAuthoritative());
+        }
+
+        /// <summary>并发槽位全部被待执行任务占用且存在延迟重试时，调度器不得死锁并应最终完成。</summary>
+        [Test]
+        public void DelayedRetryDoesNotDeadlockPendingConcurrentTasks()
+        {
+            string[] names = { "a.bin", "b.bin", "c.bin", "d.bin" };
+            string[] rows = new string[names.Length];
+            for (int index = 0; index < names.Length; ++index)
+            {
+                rows[index] = ResourceHotUpdateTestData.CreateRow(
+                    names[index],
+                    2,
+                    ResourceHotUpdateTestData.s_ContentA);
+                m_Downloader.AddResponse(
+                    k_BaseUrl + "/version_2/" + names[index],
+                    ResourceHotUpdateTestData.s_ContentA);
+            }
+
+            string rowText = string.Join("\n", rows) + "\n";
+            byte[] manifestZip = ResourceHotUpdateTestData.CreateZipBytes(
+                "file_list.txt",
+                Encoding.UTF8.GetBytes(rowText));
+            m_Downloader.AddResponse(k_BaseUrl + "/version_2/file_list.txt.zip", manifestZip);
+            string firstUrl = k_BaseUrl + "/version_2/a.bin";
+            m_Downloader.AddFailureOnce(firstUrl, "delayed retry required");
+            m_Clock.SetStepOnEachRead(1d);
+            ResourceHotUpdateOptions options = CreateOptions(1, 100d, 2);
+            ResourceHotUpdateOrchestrator orchestrator = new ResourceHotUpdateOrchestrator(
+                options,
+                ResourceHotUpdateTestData.CreateFileList(),
+                m_FileSystem,
+                m_Downloader,
+                m_Clock,
+                m_DiskSpace);
+            bool callbackSuccess = false;
+            ResourceHotUpdateSnapshot callbackSnapshot = default(ResourceHotUpdateSnapshot);
+
+            RunCoroutineWithLimit(
+                orchestrator.Run((success, snapshot) =>
+                {
+                    callbackSuccess = success;
+                    callbackSnapshot = snapshot;
+                }),
+                5000);
+
+            Assert.IsTrue(callbackSuccess, GetErrorMessage(callbackSnapshot));
+            Assert.AreEqual(4, callbackSnapshot.completedFiles);
+            Assert.AreEqual(1, callbackSnapshot.retryCount);
+            Assert.AreEqual(2, CountRequests(firstUrl));
+        }
+
         /// <summary>确认下载器请求列表中存在指定完整地址。</summary>
         /// <param name="requestedUrls">按时间记录的请求地址。</param>
         /// <param name="expectedUrl">期望地址。</param>
@@ -617,7 +786,10 @@ namespace ST.Core.Tests
         /// <summary>创建使用本轮路径和显式重试配置的运行选项。</summary>
         /// <param name="retryCount">单文件失败后的自动重试次数。</param>
         /// <returns>资源热更配置。</returns>
-        ResourceHotUpdateOptions CreateOptions(int retryCount)
+        ResourceHotUpdateOptions CreateOptions(
+            int retryCount,
+            double retryDelaySeconds = 0d,
+            int maxConcurrentDownloads = 4)
         {
             ResourceHotUpdateOptions options = new ResourceHotUpdateOptions(
                 k_BaseUrl + "/entry.json",
@@ -627,7 +799,8 @@ namespace ST.Core.Tests
                 8L * 1024L * 1024L,
                 1,
                 retryCount,
-                0d);
+                retryDelaySeconds,
+                maxConcurrentDownloads);
             return options;
         }
 
@@ -667,6 +840,67 @@ namespace ST.Core.Tests
             }
 
             Assert.IsTrue(foundUnverifiedProgress, "未验证到下载中字节与完成字节隔离");
+        }
+
+        /// <summary>确认至少出现两个文件同时传输且完成字节尚未提前增加的快照。</summary>
+        /// <param name="snapshots">状态事件列表。</param>
+        /// <param name="expectedInflightBytes">两个活动文件首步完成后的字节和。</param>
+        static void AssertConcurrentInflightSnapshot(
+            List<ResourceHotUpdateSnapshot> snapshots,
+            long expectedInflightBytes)
+        {
+            bool foundConcurrent = false;
+            for (int index = 0; index < snapshots.Count; ++index)
+            {
+                ResourceHotUpdateSnapshot snapshot = snapshots[index];
+                bool hasTwoActiveFiles = snapshot.activeFileCount == 2;
+                bool hasExpectedInflightBytes = snapshot.currentFileBytes == expectedInflightBytes;
+                bool hasNoCompletedFiles = snapshot.completedFiles == 0 && snapshot.completedBytes == 0;
+                bool hasPrematureSecondActive = hasTwoActiveFiles && snapshot.currentFileBytes > 0 &&
+                    snapshot.currentFileBytes < expectedInflightBytes && hasNoCompletedFiles;
+                Assert.IsFalse(
+                    hasPrematureSecondActive,
+                    "第二个文件尚未产生下载字节时不得计为活动文件");
+                if (hasTwoActiveFiles && hasExpectedInflightBytes && hasNoCompletedFiles)
+                {
+                    foundConcurrent = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(foundConcurrent, "未观察到两个文件并发下载且完成进度保持为零");
+        }
+
+        /// <summary>在有限次 MoveNext 内驱动协程，防止调度缺陷导致同步测试永久循环。</summary>
+        /// <param name="root">根协程。</param>
+        /// <param name="maxMoves">允许的最大推进次数。</param>
+        static void RunCoroutineWithLimit(IEnumerator root, int maxMoves)
+        {
+            Stack<IEnumerator> stack = new Stack<IEnumerator>();
+            stack.Push(root);
+            int moveCount = 0;
+            while (stack.Count > 0)
+            {
+                IEnumerator current = stack.Peek();
+                bool hasNext = current.MoveNext();
+                ++moveCount;
+                if (moveCount > maxMoves)
+                {
+                    Assert.Fail("协程超过最大推进次数，疑似并发调度死锁");
+                }
+
+                if (!hasNext)
+                {
+                    stack.Pop();
+                    continue;
+                }
+
+                IEnumerator nested = current.Current as IEnumerator;
+                if (nested != null)
+                {
+                    stack.Push(nested);
+                }
+            }
         }
 
         /// <summary>注册入口、清单和两个测试资源响应。</summary>

@@ -32,8 +32,11 @@
         /// <summary>已经完整校验并提交成功的传输字节数。</summary>
         public long completedBytes { get; internal set; }
 
-        /// <summary>当前文件已下载字节数，不计入完成进度。</summary>
+        /// <summary>所有活动文件当前已下载字节总数，不计入完成进度。</summary>
         public long currentFileBytes { get; internal set; }
+
+        /// <summary>当前正在并发下载或校验的活动文件数量。</summary>
+        public int activeFileCount { get; internal set; }
 
         /// <summary>按已验证完成字节和经过时间计算的更新速度，单位为字节每秒。</summary>
         public double downloadSpeed { get; internal set; }
