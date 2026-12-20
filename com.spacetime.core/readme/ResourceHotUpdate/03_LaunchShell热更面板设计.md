@@ -86,6 +86,8 @@ client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab
 
 `SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态来源保存在 `client/art/ui/Assets/UI/prefab/ResourceUpdatePanel.prefab`，占位脚本与真实 `ResourceUpdatePanel.cs` 使用同一 GUID，构建器为 `ArtUI.Editor.ResourceUpdatePanelStaticBuilder`。
 
+Android 热更启用时，`SplashModule` 先加载独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏背景，再创建进度面板。该背景复制参考工程 `ShellPanelNew/frame0.png`，使用一个 `RawImage` 和 `AspectRatioFitter.EnvelopeParent` 按 `2340:1080` 铺满裁切。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
+
 重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 复制到 `client/project/Assets/Resources/Internal/Launch/`。两侧 prefab 由各自 Unity 工程维护 `.meta` GUID，业务脚本占位组件仍保持同一 GUID。
 
 实际节点：

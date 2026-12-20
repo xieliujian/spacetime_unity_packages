@@ -53,7 +53,7 @@
 - `ResourceHotUpdateFileInstaller`：执行传输大小与原始 MD5 校验、单成员 ZIP 解压、目标目录暂存、`WritingBin.txt` 事务提交、失败恢复和清理计划；测试覆盖替换失败取消标记及追加日志失败后的立即恢复。
 - `ResourceHotUpdateOrchestrator`：在单一主线程调度器中按 `maxConcurrentDownloads` 并行推进多个下载中的安装枚举器，每个文件下载完成后同步完成校验、暂存和 `WritingBin` 串行提交；发布值类型阶段快照，完成字节只在文件完整提交后增加。任一文件致命失败会中止并释放其它活动下载。
 - `ResourceHotUpdateSnapshot`、`ResourceHotUpdatePhase`、`ResourceHotUpdateOutcome`：向启动展示层提供阶段、版本、文件/字节进度、当前文件、速度、经过时间、重试次数、错误和可否重试，不依赖 UI 类型。
-- `LaunchModule`、`SplashModule`：启动模块向展示层报告当前是否启用热更，转发快照并提供唯一重试入口；资源热更启用时启动壳按固定 `Resources/Internal/Launch/ResourceUpdatePanel` 路径加载内置静态面板。面板持续覆盖下载、配置表重载和 Shader 预热阶段，失败时保留错误；未启用、Editor 和 Windows 本地启动不创建面板。Core 不引用模板工程 UI 类型。
+- `LaunchModule`、`SplashModule`：启动模块向展示层报告当前是否启用热更，转发快照并提供唯一重试入口；资源热更启用时启动壳先按 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 创建单一静态全屏背景，再按固定 `Resources/Internal/Launch/ResourceUpdatePanel` 路径加载内置进度面板。面板持续覆盖下载、配置表重载和 Shader 预热阶段，失败时保留错误；未启用、Editor 和 Windows 本地启动继续使用默认闪屏或不创建面板。Core 不引用模板工程 UI 类型。
 - `ResourceHotUpdateOptions` 扩展资源基线版本、单文件自动重试次数、重试间隔和最大并发下载数；仅网络、大小、MD5 和 ZIP 校验类事务前错误自动重试，`InstallFailed` 必须进入失败终态后通过 `Retry` 重新恢复与规划。
 - `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 仅用于 Editor/Windows，Android 使用 `AndroidResourceHotUpdateDiskSpace` 调用 StatFs，iOS 真机适配仍待实现。
 - `IResourceHotUpdateRuntimeProvider`、`UpdateNode`：项目启动层通过 `ConfigureLaunchModule` 或 `GameWorld` 在模块初始化前注入提供器并建立权威 `FileMgr` 策略，节点创建时会再次确认状态，保证首屏 TableLoad 和首次资源读取不命中未校验残留。首个 Update 失败时保留已验证策略并保持 Running，成功后切换到新版本清单并继续启动树；恢复失败、未注入或禁用时都注入空权威策略，前两者明确失败、禁用时立即完成且不会命中本地残留。

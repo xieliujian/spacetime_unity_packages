@@ -22,6 +22,7 @@ Editor/Scripts/UI/
 
 ~~~text
 Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
+Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab 热更启动背景（模板工程提供）
 Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab 资源更新面板（模板工程提供）
 Assets/UI/BuildAsset/Splash/lingren_sdk_logo_cg2.png     第一张源图（健康游戏忠告）
 Assets/UI/BuildAsset/Splash/lingren_base_splash_icon.png 第二张源图（发行商 logo）
@@ -84,11 +85,13 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 
 ## 资源更新面板挂载
 
-`SplashModule.Open` 创建闪屏后检查 `LaunchModule.S.isResourceHotUpdateEnabled`。仅资源热更提供器已启用时，模块按 `SplashDefine.k_ResourceUpdatePanelPrefabPath` 加载 `Internal/Launch/ResourceUpdatePanel` 并实例化到同一启动父节点；预制体缺失只记录警告，不阻断启动。
+`SplashModule.Open` 检查 `LaunchModule.S.isResourceHotUpdateEnabled`。资源热更启用时优先加载 `Internal/Launch/LaunchShellBackgroundPanel` 作为 Android 启动背景，再按 `SplashDefine.k_ResourceUpdatePanelPrefabPath` 加载 `Internal/Launch/ResourceUpdatePanel`。背景或进度预制体缺失时分别记录警告，背景缺失会回退到默认闪屏，不阻断启动。
+
+`LaunchShellBackgroundPanel` 复制参考工程 `ShellPanelNew` 的 `frame0.png`，只有一个全屏 `RawImage` 和一个 `AspectRatioFitter`。背景原始逻辑尺寸为 `2340×1080`，`EnvelopeParent` 让任意屏幕比例都能铺满并裁切，Canvas sortingOrder 为 30000，位于 sortingOrder 31000 的进度面板之下。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
 Core 只保存通用 `GameObject`，不引用模板工程的面板脚本类型。面板脚本订阅 `LaunchModule` 快照：更新阶段为 `Idle` 时保持透明且不阻挡交互，进入检查或下载后显示，完成后隐藏，失败时保留遮罩和可重试入口。`SplashModule.Close` 先隐藏面板，`DestroyPanel` 再销毁实例，避免退出启动壳后残留遮罩。
 
-Editor 在 `Open` 开始处直接返回，不会创建资源更新面板。Windows 和其他未注入启用提供器的启动同样不会创建，因此本地程序不访问远端入口、不显示热更状态。
+Editor 在 `Open` 开始处直接返回，不会创建背景或资源更新面板。Windows 和其他未注入启用提供器的启动继续使用默认 `SplashPanel`，因此本地程序不访问远端入口、不显示热更状态。
 
 ## 构建期同步
 

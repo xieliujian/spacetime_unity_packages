@@ -22,11 +22,17 @@ namespace ST.Core.Launch
         /// <summary>当前闪屏面板实例，未打开时为 null。</summary>
         SplashPanel m_Panel;
 
+        /// <summary>Android 热更启动使用的静态全屏背景面板实例。</summary>
+        GameObject m_BackgroundPanel;
+
         /// <summary>独立热更进度面板实例，仅在资源热更启用时创建。</summary>
         GameObject m_ResourceUpdatePanel;
 
         /// <summary>闪屏是否已经成功打开。</summary>
         bool m_IsOpen;
+
+        /// <summary>静态背景模式是否已经完成关闭。</summary>
+        bool m_IsClosed;
 
         /// <summary>闪屏模块的全局实例，未初始化时为 null。</summary>
         public static SplashModule S
@@ -57,10 +63,16 @@ namespace ST.Core.Launch
         {
             get
             {
-                bool hasPanel = m_IsOpen && m_Panel != null;
-                if (!hasPanel)
+                bool isShellOpen = m_IsOpen;
+                if (!isShellOpen)
                 {
                     return true;
+                }
+
+                bool hasSplashPanel = m_Panel != null;
+                if (!hasSplashPanel)
+                {
+                    return m_IsClosed;
                 }
 
                 return m_Panel.isClosed;
@@ -109,6 +121,22 @@ namespace ST.Core.Launch
                 return;
             }
 
+            Transform parent = ResolveParent();
+            bool isBackgroundOpened = TryOpenBackgroundPanel(parent);
+            if (isBackgroundOpened)
+            {
+                OpenResourceUpdatePanel(parent);
+                STLogger.LogInfo("[Splash] 使用热更启动背景面板");
+                return;
+            }
+
+            OpenSplashPanel(parent);
+        }
+
+        /// <summary>加载并开始播放默认闪屏面板，保持 Editor 之外的非热更启动行为。</summary>
+        /// <param name="parent">启动面板父节点。</param>
+        void OpenSplashPanel(Transform parent)
+        {
             GameObject prefab = Resources.Load<GameObject>(SplashDefine.k_PrefabPath);
             bool isPrefabNull = prefab == null;
             if (isPrefabNull)
@@ -117,7 +145,6 @@ namespace ST.Core.Launch
                 return;
             }
 
-            Transform parent = ResolveParent();
             GameObject instance = Object.Instantiate(prefab, parent);
             SplashPanel panel = instance.GetComponent<SplashPanel>();
             bool isPanelNull = panel == null;
@@ -130,6 +157,7 @@ namespace ST.Core.Launch
 
             m_Panel = panel;
             m_IsOpen = true;
+            m_IsClosed = false;
             m_Panel.StartShow();
             OpenResourceUpdatePanel(parent);
             STLogger.LogInfo("[Splash] 开始播放闪屏");
@@ -138,8 +166,8 @@ namespace ST.Core.Launch
         /// <summary>请求闪屏整体淡出。</summary>
         public void Close()
         {
-            bool hasPanel = m_IsOpen && m_Panel != null;
-            if (!hasPanel)
+            bool isShellOpen = m_IsOpen;
+            if (!isShellOpen)
             {
                 return;
             }
@@ -150,22 +178,44 @@ namespace ST.Core.Launch
                 m_ResourceUpdatePanel.SetActive(false);
             }
 
-            m_Panel.StartClose();
+            bool hasSplashPanel = m_Panel != null;
+            if (hasSplashPanel)
+            {
+                m_Panel.StartClose();
+                return;
+            }
+
+            bool hasBackgroundPanel = m_BackgroundPanel != null;
+            if (hasBackgroundPanel)
+            {
+                m_BackgroundPanel.SetActive(false);
+            }
+
+            m_IsClosed = true;
         }
 
         /// <summary>销毁面板并复位状态。</summary>
         public void DestroyPanel()
         {
             SplashPanel panel = m_Panel;
+            GameObject backgroundPanel = m_BackgroundPanel;
             GameObject resourceUpdatePanel = m_ResourceUpdatePanel;
             m_Panel = null;
+            m_BackgroundPanel = null;
             m_ResourceUpdatePanel = null;
             m_IsOpen = false;
+            m_IsClosed = false;
 
             bool hasResourceUpdatePanel = resourceUpdatePanel != null;
             if (hasResourceUpdatePanel)
             {
                 Object.Destroy(resourceUpdatePanel);
+            }
+
+            bool hasBackgroundPanel = backgroundPanel != null;
+            if (hasBackgroundPanel)
+            {
+                Object.Destroy(backgroundPanel);
             }
 
             bool isPanelNull = panel == null;
@@ -176,6 +226,36 @@ namespace ST.Core.Launch
 
             GameObject panelObject = panel.gameObject;
             Object.Destroy(panelObject);
+        }
+
+        /// <summary>资源热更启用时加载静态全屏背景；缺失时允许回退到默认闪屏。</summary>
+        /// <param name="parent">启动面板父节点。</param>
+        /// <returns>静态背景已成功创建时返回 true。</returns>
+        bool TryOpenBackgroundPanel(Transform parent)
+        {
+            LaunchModule launchModule = LaunchModule.S;
+            bool hasLaunchModule = launchModule != null;
+            bool isEnabled = hasLaunchModule && launchModule.isResourceHotUpdateEnabled;
+            if (!isEnabled)
+            {
+                return false;
+            }
+
+            GameObject prefab = Resources.Load<GameObject>(SplashDefine.k_BackgroundPanelPrefabPath);
+            bool isPrefabNull = prefab == null;
+            if (isPrefabNull)
+            {
+                STLogger.LogWarningF(
+                    "[Splash] 启动背景预制体缺失：Resources/{0}",
+                    SplashDefine.k_BackgroundPanelPrefabPath);
+                return false;
+            }
+
+            m_BackgroundPanel = Object.Instantiate(prefab, parent);
+            m_BackgroundPanel.name = "LaunchShellBackgroundPanel";
+            m_IsOpen = true;
+            m_IsClosed = false;
+            return true;
         }
 
         /// <summary>资源热更启用时实例化独立进度面板并挂到同一启动壳层。</summary>
