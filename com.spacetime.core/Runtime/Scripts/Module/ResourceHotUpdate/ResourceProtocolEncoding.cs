@@ -1,0 +1,270 @@
+﻿using System;
+using System.Globalization;
+using System.Text;
+
+namespace ST.Core.ResourceHotUpdate
+{
+    /// <summary>
+    /// 资源热更协议共用的 UTF-8、路径、整数、MD5 和 URL 编码规则。
+    /// </summary>
+    internal static class ResourceProtocolEncoding
+    {
+        /// <summary>拒绝非法字节序列和 BOM 输出的严格 UTF-8 编解码器。</summary>
+        static readonly UTF8Encoding s_StrictUtf8 = new UTF8Encoding(false, true);
+
+        /// <summary>
+        /// 判断 UTF-8 字节是否以 BOM 开头。
+        /// </summary>
+        /// <param name="data">待检查字节。</param>
+        /// <returns>存在 UTF-8 BOM 时返回 <c>true</c>。</returns>
+        internal static bool HasUtf8Bom(byte[] data)
+        {
+            bool hasBom = data != null && data.Length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF;
+            return hasBom;
+        }
+
+        /// <summary>
+        /// 严格解码 UTF-8 文本，拒绝非法字节和 BOM。
+        /// </summary>
+        /// <param name="data">原始字节。</param>
+        /// <param name="maxBytes">允许的最大字节数。</param>
+        /// <param name="context">错误说明中的内容名称。</param>
+        /// <param name="text">成功时返回解码文本。</param>
+        /// <param name="error">失败时返回协议错误。</param>
+        /// <returns>解码成功时返回 <c>true</c>。</returns>
+        internal static bool TryDecodeUtf8(
+            byte[] data,
+            int maxBytes,
+            string context,
+            out string text,
+            out ResourceHotUpdateError error)
+        {
+            text = null;
+            error = null;
+            if (data == null)
+            {
+                error = new ResourceHotUpdateError(ResourceHotUpdateErrorCode.InvalidArgument, context + " bytes 为空引用");
+                return false;
+            }
+
+            if (data.Length > maxBytes)
+            {
+                error = new ResourceHotUpdateError(ResourceHotUpdateErrorCode.InvalidEncoding, context + " 超过大小上限");
+                return false;
+            }
+
+            if (HasUtf8Bom(data))
+            {
+                error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidEncoding,
+                    context + " 不得包含 UTF-8 BOM");
+                return false;
+            }
+
+            try
+            {
+                string decoded = s_StrictUtf8.GetString(data);
+                text = decoded;
+                return true;
+            }
+            catch (DecoderFallbackException)
+            {
+                error = new ResourceHotUpdateError(ResourceHotUpdateErrorCode.InvalidEncoding, context + " 不是合法 UTF-8");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 严格 UTF-8 编码文本，不写入 BOM。
+        /// </summary>
+        /// <param name="text">待编码文本。</param>
+        /// <returns>UTF-8 字节。</returns>
+        internal static byte[] EncodeUtf8(string text)
+        {
+            byte[] encoded = s_StrictUtf8.GetBytes(text);
+            return encoded;
+        }
+
+        /// <summary>
+        /// 校验客户端资源逻辑路径。
+        /// </summary>
+        /// <param name="value">待校验路径。</param>
+        /// <param name="error">失败时返回协议错误。</param>
+        /// <returns>路径合法时返回 <c>true</c>。</returns>
+        internal static bool TryValidateLogicalPath(string value, out ResourceHotUpdateError error)
+        {
+            error = null;
+            bool isInvalid = string.IsNullOrEmpty(value) || value[0] == '/' || value.IndexOf('\\') >= 0 ||
+                value.IndexOf(':') >= 0 || ContainsControl(value);
+            if (isInvalid)
+            {
+                error = new ResourceHotUpdateError(ResourceHotUpdateErrorCode.InvalidPath, "逻辑路径为空、绝对、含反斜杠、盘符或控制字符");
+                return false;
+            }
+
+            string[] segments = value.Split('/');
+            for (int index = 0; index < segments.Length; ++index)
+            {
+                string segment = segments[index];
+                bool isUnsafeSegment = segment.Length == 0 || segment == "." || segment == "..";
+                if (isUnsafeSegment)
+                {
+                    error = new ResourceHotUpdateError(ResourceHotUpdateErrorCode.InvalidPath, "逻辑路径包含空段、点段或父目录段");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 判断文本是否包含协议禁止的控制字符。
+        /// </summary>
+        /// <param name="value">待检查文本。</param>
+        /// <returns>包含 C0、DEL 或 Tab 换行时返回 <c>true</c>。</returns>
+        internal static bool ContainsControl(string value)
+        {
+            for (int index = 0; index < value.Length; ++index)
+            {
+                char current = value[index];
+                bool isControl = current < 0x20 || current == 0x7F;
+                if (isControl)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 校验协议要求的 32 位小写十六进制 MD5。
+        /// </summary>
+        /// <param name="value">待校验文本。</param>
+        /// <returns>格式合法时返回 <c>true</c>。</returns>
+        internal static bool IsLowerMd5(string value)
+        {
+            if (value == null || value.Length != 32)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < value.Length; ++index)
+            {
+                char current = value[index];
+                bool isDigit = current >= '0' && current <= '9';
+                bool isLowerHexLetter = current >= 'a' && current <= 'f';
+                if (!isDigit && !isLowerHexLetter)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 解析无符号、无前导零的规范十进制非负 Int32。
+        /// </summary>
+        /// <param name="value">待解析文本。</param>
+        /// <param name="result">成功时返回整数值。</param>
+        /// <returns>格式和范围合法时返回 <c>true</c>。</returns>
+        internal static bool TryParseNonNegativeInt32(string value, out int result)
+        {
+            result = 0;
+            bool hasCanonicalFormat = IsCanonicalNonNegativeInteger(value);
+            if (!hasCanonicalFormat)
+            {
+                return false;
+            }
+
+            bool parsed = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedValue);
+            if (parsed)
+            {
+                result = parsedValue;
+            }
+
+            return parsed;
+        }
+
+        /// <summary>
+        /// 解析规范十进制正 Int32。
+        /// </summary>
+        /// <param name="value">待解析文本。</param>
+        /// <param name="result">成功时返回正整数值。</param>
+        /// <returns>格式、正性和 Int32 范围合法时返回 <c>true</c>。</returns>
+        internal static bool TryParsePositiveInt32(string value, out int result)
+        {
+            bool parsed = TryParseNonNegativeInt32(value, out result);
+            bool isPositive = parsed && result > 0;
+            if (!isPositive)
+            {
+                result = 0;
+            }
+
+            return isPositive;
+        }
+
+        /// <summary>
+        /// 判断字符串是否为规范十进制非负整数文本。
+        /// </summary>
+        /// <param name="value">待判断文本。</param>
+        /// <returns>无正负号、无前导零且只含数字时返回 <c>true</c>。</returns>
+        internal static bool IsCanonicalNonNegativeInteger(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return false;
+            }
+
+            if (value.Length > 1 && value[0] == '0')
+            {
+                return false;
+            }
+
+            for (int index = 0; index < value.Length; ++index)
+            {
+                char current = value[index];
+                bool isDigit = current >= '0' && current <= '9';
+                if (!isDigit)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 按 Python urllib.parse.quote(..., safe="/") 规则编码逻辑路径。
+        /// </summary>
+        /// <param name="value">已校验的 UTF-8 逻辑路径。</param>
+        /// <returns>仅保留字母、数字、连字符、下划线、点、波浪线和斜杠的 URL 路径。</returns>
+        internal static string EscapePath(string value)
+        {
+            byte[] bytes = s_StrictUtf8.GetBytes(value);
+            StringBuilder builder = new StringBuilder(bytes.Length + 16);
+            const string kHexDigits = "0123456789ABCDEF";
+            for (int index = 0; index < bytes.Length; ++index)
+            {
+                byte current = bytes[index];
+                bool isUnreserved = (current >= 'a' && current <= 'z') ||
+                    (current >= 'A' && current <= 'Z') ||
+                    (current >= '0' && current <= '9') ||
+                    current == '-' || current == '_' || current == '.' || current == '~' || current == '/';
+                if (isUnreserved)
+                {
+                    builder.Append((char)current);
+                    continue;
+                }
+
+                builder.Append('%');
+                builder.Append(kHexDigits[current >> 4]);
+                builder.Append(kHexDigits[current & 0x0F]);
+            }
+
+            string escaped = builder.ToString();
+            return escaped;
+        }
+    }
+}
