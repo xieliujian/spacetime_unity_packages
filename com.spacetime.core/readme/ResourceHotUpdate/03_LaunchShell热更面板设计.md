@@ -66,7 +66,7 @@ canRetry
 ```
 
 当前 `ResourceHotUpdateSnapshot` 已提供 `phase`、`outcome`、`packageVersion`、`activeVersion`、
-`targetVersion`、`completedFiles / totalFiles`、`completedBytes / totalBytes`、`currentFileBytes`、
+`targetVersion`、`completedFiles / totalFiles`、`completedBytes / totalBytes`、`currentFileBytes`（所有活动文件已传输字节之和）、`activeFileCount`、
 `downloadSpeed`、`elapsedSeconds`、`currentFileName`、`retryCount`、`error`、`canRetry` 和 `hasChanges`。
 `activeVersion` 目前仅代表当前进程认可的包内基线或成功后目标版本，尚未新增持久化成功版本文件。
 

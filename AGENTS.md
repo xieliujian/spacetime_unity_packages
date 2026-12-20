@@ -33,8 +33,8 @@
 - Core 只接收项目层注入的完整 `entryUrl`、资源根、临时根、请求总超时和解压上限，不得写死内网 IP。入口响应中的 `file_list_base_url` 仅用于组合当前版本的清单和资源地址。
 - 下载文件先进入 `persistentDataPath4Temp` 的版本暂存路径，校验成功后才能原子替换到 `persistentDataPath4Res`。只写入磁盘但未写入 `external_file_list.txt` 的文件不得作为有效外存资源。
 - 资源根内的 `external_file_list.txt`、`WritingBin.txt` 及两者 `.tmp` 原子写名是事务保留名称；清单逻辑路径不得占用这些名称，也不得使用 `.hotupdate.install.tmp` 暂存后缀，大小写不同同样拒绝。
-- `WritingBin.txt` 是资源根级的全局单文件事务标记。开始新事务前必须确认并恢复旧标记；替换前失败取消匹配标记，替换后日志或清标记失败立即恢复。当前 `InstallFile` 必须串行调用；后续并发下载只能并发传输，正式替换、日志追加和清标记必须串行提交。
-- `ResourceHotUpdateOrchestrator` 当前串行安装计划文件，`completedFiles` 和 `completedBytes` 只能在单文件完整校验并提交成功后增加。自动重试仅用于 `DownloadFailed`、`SizeMismatch`、`Md5Mismatch` 和 `InvalidZip`；`InstallFailed` 必须进入可手动重试终态，由 `Retry` 重新执行本地恢复、清单加载和规划。
+- `WritingBin.txt` 是资源根级的全局单文件事务标记。开始新事务前必须确认并恢复旧标记；替换前失败取消匹配标记，替换后日志或清标记失败立即恢复。禁止把多个 `InstallFile` 作为独立 Unity 协程直接并行；只能由编排器在单一 `MoveNext` 循环内逐个推进，使下载跨帧并发，而校验、正式替换、日志追加和清标记同步串行。
+- `ResourceHotUpdateOrchestrator` 按 `maxConcurrentDownloads` 调度下载，`activeFileCount` 只统计已经执行首次 `MoveNext` 的活动任务，`currentFileBytes` 是活动传输字节总和；`completedFiles` 和 `completedBytes` 只能在单文件完整校验并提交成功后增加。自动重试仅用于 `DownloadFailed`、`SizeMismatch`、`Md5Mismatch` 和 `InvalidZip`；`InstallFailed` 必须进入可手动重试终态，由 `Retry` 重新执行本地恢复、清单加载和规划。
 - 有下载工作时必须在清理和下载前分别检查临时根与资源根所在存储可用空间均不少于计划传输总字节；无下载时跳过容量查询。`SystemResourceHotUpdateDiskSpace` 只用于 Editor/Windows，Android、iOS 真机必须注入 StatFs 适配器，不能让默认适配器误查根分区。
 - 状态通过 `ResourceHotUpdateSnapshot` 值类型发布，阶段、完成字节、当前文件字节、速度、错误和 `canRetry` 由 Core 维护，展示层不得直接访问下载器、临时文件或服务端清单。当前成功版本尚未持久化，`activeVersion` 只表示本次进程认可的基线和成功目标。
 - `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。当前范围只加载独立 AssetBundle；既有数据库解析能力可以保留，但热更运行时不得要求或生成 Redirect 映射。
