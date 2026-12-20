@@ -12,6 +12,12 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>项目注入的资源和重试配置。</summary>
         readonly ResourceHotUpdateOptions m_Options;
 
+        /// <summary>是否预热 ShaderBundle 中的变体集合；配置缺省为关闭。</summary>
+        public bool enableShaderVariantCollectionWarmup
+        {
+            get { return m_Options.enableShaderVariantCollectionWarmup; }
+        }
+
         /// <summary>安装包内由最终包体生成的资源清单。</summary>
         readonly ResourceFileList m_InternalFiles;
 

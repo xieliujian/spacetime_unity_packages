@@ -51,6 +51,9 @@ namespace ST.Core.ResourceHotUpdate
 
             /// <summary>并发下载文件数量。</summary>
             public int maxConcurrentDownloads = 4;
+
+            /// <summary>是否预热变体集合；默认关闭，仅显式配置时启用。</summary>
+            public bool enableShaderVariantCollectionWarmup;
         }
 
         /// <summary>
@@ -273,7 +276,8 @@ namespace ST.Core.ResourceHotUpdate
                     config.packageVersion,
                     config.fileRetryCount,
                     config.retryDelaySeconds,
-                    config.maxConcurrentDownloads);
+                    config.maxConcurrentDownloads,
+                    config.enableShaderVariantCollectionWarmup);
             }
             catch (Exception exception)
             {

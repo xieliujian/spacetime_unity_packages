@@ -61,7 +61,7 @@
 - `GameLauncher.ConfigureLaunchModule`：模板工程 Android、iOS 非 Editor 入口在基础模块初始化前读取包内配置、清单和资源根，使用同一工厂注入真实提供器；Editor、Windows 保持禁用，由 `GameWorld` 注入空权威策略。
 - `FilePathHelper`、`AssetBundleLoad`：Bundle 文件与依赖数据库都先经 `FileMgr` 解析，外存命中时读取热更对象，否则回退包内路径；依赖数据库不存在、为空或解析失败时返回明确失败，不再只写日志后继续。
 - `TableModule`、`ResourceModule`、`ReloadResNode`：配表路径经 `FileMgr` 解析并新增 `ReloadAll()`；`ReloadRes` 只在快照结论为 Updated 时重建 ResourceModule，先检查数据库初始化错误，再分帧重载已登记配表，任一初始化或配表加载失败都停留在节点错误状态。
-- `ShaderWarmupRunner`、`CompileShaderNode`：热更正式启动成功后加载 character、particle、scene、ui 四个 ShaderBundle，先对全部 ShaderVariantCollection 执行 WarmUp，再调用 `Shader.WarmupAllShaders`；资源更新卸载旧 Bundle 后会重新绑定 UGUI 默认和 ImageEffect Shader。
+- `ShaderWarmupRunner`、`CompileShaderNode`：热更正式启动成功后加载 character、particle、scene、ui 四个 ShaderBundle，再调用 `Shader.WarmupAllShaders`。`hotupdate.json.enableShaderVariantCollectionWarmup` 控制是否对 Bundle 内的 `ShaderVariantCollection` 执行 WarmUp，字段缺省和打包器默认值均为 `false`；资源更新卸载旧 Bundle 后会重新绑定 UGUI 默认和 ImageEffect Shader。
 - `AndroidPlatformFileProvider`、`SystemResourceHotUpdateFileSystem`：Android 包内资源通过 `AssetFileHandler` 同步读取，调用方缓冲区直接读入且复制到外存走原生流式接口，外存继续使用 System.IO 原子替换；Android Debug 包显式允许内网 HTTP，Release 包保持只允许 HTTPS。
 
 对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 104 个定向测试全部通过，包含运行配置与包内清单组装、具体错误传播、Android 适配器非目标平台闭环失败、禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、依赖数据库初始化失败、ShaderBundle 加载与变体预热、配表重载与阶段快照、ReloadRes、Update 节点同步/跨帧推进、展示层启用状态、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
@@ -83,11 +83,12 @@ Shader warmup: 62 shaders 1990 combinations 0.195s
 
 `CompileShaderNode` 的前四步分别加载 character、particle、scene、ui 四个 ShaderBundle，第 5 步执行一次 `Shader.WarmupAllShaders()`。该 Unity API 只能在主线程同步执行，首次启动时 Metal 需要编译 62 个 Shader 的 1990 个组合；原生调用结束前 Unity 无法继续渲染或处理输入，因此界面会一直停在第 5 步，且完成前没有 Core 侧开始日志。上述 `0.195s` 是已经存在 Metal 管线缓存后的再次启动耗时，不代表首次冷启动耗时。
 
-同时，四个 ShaderBundle 当前没有实际加载到 `ShaderVariantCollection`，日志中的 `Collections=0` 说明前四步只完成了 Bundle 加载，没有通过变体集合分流预热；全部工作都集中在第 5 步的全量调用中。
+同时，四个 ShaderBundle 当前没有实际加载到 `ShaderVariantCollection`，日志中的 `Collections=0` 说明前四步只完成了 Bundle 加载，没有通过变体集合分流预热；全部工作都集中在第 5 步的全量调用中。运行配置新增 `enableShaderVariantCollectionWarmup`，默认关闭；关闭时即使以后 Bundle 中出现变体集合，也只统计发现数量并跳过 `ShaderVariantCollection.WarmUp()`，仍保留第 5 步全量预热。
 
 当前行为与限制：
 
 - 保留第 5 步全量预热，避免把 Metal 管线首次编译延迟到登录或战斗渲染时产生运行时卡顿。
+- `ShaderVariantCollection.WarmUp()` 通过 `enableShaderVariantCollectionWarmup` 暂时关闭，待正式接入变体集合产物后再显式开启。
 - `Shader.WarmupAllShaders()` 是同步原生调用，不能拆帧、后台执行或通过取消令牌中止；异常捕获只能处理托管异常，不能让阻塞中的原生编译提前返回。
 - 排查时应同时查看等待时间、设备控制台是否最终输出 `Shader warmup: ...` 和 `[ResourceHotUpdate] Shader 预热完成`；只有原生调用持续不返回且无完成日志时才按卡死处理。
 

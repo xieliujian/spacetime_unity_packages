@@ -24,7 +24,8 @@ namespace ST.Core.Tests
                     bundleName => LoadTestAssets(bundleName, requestedBundles, collection),
                     () => warmAllCount++,
                     out ShaderWarmupResult result,
-                    out string error);
+                    out string error,
+                    enableVariantCollectionWarmup: true);
 
                 Assert.IsTrue(succeeded, error);
                 Assert.AreEqual(4, requestedBundles.Count);
@@ -33,6 +34,31 @@ namespace ST.Core.Tests
                 Assert.AreEqual(1, result.warmedVariantCollectionCount);
                 Assert.AreEqual(1, warmAllCount);
                 Assert.IsEmpty(error);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(collection);
+            }
+        }
+
+        /// <summary>变体集合预热开关默认关闭，只统计发现数量并继续全量预热。</summary>
+        [Test]
+        public void VariantCollectionWarmupIsDisabledByDefault()
+        {
+            ShaderVariantCollection collection = new ShaderVariantCollection();
+            int warmAllCount = 0;
+            try
+            {
+                bool succeeded = ShaderWarmupRunner.TryWarmup(
+                    bundleName => LoadTestAssets(bundleName, new List<string>(), collection),
+                    () => warmAllCount++,
+                    out ShaderWarmupResult result,
+                    out string error);
+
+                Assert.IsTrue(succeeded, error);
+                Assert.AreEqual(1, result.variantCollectionCount);
+                Assert.AreEqual(0, result.warmedVariantCollectionCount);
+                Assert.AreEqual(1, warmAllCount);
             }
             finally
             {
@@ -70,6 +96,7 @@ namespace ST.Core.Tests
                 bool bundleWarmed = ShaderWarmupRunner.TryWarmBundle(
                     bundleName => LoadIncrementalAssets(bundleName, requestedBundles),
                     i,
+                    false,
                     ref result,
                     out string bundleError);
                 Assert.IsTrue(bundleWarmed, bundleError);

@@ -66,7 +66,25 @@ namespace ST.Core.Tests
             Assert.IsTrue(provider.isEnabled);
             Assert.IsNotNull(provider.orchestrator);
             Assert.AreEqual(2, provider.orchestrator.snapshot.packageVersion);
+            Assert.IsFalse(provider.orchestrator.enableShaderVariantCollectionWarmup);
             Assert.IsEmpty(provider.error);
+        }
+
+        /// <summary>只有 hotupdate.json 显式开启时才启用变体集合预热。</summary>
+        [Test]
+        public void ConfigCanEnableShaderVariantCollectionWarmup()
+        {
+            ResourceHotUpdateRuntimeEnvironment environment = CreateEnvironment();
+            byte[] config = CreateConfig(2, true, enableShaderVariantCollectionWarmup: true);
+
+            ResourceHotUpdateRuntimeProvider provider = ResourceHotUpdateRuntimeFactory.Create(
+                true,
+                config,
+                CreateInternalManifest(2),
+                environment);
+
+            Assert.IsNotNull(provider.orchestrator);
+            Assert.IsTrue(provider.orchestrator.enableShaderVariantCollectionWarmup);
         }
 
         /// <summary>Debug 空逻辑基线允许零版本和零字节清单，便于测试完整下载。</summary>
@@ -214,16 +232,20 @@ namespace ST.Core.Tests
         static byte[] CreateConfig(
             int packageVersion,
             bool enabled,
-            bool allowEmptyBaselineForDebug = false)
+            bool allowEmptyBaselineForDebug = false,
+            bool enableShaderVariantCollectionWarmup = false)
         {
             string enabledText = enabled ? "true" : "false";
             string emptyBaselineText = allowEmptyBaselineForDebug ? "true" : "false";
+            string collectionWarmupText = enableShaderVariantCollectionWarmup ? "true" : "false";
             string json = string.Format(
                 "{{\"enabled\":{0},\"entryUrl\":\"http://192.168.5.62:8090/hotupdate/android/entry.json\"," +
-                    "\"packageVersion\":{1},\"allowEmptyBaselineForDebug\":{2}}}",
+                    "\"packageVersion\":{1},\"allowEmptyBaselineForDebug\":{2}," +
+                    "\"enableShaderVariantCollectionWarmup\":{3}}}",
                 enabledText,
                 packageVersion,
-                emptyBaselineText);
+                emptyBaselineText,
+                collectionWarmupText);
             return Encoding.UTF8.GetBytes(json);
         }
 

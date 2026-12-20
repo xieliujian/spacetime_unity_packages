@@ -34,6 +34,9 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>允许同时进行临时文件传输的最大资源文件数。</summary>
         public int maxConcurrentDownloads { get; }
 
+        /// <summary>是否预热 ShaderBundle 中的 ShaderVariantCollection；默认关闭。</summary>
+        public bool enableShaderVariantCollectionWarmup { get; }
+
         /// <summary>
         /// 创建经过基本格式校验的运行时配置。
         /// </summary>
@@ -46,6 +49,7 @@ namespace ST.Core.ResourceHotUpdate
         /// <param name="fileRetryCount">单文件自动重试次数，默认 2 次。</param>
         /// <param name="retryDelaySeconds">自动重试等待秒数，默认 1 秒。</param>
         /// <param name="maxConcurrentDownloads">最大并发下载文件数，默认 4。</param>
+        /// <param name="enableShaderVariantCollectionWarmup">是否预热变体集合，默认 false。</param>
         public ResourceHotUpdateOptions(
             string entryUrl,
             string resourceRootDirectory,
@@ -55,7 +59,8 @@ namespace ST.Core.ResourceHotUpdate
             int packageVersion = 0,
             int fileRetryCount = 2,
             double retryDelaySeconds = 1d,
-            int maxConcurrentDownloads = 4)
+            int maxConcurrentDownloads = 4,
+            bool enableShaderVariantCollectionWarmup = false)
         {
             ValidateEntryUrl(entryUrl);
             if (string.IsNullOrWhiteSpace(resourceRootDirectory))
@@ -109,6 +114,7 @@ namespace ST.Core.ResourceHotUpdate
             this.fileRetryCount = fileRetryCount;
             this.retryDelaySeconds = retryDelaySeconds;
             this.maxConcurrentDownloads = maxConcurrentDownloads;
+            this.enableShaderVariantCollectionWarmup = enableShaderVariantCollectionWarmup;
         }
 
         /// <summary>

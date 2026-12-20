@@ -89,6 +89,17 @@ namespace ST.Core.Launch
             }
         }
 
+        /// <summary>是否允许预热 ShaderBundle 中的 ShaderVariantCollection，默认关闭。</summary>
+        internal bool enableShaderVariantCollectionWarmup
+        {
+            get
+            {
+                IResourceHotUpdateRuntimeProvider provider = m_ResourceHotUpdateRuntimeProvider;
+                bool hasOrchestrator = provider != null && provider.orchestrator != null;
+                return hasOrchestrator && provider.orchestrator.enableShaderVariantCollectionWarmup;
+            }
+        }
+
         /// <summary>登录界面是否已经真正显示。</summary>
         public bool isLoginPanelOpened
         {

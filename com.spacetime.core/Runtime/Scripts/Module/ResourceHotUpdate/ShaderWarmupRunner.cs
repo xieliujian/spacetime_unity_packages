@@ -51,7 +51,8 @@ namespace ST.Core.ResourceHotUpdate
             RFunc<string, object[]> assetLoader,
             Run warmupAllShaders,
             out ShaderWarmupResult result,
-            out string error)
+            out string error,
+            bool enableVariantCollectionWarmup = false)
         {
             result = new ShaderWarmupResult();
             error = string.Empty;
@@ -65,7 +66,12 @@ namespace ST.Core.ResourceHotUpdate
 
             for (int bundleIndex = 0; bundleIndex < s_ShaderBundleNames.Length; bundleIndex++)
             {
-                bool warmed = TryWarmBundle(assetLoader, bundleIndex, ref result, out error);
+                bool warmed = TryWarmBundle(
+                    assetLoader,
+                    bundleIndex,
+                    enableVariantCollectionWarmup,
+                    ref result,
+                    out error);
                 if (!warmed)
                 {
                     return false;
@@ -85,6 +91,7 @@ namespace ST.Core.ResourceHotUpdate
         public static bool TryWarmBundle(
             RFunc<string, object[]> assetLoader,
             int bundleIndex,
+            bool enableVariantCollectionWarmup,
             ref ShaderWarmupResult result,
             out string error)
         {
@@ -116,7 +123,12 @@ namespace ST.Core.ResourceHotUpdate
             }
 
             result.loadedBundleCount++;
-            bool warmed = WarmupCollections(assets, bundleName, ref result, out error);
+            bool warmed = WarmupCollections(
+                assets,
+                bundleName,
+                enableVariantCollectionWarmup,
+                ref result,
+                out error);
             return warmed;
         }
 
@@ -166,6 +178,7 @@ namespace ST.Core.ResourceHotUpdate
         static bool WarmupCollections(
             object[] assets,
             string bundleName,
+            bool enableVariantCollectionWarmup,
             ref ShaderWarmupResult result,
             out string error)
         {
@@ -180,6 +193,11 @@ namespace ST.Core.ResourceHotUpdate
                 }
 
                 result.variantCollectionCount++;
+                if (!enableVariantCollectionWarmup)
+                {
+                    continue;
+                }
+
                 try
                 {
                     collection.WarmUp();

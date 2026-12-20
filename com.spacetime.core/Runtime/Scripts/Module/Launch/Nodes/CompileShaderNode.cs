@@ -152,6 +152,7 @@ namespace ST.Core.Launch
                 bool warmed = ShaderWarmupRunner.TryWarmBundle(
                     name => LoadShaderBundleAssets(m_ResourceModule, name),
                     currentBundleIndex,
+                    m_LaunchModule != null && m_LaunchModule.enableShaderVariantCollectionWarmup,
                     ref m_WarmupResult,
                     out string error);
                 if (!warmed)
