@@ -103,7 +103,7 @@ Editor 在 `Open` 开始处直接返回，不会创建背景或资源更新面�
 
 ## 构建期同步
 
-PlayerBuilder.BuildWindows 在 BuildPlayer 之前，把 Assets/UI/Internal/Splash 下清单内的 png 复制到 Assets/StreamingAssets 根目录，Unity 会把这些文件原样带进 game_Data/StreamingAssets。复制清单来自 SplashDefine.s_TextureFiles，和预制体上的 m_LogoPaths 共用同一份配置。
+PlayerBuilder.BuildWindows 在 BuildPlayer 之前，把 Assets/UI/BuildAsset/Splash 下清单内的 png 复制到 Assets/StreamingAssets 根目录，Unity 会把这些文件原样带进 game_Data/StreamingAssets。复制清单来自 SplashDefine.s_TextureFiles，和预制体上的 m_LogoPaths 共用同一份配置。
 
 同一次构建还会关闭 Unity 内置闪屏，日志里可以看到 Splash=False。
 
@@ -119,7 +119,7 @@ client/project/Assets/StreamingAssets/ 是产物目录，已加入 .gitignore。
 
 ## 替换与重建
 
-替换贴图时改 Assets/UI/Internal/Splash 下的同名 png 即可，文件名要和预制体里的 m_LogoPaths 对应。
+替换贴图时改 Assets/UI/BuildAsset/Splash 下的同名 png 即可，文件名要和预制体里的 m_LogoPaths 对应。
 
 调整张数或时长有两种方式。
 

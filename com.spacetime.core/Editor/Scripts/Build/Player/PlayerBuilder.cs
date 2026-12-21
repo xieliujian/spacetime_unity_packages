@@ -400,7 +400,7 @@ namespace ST.Core
             PlayerSettings.resizableWindow = snapshot.resizableWindow;
         }
 
-        /// <summary>把工程 UI/Internal/Splash 下的源图同步到 StreamingAssets 根目录，供闪屏运行时读取。</summary>
+        /// <summary>把工程 UI/BuildAsset/Splash 下的源图同步到 StreamingAssets 根目录，供闪屏运行时读取。</summary>
         static void SyncSplashTextures()
         {
             RemoveLegacySplashDir();

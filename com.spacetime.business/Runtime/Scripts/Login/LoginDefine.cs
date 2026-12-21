@@ -8,7 +8,7 @@
         // UI Bundle 路径
 #if UNITY_EDITOR
         public const string PANEL_PATH = "UI/prefab/"; // 编辑器面板目录
-        public const string SERVER_CONFIG_PATH = "UI/Internal/Login/"; // 编辑区区服配置目录
+        public const string SERVER_CONFIG_PATH = "UI/LoginFormalPanel/Config/"; // 编辑区区服配置目录
 #else
         public const string PANEL_PATH = "ui/prefab/"; // 运行时面板 Bundle 目录
         public const string SERVER_CONFIG_PATH = "ui/internal/login/"; // 运行时区服配置 Bundle 目录
