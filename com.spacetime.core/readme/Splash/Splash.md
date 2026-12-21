@@ -93,7 +93,7 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 
 `SplashModule.Open` 先按固定路径播放 `Internal/Splash/SplashPanel` 的两段闪屏。检查 `LaunchModule.S.isResourceHotUpdateEnabled` 后，热更启用时还会创建 `Internal/Launch/LaunchShellBackgroundPanel` 与 `Internal/Launch/ResourceUpdatePanel`，二者位于闪屏下方或进度层级，待两段闪屏播完后才露出背景。背景或进度预制体缺失时分别记录警告，不阻断启动。
 
-`LaunchShellBackgroundPanel` 的全屏背景 `RawImage` 引用 `Assets/UI/Internal/Launch/launch_background.png`，该贴图作为 IPA 内置 `Resources` 依赖随包打入，不依赖 BuildRes 或 CDN 下载；根节点保留全屏拉伸和 `UIBreakSafeArea`。Canvas sortingOrder 为 30000，闪屏为 30500，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
+`LaunchShellBackgroundPanel` 的全屏背景 `RawImage` 引用项目内置的 `Assets/Resources/Internal/Launch/launch_background.png`，该贴图及 `.meta` 随模板工程提交并作为 IPA 内置 `Resources` 依赖随包打入，不依赖 `client/art/ui` 外链、BuildRes 或 CDN 下载；根节点保留全屏拉伸和 `UIBreakSafeArea`。Canvas sortingOrder 为 30000，闪屏为 30500，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
 Core 只保存通用 `GameObject`，不引用模板工程的面板脚本类型。背景与进度面板在闪屏播放期间保持非激活，`OpenLaunchShell` 节点确认两张闪屏播放完成后调用 `OpenLoadingShell()` 统一切换。面板脚本订阅 `LaunchModule` 快照：更新阶段为 `Idle` 时保持透明且不阻挡交互，进入检查或下载后显示，完成后隐藏，失败时保留遮罩和可重试入口。`SplashModule.Close` 先隐藏面板，`DestroyPanel` 再销毁实例，避免退出启动壳后残留遮罩。
 

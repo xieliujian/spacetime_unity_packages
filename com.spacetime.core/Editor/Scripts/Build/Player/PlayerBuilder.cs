@@ -6,6 +6,7 @@ using ST.Core.Launch;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ST.Core
 {
@@ -43,12 +44,38 @@ namespace ST.Core
         /// <summary>默认输出路径，相对于工程根目录。</summary>
         const string DEFAULT_OUTPUT = "Build/Windows/game.exe";
 
+        /// <summary>LaunchShell 背景预制体路径。</summary>
+        const string LAUNCH_SHELL_BACKGROUND_PREFAB_PATH =
+            "Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab";
+
+        /// <summary>LaunchShell 进度面板预制体路径。</summary>
+        const string LAUNCH_SHELL_UPDATE_PANEL_PREFAB_PATH =
+            "Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab";
+
+        /// <summary>LaunchShell 中文字体路径。</summary>
+        const string LAUNCH_SHELL_FONT_PATH = "Assets/Resources/Internal/Launch/Font/fzhjt.ttf";
+
+        /// <summary>LaunchShell 启动背景运行贴图路径。</summary>
+        const string LAUNCH_SHELL_BACKGROUND_TEXTURE_PATH =
+            "Assets/Resources/Internal/Launch/launch_background.png";
+
+        /// <summary>LaunchShell 进度槽与错误区运行贴图路径。</summary>
+        const string LAUNCH_SHELL_TRACK_SPRITE_PATH =
+            "Assets/Resources/Internal/Launch/dr_btn_08.png";
+
+        /// <summary>LaunchShell 进度填充与重试按钮运行贴图路径。</summary>
+        const string LAUNCH_SHELL_FILL_SPRITE_PATH =
+            "Assets/Resources/Internal/Launch/dr_btn_09.png";
+
         /// <summary>LaunchShell 内置资源必须随模板工程提交，不能在干净工作区依赖美术工程 junction。</summary>
         static readonly string[] s_LaunchShellResourcePaths = new string[]
         {
-            "Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab",
-            "Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab",
-            "Assets/Resources/Internal/Launch/Font/fzhjt.ttf",
+            LAUNCH_SHELL_BACKGROUND_PREFAB_PATH,
+            LAUNCH_SHELL_UPDATE_PANEL_PREFAB_PATH,
+            LAUNCH_SHELL_FONT_PATH,
+            LAUNCH_SHELL_BACKGROUND_TEXTURE_PATH,
+            LAUNCH_SHELL_TRACK_SPRITE_PATH,
+            LAUNCH_SHELL_FILL_SPRITE_PATH,
         };
 
         /// <summary>Windows 打包配置，对应 publish/client/default/BuildConfig.json。</summary>
@@ -450,9 +477,103 @@ namespace ST.Core
                 }
             }
 
+            bool hasValidBackground = ValidateLaunchShellBackgroundTexture();
+            if (!hasValidBackground)
+            {
+                return false;
+            }
+
+            bool hasValidProgress = ValidateLaunchShellProgressSprites();
+            if (!hasValidProgress)
+            {
+                return false;
+            }
+
             STLogger.LogInfoF("[PlayerBuilder] LaunchShell 资源依赖校验通过：{0} 项",
                 s_LaunchShellResourcePaths.Length);
             return true;
+        }
+
+        /// <summary>校验启动背景预制体的 RawImage 已引用项目内置背景贴图。</summary>
+        /// <returns>背景节点和贴图引用一致时返回 true。</returns>
+        static bool ValidateLaunchShellBackgroundTexture()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LAUNCH_SHELL_BACKGROUND_PREFAB_PATH);
+            RawImage backgroundImage = null;
+            if (prefab != null)
+            {
+                RawImage[] images = prefab.GetComponentsInChildren<RawImage>(true);
+                for (int i = 0; i < images.Length; ++i)
+                {
+                    RawImage image = images[i];
+                    bool isBackground = image.gameObject.name == "Background";
+                    if (isBackground)
+                    {
+                        backgroundImage = image;
+                        break;
+                    }
+                }
+            }
+
+            Texture2D expectedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                LAUNCH_SHELL_BACKGROUND_TEXTURE_PATH);
+            bool hasImage = backgroundImage != null;
+            bool hasTexture = expectedTexture != null;
+            bool isValid = hasImage && hasTexture && backgroundImage.texture == expectedTexture;
+            if (!isValid)
+            {
+                STLogger.LogError(
+                    "[PlayerBuilder] LaunchShell 启动背景贴图引用缺失：LaunchShellBackgroundPanel/Background");
+            }
+
+            return isValid;
+        }
+
+        /// <summary>校验进度面板四个 Image 节点引用了项目内置的进度条 Sprite。</summary>
+        /// <returns>进度槽、填充、错误背景和重试按钮的 Sprite 引用均有效时返回 true。</returns>
+        static bool ValidateLaunchShellProgressSprites()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                LAUNCH_SHELL_UPDATE_PANEL_PREFAB_PATH);
+            Image[] images = prefab != null ? prefab.GetComponentsInChildren<Image>(true) : Array.Empty<Image>();
+            Sprite trackSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LAUNCH_SHELL_TRACK_SPRITE_PATH);
+            Sprite fillSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LAUNCH_SHELL_FILL_SPRITE_PATH);
+            bool hasTrack = ValidateLaunchShellSprite(images, "Track", trackSprite);
+            bool hasErrorRoot = ValidateLaunchShellSprite(images, "ErrorRoot", trackSprite);
+            bool hasProgressFill = ValidateLaunchShellSprite(images, "ProgressFill", fillSprite);
+            bool hasRetryButton = ValidateLaunchShellSprite(images, "RetryButton", fillSprite);
+            return hasTrack && hasErrorRoot && hasProgressFill && hasRetryButton;
+        }
+
+        /// <summary>查找指定名称的 Image 并比对 Sprite 引用。</summary>
+        /// <param name="images">预制体中的全部 Image 组件。</param>
+        /// <param name="objectName">需要校验的节点名。</param>
+        /// <param name="expectedSprite">项目内置 Sprite。</param>
+        /// <returns>节点存在、Sprite 已导入且引用一致时返回 true。</returns>
+        static bool ValidateLaunchShellSprite(Image[] images, string objectName, Sprite expectedSprite)
+        {
+            Image matchedImage = null;
+            for (int i = 0; i < images.Length; ++i)
+            {
+                Image image = images[i];
+                bool isTarget = image.gameObject.name == objectName;
+                if (isTarget)
+                {
+                    matchedImage = image;
+                    break;
+                }
+            }
+
+            bool hasImage = matchedImage != null;
+            bool hasSprite = expectedSprite != null;
+            bool isValid = hasImage && hasSprite && matchedImage.sprite == expectedSprite;
+            if (!isValid)
+            {
+                STLogger.LogErrorF(
+                    "[PlayerBuilder] LaunchShell 进度面板贴图引用缺失：ResourceUpdatePanel/{0}", objectName);
+            }
+
+            return isValid;
         }
 
         /// <summary>把工程内的应用图标写入 Unity 平台图标设置，不依赖 ProjectSettings 手工配置。</summary>
