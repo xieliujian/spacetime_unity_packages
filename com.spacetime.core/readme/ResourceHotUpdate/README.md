@@ -58,7 +58,7 @@
 - `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 用于 Editor/Windows，Android 使用 `AndroidResourceHotUpdateDiskSpace` 调用 StatFs，iOS 使用 `IOSResourceHotUpdateDiskSpace` 经 Unity 原生桥接调用 FileManager 查询可用空间。
 - `IResourceHotUpdateRuntimeProvider`、`UpdateNode`：项目启动层通过 `ConfigureLaunchModule` 或 `GameWorld` 在模块初始化前注入提供器并建立权威 `FileMgr` 策略，节点创建时会再次确认状态，保证首屏 TableLoad 和首次资源读取不命中未校验残留。首个 Update 失败时保留已验证策略并保持 Running，成功后切换到新版本清单并继续启动树；恢复失败、未注入或禁用时都注入空权威策略，前两者明确失败、禁用时立即完成且不会命中本地残留。
 - `ResourceHotUpdateRuntimeFactory`、`ResourceHotUpdateRuntimeProvider`：严格读取 `hotupdate.json` 和最终包内 `internal_file_list.txt`，普通模式校验正资源基线；仅当 Debug 包显式设置 `allowEmptyBaselineForDebug=true` 时允许 `packageVersion=0` 和零行清单，用于完整下载测试。Release 始终拒绝该模式，配置或清单失败会把具体 `error` 传递到 Update 节点终态。
-- `GameLauncher.ConfigureLaunchModule`：模板工程 Android、iOS 非 Editor 入口在基础模块初始化前读取包内配置、清单和资源根，使用同一工厂注入真实提供器；Editor、Windows 保持禁用，由 `GameWorld` 注入空权威策略。
+- `ResourceHotUpdateRuntimeInstaller`：Core 的移动端启动组装器，在 `LaunchModule` 初始化前统一判断平台、配置 Android 文件提供器和磁盘适配器、读取包内配置与清单并调用同一工厂注入真实提供器；`GameLauncher.ConfigureLaunchModule` 只转发调用，Editor、Windows 保持禁用并由 `GameWorld` 注入空权威策略。
 - `FilePathHelper`、`AssetBundleLoad`：Bundle 文件与依赖数据库都先经 `FileMgr` 解析，外存命中时读取热更对象，否则回退包内路径；依赖数据库不存在、为空或解析失败时返回明确失败，不再只写日志后继续。
 - `TableModule`、`ResourceModule`、`ReloadResNode`：配表路径经 `FileMgr` 解析并新增 `ReloadAll()`；`ReloadRes` 只在快照结论为 Updated 时重建 ResourceModule，先检查数据库初始化错误，再分帧重载已登记配表，任一初始化或配表加载失败都停留在节点错误状态。
 - 登录区服列表通过 `config/login_server` 配表加载并由工程侧 `LoginServerTableAdapter` 刷新 `LoginModule`，资源热更后随 `TableModule.ReloadAll()` 自动重载；不得再作为 UI JSON 或 `ui/internal/login/login_servers` Bundle 随 UI 打包。
