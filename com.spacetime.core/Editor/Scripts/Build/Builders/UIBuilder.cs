@@ -21,7 +21,7 @@ namespace ST.Core
         const string UI_ROOT = "Assets/UI";
 
         /// <summary>面板预制体与面板运行资源根目录。</summary>
-        const string PANEL_UI_ROOT = "Assets/Resources/PanelUI";
+        const string PANEL_UI_ROOT = "Assets/UI/PanelUI";
 
         /// <summary>图集产物目录。</summary>
         const string UI_ATLAS_DIR = "Assets/UI/Atlas";
@@ -241,7 +241,7 @@ namespace ST.Core
             return isChanged;
         }
 
-        /// <summary>给 Assets/Resources/PanelUI 下的 prefab 设置 ui/prefab 前缀的 Bundle 名。</summary>
+        /// <summary>给 Assets/UI/PanelUI 下的 prefab 设置 ui/prefab 前缀的 Bundle 名。</summary>
         /// <returns>实际发生变更的数量。</returns>
         static int AssignPrefabBundleNames()
         {
@@ -273,7 +273,7 @@ namespace ST.Core
         }
 
         /// <summary>把 PanelUI 预制体路径换算成运行时兼容的 ui/prefab 小写 Bundle 名。</summary>
-        /// <param name="assetPath">Assets/Resources/PanelUI 下的 prefab 路径。</param>
+        /// <param name="assetPath">Assets/UI/PanelUI 下的 prefab 路径。</param>
         /// <returns>Bundle 名。</returns>
         static string BuildPrefabBundleName(string assetPath)
         {

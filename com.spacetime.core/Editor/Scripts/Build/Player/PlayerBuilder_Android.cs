@@ -152,7 +152,6 @@ namespace ST.Core
             AndroidSettingsSnapshot snapshot = CaptureAndroidSettings();
             BuildResult buildResult = BuildResult.Unknown;
             ulong totalSize = 0;
-            PanelUIResourceLinkGuard panelUIResourceGuard = null;
             try
             {
                 bool hasConfig = config != null;
@@ -208,7 +207,6 @@ namespace ST.Core
                 #endregion
                 options.extraScriptingDefines = defines;
 
-                panelUIResourceGuard = PanelUIResourceLinkGuard.MoveOut();
                 BuildReport report = BuildPipeline.BuildPlayer(options);
                 BuildSummary summary = report.summary;
                 buildResult = summary.result;
@@ -216,12 +214,6 @@ namespace ST.Core
             }
             finally
             {
-                bool hasPanelUIResourceGuard = panelUIResourceGuard != null;
-                if (hasPanelUIResourceGuard)
-                {
-                    panelUIResourceGuard.Restore();
-                }
-
                 RestoreAndroidSettings(snapshot);
             }
 
