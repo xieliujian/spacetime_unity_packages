@@ -22,6 +22,8 @@ namespace ST.Business.Login
                 return;
             }
 
+            // 配表加载后已校正过选择，这里再兜底一次，支持直接从编辑器预览或异常恢复。
+            EnsureSelectedServer();
             RegisterPanelUIData();
             m_UIModule.OpenBottomPanel(LoginDefine.SHELL_UI_ID);
             m_UIModule.OpenPanel(LoginDefine.LOGIN_UI_ID);

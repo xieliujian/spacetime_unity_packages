@@ -38,7 +38,6 @@ namespace ST.Business.Login
         bool m_ShowAdultButton; // 是否显示适龄提示按钮
 
         UIModule m_UIModule; // 缓存的 UI 模块
-        ResourceModule m_ResourceModule; // 缓存的资源模块
 
         readonly List<LoginServerInfo> m_Servers = new List<LoginServerInfo>(8); // 区服列表
         readonly RunEvent m_ServerChangedEvent = new RunEvent(); // 区服变化事件
@@ -248,15 +247,13 @@ namespace ST.Business.Login
             }
         }
 
-        /// <summary>模块初始化：缓存 UI 与资源模块并读取账号、协议与区服配置。</summary>
+        /// <summary>模块初始化：缓存 UI 模块并恢复账号、协议与默认区服，配表区服在表加载后刷新。</summary>
         public override void DoInit()
         {
             s_Instance = this;
             m_UIModule = m_Kernel.GetModule<UIModule>();
-            m_ResourceModule = m_Kernel.GetModule<ResourceModule>();
             LoadPersistentState();
-            LoadServerConfig();
-            EnsureSelectedServer();
+            SetDefaultServers();
             BindLaunchModule();
         }
 

@@ -61,6 +61,7 @@
 - `GameLauncher.ConfigureLaunchModule`：模板工程 Android、iOS 非 Editor 入口在基础模块初始化前读取包内配置、清单和资源根，使用同一工厂注入真实提供器；Editor、Windows 保持禁用，由 `GameWorld` 注入空权威策略。
 - `FilePathHelper`、`AssetBundleLoad`：Bundle 文件与依赖数据库都先经 `FileMgr` 解析，外存命中时读取热更对象，否则回退包内路径；依赖数据库不存在、为空或解析失败时返回明确失败，不再只写日志后继续。
 - `TableModule`、`ResourceModule`、`ReloadResNode`：配表路径经 `FileMgr` 解析并新增 `ReloadAll()`；`ReloadRes` 只在快照结论为 Updated 时重建 ResourceModule，先检查数据库初始化错误，再分帧重载已登记配表，任一初始化或配表加载失败都停留在节点错误状态。
+- 登录区服列表通过 `config/login_server` 配表加载并由工程侧 `LoginServerTableAdapter` 刷新 `LoginModule`，资源热更后随 `TableModule.ReloadAll()` 自动重载；不得再作为 UI JSON 或 `ui/internal/login/login_servers` Bundle 随 UI 打包。
 - `ShaderWarmupRunner`、`CompileShaderNode`：热更正式启动成功后加载 character、particle、scene、ui 四个 ShaderBundle，再调用 `Shader.WarmupAllShaders`。`hotupdate.json.enableShaderVariantCollectionWarmup` 控制是否对 Bundle 内的 `ShaderVariantCollection` 执行 WarmUp，字段缺省和打包器默认值均为 `false`；资源更新卸载旧 Bundle 后会重新绑定 UGUI 默认和 ImageEffect Shader。
 - `AndroidPlatformFileProvider`、`SystemResourceHotUpdateFileSystem`：Android 包内资源通过 `AssetFileHandler` 同步读取，调用方缓冲区直接读入且复制到外存走原生流式接口，外存继续使用 System.IO 原子替换；Android Debug 包显式允许内网 HTTP，Release 包保持只允许 HTTPS。
 

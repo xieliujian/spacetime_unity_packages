@@ -8,14 +8,11 @@
         // UI Bundle 路径
 #if UNITY_EDITOR
         public const string PANEL_PATH = "UI/prefab/"; // 编辑器面板目录
-        public const string SERVER_CONFIG_PATH = "UI/LoginFormalPanel/Config/"; // 编辑区区服配置目录
 #else
         public const string PANEL_PATH = "ui/prefab/"; // 运行时面板 Bundle 目录
-        public const string SERVER_CONFIG_PATH = "ui/internal/login/"; // 运行时区服配置 Bundle 目录
 #endif
         public const string SHELL_PANEL_FILENAME = "ShellPanelNew"; // 登录背景预制体名
         public const string LOGIN_PANEL_FILENAME = "LoginFormalPanel"; // 登录表单预制体名
-        public const string SERVER_CONFIG_FILENAME = "login_servers"; // 区服配置文件名
 
         // UI ID
         public const int SHELL_UI_ID = 9100; // 登录背景面板 UIData ID
@@ -32,7 +29,7 @@
         public const string DEFAULT_LEGAL_TEXT = "健康游戏忠告：抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。\n" +
             "适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。"; // 默认健康游戏提示
         public const string DEFAULT_NOTICE_TITLE = "公告"; // 默认公告标题
-        public const string DEFAULT_NOTICE_CONTENT = "欢迎来到时空游戏。\n\n区服列表可在 login_servers.json 中配置。"; // 默认公告内容
+        public const string DEFAULT_NOTICE_CONTENT = "欢迎来到时空游戏。\n\n区服列表可在 login_server.xlsx 中配置。"; // 默认公告内容
         public const string DEFAULT_PROTOCOL_TITLE = "游戏用户协议"; // 默认用户协议标题
         public const string DEFAULT_PROTOCOL_CONTENT = "欢迎使用本游戏。使用本游戏即表示您已阅读并同意用户协议。"; // 默认用户协议内容
         public const string DEFAULT_PRIVACY_TITLE = "隐私保护指引"; // 默认隐私指引标题

@@ -45,10 +45,11 @@
 - `AssetBundleLoad.DoInit()` 必须返回明确的依赖数据库初始化结果，`ResourceModule` 保存 `hasInitError/initError`；数据库缺失、为空或解析失败不得只记录日志后继续。`ReloadResNode` 在更新前后都必须检查并传播该错误。
 - `CompileShaderNode` 只在正式热更 Update 成功完成后执行 Shader 预热；必须加载 character、particle、scene、ui 四个 ShaderBundle，先预热 ShaderVariantCollection，再调用 `Shader.WarmupAllShaders`。Updated 后还必须重置并重新注册 UGUI 默认与 ImageEffect Shader。Editor、Windows 和未启用热更的启动不得加载 ShaderBundle。
 - `ReloadResNode` 只在资源更新结论为 `Updated` 时重载，不能因无变化启动重复加载；配表重载使用 `TableModule.ReloadAll()` 并等待其分帧完成，完成前不得把节点标记为成功。
+- 登录区服列表由 `design/table/login_server.xlsx` 生成 `config/login_server.txt` 和 `.bytes`，在 `TableLoadNode` 通过 `TableModule` 加载并由工程侧 `LoginServerTableAdapter` 刷新 `LoginModule`；不得再作为 UI JSON 或 UI Bundle 维护。区服表为登录必需表，热更后随 `ReloadAll()` 重新解析并校正当前选中区服。
 - `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。当前范围只加载独立 AssetBundle；既有数据库解析能力可以保留，但热更运行时不得要求或生成 Redirect 映射。
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
 - 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
-- Core 只暴露热更状态快照、事件和重试入口。面板脚本和静态 prefab 放在模板工程，由 `art/ui` 保留静态来源；`SplashModule` 只按固定 `Resources` 路径实例化和销毁通用 `GameObject`，不得让 `com.spacetime.core` 引用项目面板类型、`LoginModule` 或其他业务 UI 类型。
+- Core 只暴露热更状态快照、事件和重试入口。面板脚本和静态 prefab 以模板工程 `Resources/Internal/Launch` 为唯一运行时来源，`art/ui` 不保留重复 prefab；`SplashModule` 只按固定 `Resources` 路径实例化和销毁通用 `GameObject`，不得让 `com.spacetime.core` 引用项目面板类型、`LoginModule` 或其他业务 UI 类型。
 - 资源更新面板属于 APK、IPA 内置的 LaunchShell 静态资源，固定在 `Resources/Internal/Launch/ResourceUpdatePanel`，不进入 `BuildRes`、CDN 或 `version_N` 上传。面板在更新阶段为 `Idle` 时隐藏，进入检查、下载、配置表重载或 Shader 预热后显示；只有 Update 编排阶段的失败可通过 `LaunchModule.RetryResourceHotUpdate()` 重试，后续启动阶段失败只显示具体错误。
 - LaunchShell 更新面板复用参考工程 `ShellProgressPanel` 的底部进度条布局与 `dr_btn_08.png`、`dr_btn_09.png` 两张 Sprite。根 Canvas 保持透明，只保留透明全屏射线阻挡层，不添加全屏背景 Image；失败时再激活独立 `ErrorRoot`。
 - Android、iOS 资源热更正式启动先播放 `SplashPanel` 的两张闪屏，再露出 `LaunchShellBackgroundPanel`，Update 节点开始后由 `ResourceUpdatePanel` 显示下载进度。顺序固定为闪屏 30500、加载背景 30000、进度面板 31000，未播完闪屏时不得提前露出加载背景。

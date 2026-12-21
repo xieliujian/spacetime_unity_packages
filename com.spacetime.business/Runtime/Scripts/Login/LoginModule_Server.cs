@@ -1,13 +1,11 @@
-﻿using System;
-using ST.Core;
+﻿using System.Collections.Generic;
 using ST.Core.Launch;
-using ST.Core.Logging;
 using ST.Core.ResourceHotUpdate;
 using UnityEngine;
 
 namespace ST.Business.Login
 {
-    /// <summary>登录模块配置与区服加载部分，负责读取 UI Bundle 区服配置和本地持久化状态。</summary>
+    /// <summary>登录模块区服数据部分，负责接收配表适配器数据、维护区服列表与本地持久化状态。</summary>
     public partial class LoginModule
     {
         /// <summary>读取账号、区服与协议等本地状态。</summary>
@@ -96,64 +94,32 @@ namespace ST.Business.Login
             return versionText;
         }
 
-        /// <summary>通过资源模块读取区服配置；文件缺失或解析失败时使用内置默认区服。</summary>
-        void LoadServerConfig()
+        /// <summary>用配表适配器提供的数据替换区服列表，并修正当前选中区服。</summary>
+        /// <param name="servers">配表转换得到的区服数据。</param>
+        public void ReplaceServers(List<LoginServerInfo> servers)
         {
-            ResourceModule resourceModule = m_ResourceModule;
-            bool hasResourceModule = resourceModule != null;
-            object configObject = null;
-            if (hasResourceModule)
-            {
-                configObject = resourceModule.LoadResourceSync(LoginDefine.SERVER_CONFIG_PATH,
-                    LoginDefine.SERVER_CONFIG_FILENAME, ".json", ResourceType.TextAsset);
-            }
-
-            TextAsset configAsset = configObject as TextAsset;
-            bool hasConfigAsset = configAsset != null;
-            if (!hasConfigAsset)
-            {
-                STLogger.LogWarningF("[Login] 区服配置缺失：{0}{1}.json", LoginDefine.SERVER_CONFIG_PATH,
-                    LoginDefine.SERVER_CONFIG_FILENAME);
-                SetDefaultServers();
-                return;
-            }
-
-            LoginServerConfig config = null;
-            try
-            {
-                string content = configAsset.text;
-                config = JsonUtility.FromJson<LoginServerConfig>(content);
-            }
-            catch (Exception exception)
-            {
-                STLogger.LogErrorF("[Login] 区服配置解析失败：{0}", exception);
-            }
-
-            bool hasConfig = config != null;
-            bool hasServers = hasConfig && config.servers != null && config.servers.Length > 0;
-            if (!hasServers)
-            {
-                SetDefaultServers();
-                return;
-            }
-
             m_Servers.Clear();
-            for (int i = 0; i < config.servers.Length; ++i)
+            bool hasServers = servers != null;
+            if (hasServers)
             {
-                LoginServerInfo server = config.servers[i];
-                bool isServerNull = server == null;
-                if (isServerNull)
+                for (int i = 0; i < servers.Count; ++i)
                 {
-                    continue;
-                }
+                    LoginServerInfo source = servers[i];
+                    bool isSourceNull = source == null;
+                    if (isSourceNull)
+                    {
+                        continue;
+                    }
 
-                bool isNameEmpty = string.IsNullOrEmpty(server.name);
-                if (isNameEmpty)
-                {
-                    server.name = string.Format("区服{0}", server.id);
-                }
+                    LoginServerInfo server = CopyServer(source);
+                    bool isNameEmpty = string.IsNullOrEmpty(server.name);
+                    if (isNameEmpty)
+                    {
+                        server.name = string.Format("区服{0}", server.id);
+                    }
 
-                m_Servers.Add(server);
+                    m_Servers.Add(server);
+                }
             }
 
             bool isListEmpty = m_Servers.Count == 0;
@@ -161,6 +127,24 @@ namespace ST.Business.Login
             {
                 SetDefaultServers();
             }
+
+            EnsureSelectedServer();
+            m_ServerChangedEvent.Invoke();
+        }
+
+        /// <summary>复制一条区服数据，避免登录模块持有配表适配器的临时对象。</summary>
+        /// <param name="source">配表适配器生成的源数据。</param>
+        /// <returns>可以保存到登录模块中的区服数据副本。</returns>
+        static LoginServerInfo CopyServer(LoginServerInfo source)
+        {
+            LoginServerInfo server = new LoginServerInfo();
+            server.id = source.id;
+            server.name = source.name;
+            server.ip = source.ip;
+            server.port = source.port;
+            server.loadState = source.loadState;
+            server.isNew = source.isNew;
+            return server;
         }
 
         /// <summary>写入一个可用的默认区服，保证登录界面始终有可选区服。</summary>
