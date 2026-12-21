@@ -13,7 +13,7 @@
         public const string PANEL_PATH = "ui/prefab/"; // GM 面板 Bundle 目录
         public const string PANEL_SUFFIX = ""; // Bundle 内资源不再拼 Prefab 后缀
 #else
-        public const string PANEL_PATH = "UI/PanelUI/Debug/"; // 编辑器 GM 面板目录
+        public const string PANEL_PATH = "UI/PanelUI/DebugPanel/"; // 编辑器 GM 面板目录
         public const string PANEL_SUFFIX = ".prefab"; // GM 面板 Prefab 后缀
 #endif
 
