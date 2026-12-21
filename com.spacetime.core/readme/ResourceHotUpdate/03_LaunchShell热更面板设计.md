@@ -94,7 +94,7 @@ Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resourc
 
 重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 复制到 `client/project/Assets/Resources/Internal/Launch/`。两侧 prefab 由各自 Unity 工程维护 `.meta` GUID，业务脚本占位组件仍保持同一 GUID。
 
-Jenkins 干净工作区中的 `Assets/UI` 不保证存在美术工程 junction。因此 `Resources/Internal/Launch` 必须同时提交 `dr_btn_08.png`、`dr_btn_09.png` 及各自 `.meta`，并内置 `Font/fzhjt.ttf`。构建器或打包验收必须确认这些 GUID 可解析，不能用“本机有 junction”掩盖缺失依赖。
+Jenkins 干净工作区中的 `Assets/UI` 不保证存在美术工程 junction。因此当前运行时只需要在 `Resources/Internal/Launch` 内置 `Font/fzhjt.ttf` 及其 `.meta`；`dr_btn_08.png`、`dr_btn_09.png` 仅作为 `BuildAsset/Launch` 下的静态制作源图，不参与运行时打包。
 
 实际节点：
 
@@ -120,7 +120,7 @@ ResourceUpdatePanel
         RetryButtonText
 ```
 
-根节点带有 `Canvas`、`CanvasGroup` 和 `GraphicRaycaster`。`Overlay` 是透明全屏射线层，不绘制全屏背景图。底部进度条复用参考工程布局：`Track` 使用 `dr_btn_08.png` 黑色半透明圆角 Sprite 和 Sliced 模式，`ProgressFill` 使用 `dr_btn_09.png` 橙金色 Sprite 和 Filled Horizontal 模式。文本带 2 像素黑色描边，统一使用 TMP；模板工程 `Resources/Internal/Launch/Font` 内置 `fzhjt.ttf`，运行时从该真实中文源字体创建动态 TMP 字体并同时设置 `font` 和 `fontSharedMaterial`。
+根节点带有 `Canvas`、`CanvasGroup` 和 `GraphicRaycaster`。`Overlay` 是透明全屏射线层，不绘制全屏背景图。底部进度条保留参考工程的 `Track`、`ProgressFill` 节点与布局，但当前运行时 Sprite 引用为空；对应 `dr_btn_08.png`、`dr_btn_09.png` 仅保存在 `BuildAsset/Launch` 供重新生成静态预制体。文本带 2 像素黑色描边，统一使用 TMP；模板工程 `Resources/Internal/Launch/Font` 内置 `fzhjt.ttf`，运行时从该真实中文源字体创建动态 TMP 字体并同时设置 `font` 和 `fontSharedMaterial`。
 
 静态 prefab 以可见状态保存并带一组 70% 的预览数据供编辑器检查，运行时 `ResourceUpdatePanel.Awake()` 先清零预览进度再隐藏，随后只由快照驱动显示。文件数、字节、百分比和速度仅在显示值变化时格式化，阶段和进度不会因重复快照无条件重建 TMP 文本。
 
@@ -142,7 +142,7 @@ ResourceUpdatePanel
 
 ## 参考资料边界
 
-参考工程的 `ShellProgressPanel` 提供底部 1606×25 进度槽、1600×19 进度填充、居中状态行、底部大小与速度布局和文字描边。新实现复用其 `dr_btn_08.png`、`dr_btn_09.png` 两张 UI Sprite 与布局，但改用 TMP 和当前项目脚本，不复制以下内容：
+参考工程的 `ShellProgressPanel` 提供底部 1606×25 进度槽、1600×19 进度填充、居中状态行、底部大小与速度布局和文字描边。新实现保留其布局，但当前运行时不绑定 `dr_btn_08.png`、`dr_btn_09.png` 两张 Sprite；源图保留在 `BuildAsset/Launch`，并改用 TMP 和当前项目脚本，不复制以下内容：
 
 - `SoulEngine`、`SoulMonoBehaviour` 和旧 UI 框架。
 - `Awake` 中运行时添加 `GraphicRaycaster` 或生成界面节点。

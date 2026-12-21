@@ -24,7 +24,6 @@ Editor/Scripts/UI/
 Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
 Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab 热更启动背景（模板工程提供）
 Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab 资源更新面板（模板工程提供）
-Assets/Resources/Internal/Launch/dr_btn_08.png 与 dr_btn_09.png 进度条运行时 Sprite
 Assets/Resources/Internal/Launch/Font/fzhjt.ttf 进度面板运行时中文字体
 Assets/UI/BuildAsset/Splash/lingren_sdk_logo_cg2.png     第一张源图（健康游戏忠告）
 Assets/UI/BuildAsset/Splash/lingren_base_splash_icon.png 第二张源图（发行商 logo）
