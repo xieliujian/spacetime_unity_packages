@@ -23,7 +23,6 @@ Editor/Scripts/UI/
 ~~~text
 Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
 Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab 热更启动背景（模板工程提供）
-Assets/Resources/Internal/Launch/launch_background.png 启动背景运行时贴图
 Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab 资源更新面板（模板工程提供）
 Assets/Resources/Internal/Launch/dr_btn_08.png 与 dr_btn_09.png 进度条运行时 Sprite
 Assets/Resources/Internal/Launch/Font/fzhjt.ttf 进度面板运行时中文字体
@@ -95,7 +94,7 @@ SplashPanel（Canvas，1920×1080 设计尺寸）
 
 `SplashModule.Open` 先按固定路径播放 `Internal/Splash/SplashPanel` 的两段闪屏。检查 `LaunchModule.S.isResourceHotUpdateEnabled` 后，热更启用时还会创建 `Internal/Launch/LaunchShellBackgroundPanel` 与 `Internal/Launch/ResourceUpdatePanel`，二者位于闪屏下方或进度层级，待两段闪屏播完后才露出背景。背景或进度预制体缺失时分别记录警告，不阻断启动。
 
-`LaunchShellBackgroundPanel` 复制参考工程 `ShellPanelNew` 的 `frame0.png`，只有一个全屏 `RawImage` 和一个 `AspectRatioFitter`。根节点使用全屏拉伸锚点并挂 `UIBreakSafeArea`，允许向刘海和挖孔两侧扩展；背景原始比例 `2340:1080`，`EnvelopeParent` 让任意屏幕比例都能铺满并裁切。Canvas sortingOrder 为 30000，闪屏为 30500，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
+`LaunchShellBackgroundPanel` 当前保留全屏拉伸根节点和 `UIBreakSafeArea`，但已移除启动背景贴图与 `RawImage` 纹理引用。Canvas sortingOrder 为 30000，闪屏为 30500，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
 Core 只保存通用 `GameObject`，不引用模板工程的面板脚本类型。背景与进度面板在闪屏播放期间保持非激活，`OpenLaunchShell` 节点确认两张闪屏播放完成后调用 `OpenLoadingShell()` 统一切换。面板脚本订阅 `LaunchModule` 快照：更新阶段为 `Idle` 时保持透明且不阻挡交互，进入检查或下载后显示，完成后隐藏，失败时保留遮罩和可重试入口。`SplashModule.Close` 先隐藏面板，`DestroyPanel` 再销毁实例，避免退出启动壳后残留遮罩。
 

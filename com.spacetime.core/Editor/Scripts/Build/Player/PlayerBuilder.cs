@@ -48,7 +48,6 @@ namespace ST.Core
         {
             "Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab",
             "Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab",
-            "Assets/Resources/Internal/Launch/launch_background.png",
             "Assets/Resources/Internal/Launch/dr_btn_08.png",
             "Assets/Resources/Internal/Launch/dr_btn_09.png",
             "Assets/Resources/Internal/Launch/Font/fzhjt.ttf",

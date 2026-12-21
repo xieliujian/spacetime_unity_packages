@@ -90,11 +90,11 @@ client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab
 
 `SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态构建器的输出路径为 `client/art/ui/Assets/UI/PanelUI/LaunchShell/ResourceUpdatePanel.prefab`，运行时唯一副本仍保存为 `client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab`；占位脚本与真实 `ResourceUpdatePanel.cs` 使用同一 GUID。
 
-Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏背景，并创建进度面板。该背景复制参考工程 `ShellPanelNew/frame0.png`，使用全屏拉伸根节点、`UIBreakSafeArea`、一个 `RawImage` 和 `AspectRatioFitter.EnvelopeParent` 按 `2340:1080` 铺满并覆盖刘海两侧。闪屏 sortingOrder 为 30500，背景为 30000，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
+Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏面板，并创建进度面板。该面板当前不包含全屏背景贴图，保留全屏拉伸根节点和 `UIBreakSafeArea` 以兼容后续背景资源接入。闪屏 sortingOrder 为 30500，背景面板为 30000，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
 重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 复制到 `client/project/Assets/Resources/Internal/Launch/`。两侧 prefab 由各自 Unity 工程维护 `.meta` GUID，业务脚本占位组件仍保持同一 GUID。
 
-Jenkins 干净工作区中的 `Assets/UI` 不保证存在美术工程 junction。因此 `Resources/Internal/Launch` 必须同时提交 `launch_background.png`、`dr_btn_08.png`、`dr_btn_09.png` 及各自 `.meta`，并内置 `Font/fzhjt.ttf`。构建器或打包验收必须确认这些 GUID 可解析，不能用“本机有 junction”掩盖缺失依赖。
+Jenkins 干净工作区中的 `Assets/UI` 不保证存在美术工程 junction。因此 `Resources/Internal/Launch` 必须同时提交 `dr_btn_08.png`、`dr_btn_09.png` 及各自 `.meta`，并内置 `Font/fzhjt.ttf`。构建器或打包验收必须确认这些 GUID 可解析，不能用“本机有 junction”掩盖缺失依赖。
 
 实际节点：
 
