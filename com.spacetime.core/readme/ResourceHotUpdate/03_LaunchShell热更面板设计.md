@@ -90,7 +90,7 @@ client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab
 
 `SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态构建器的输出路径为 `client/art/ui/Assets/UI/PanelUI/LaunchShell/ResourceUpdatePanel.prefab`，运行时唯一副本仍保存为 `client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab`；Prefab 直接引用 Core 中 `ResourceUpdatePanel` 的稳定脚本 GUID，不再维护 UI 工程占位脚本。
 
-Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏面板，并创建进度面板。该面板当前不包含全屏背景贴图，保留全屏拉伸根节点和 `UIBreakSafeArea` 以兼容后续背景资源接入。闪屏 sortingOrder 为 30500，背景面板为 30000，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
+Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏面板，并创建进度面板。该面板的全屏背景 `RawImage` 绑定 `Assets/UI/Internal/Launch/launch_background.png`，作为 IPA 内置 `Resources` 依赖随包打入，不依赖 BuildRes 或 CDN 下载；根节点保留全屏拉伸与 `UIBreakSafeArea`。闪屏 sortingOrder 为 30500，背景面板为 30000，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
 重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 复制到 `client/project/Assets/Resources/Internal/Launch/`。两侧 prefab 由各自 Unity 工程维护 `.meta` GUID，组件脚本统一指向 Core 的 `ResourceUpdatePanel`。
 

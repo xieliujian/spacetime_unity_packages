@@ -56,7 +56,7 @@
 - 资源更新面板属于 APK、IPA 内置的 LaunchShell 静态资源，固定在 `Resources/Internal/Launch/ResourceUpdatePanel`，不进入 `BuildRes`、CDN 或 `version_N` 上传。面板在更新阶段为 `Idle` 时隐藏，进入检查、下载、配置表重载或 Shader 预热后显示；只有 Update 编排阶段的失败可通过 `LaunchModule.RetryResourceHotUpdate()` 重试，后续启动阶段失败只显示具体错误。
 - LaunchShell 更新面板保留参考工程 `ShellProgressPanel` 的底部进度条布局，但运行时不再绑定 `dr_btn_08.png`、`dr_btn_09.png`，两张源图仅保存在模板工程 `Internal/Launch`。根 Canvas 保持透明，只保留透明全屏射线阻挡层，不添加全屏背景 Image；失败时再激活独立 `ErrorRoot`。
 - Android、iOS 资源热更正式启动先播放 `SplashPanel` 的两张闪屏，再露出 `LaunchShellBackgroundPanel`，Update 节点开始后由 `ResourceUpdatePanel` 显示下载进度。顺序固定为闪屏 30500、加载背景 30000、进度面板 31000，未播完闪屏时不得提前露出加载背景。
-- `LaunchShellBackgroundPanel` 当前不包含全屏背景贴图，不再要求随包提供 `launch_background.png`；根节点继续全屏拉伸并挂 `UIBreakSafeArea`，允许向刘海和挖孔两侧扩展。当前不接入 `login.mp4`、VideoPlayer、本地视频服务或版本点击调试入口。
+- `LaunchShellBackgroundPanel` 的全屏背景 `RawImage` 必须引用 `Assets/UI/Internal/Launch/launch_background.png`，并作为 IPA 内置 `Resources` 依赖随包打入；不得清空 `m_Texture` 引用或改由 BuildRes、CDN 下载补图。根节点继续全屏拉伸并挂 `UIBreakSafeArea`，允许向刘海和挖孔两侧扩展。当前不接入 `login.mp4`、VideoPlayer、本地视频服务或版本点击调试入口。
 - 下载面板与 `LoginFormalPanel` 左下角使用同一版本格式 `v<客户端版本>  r<目标资源版本>-<当前生效资源版本>`，例如 `v0.0.53  r2-1`；目标版本未确定时只显示 `r<当前版本>`，全部使用整数，不显示参考工程的文件列表配置小数后缀。文本保持纯展示，不添加点击事件或从登录界面触发资源更新。
 - `ResourceUpdatePanel` 的 Core 视图按生命周期、定义、进度、进度动画、显隐与重试拆分为 `partial`，依赖 Core 的 `LanguageTextTable` 与 `TMPFontUtility`。中文字体源文件随 APK 内置在 `Resources/Internal/Launch/Font`，不得依赖工程外字体资产；修改共享 TMP 描边顶点逻辑时必须保留旧实现注释并使用正确子网格索引，避免缺字或多材质刷新时越界。
 - LaunchShell 热更流程只允许 Android、iOS 的非 Editor 正式启动链路执行。Unity Editor、Windows 本地程序和本地测试工具必须绕过远端入口、更新状态、下载与热更面板，启动前由外部工具拉取最新资源并直接加载编辑器资源或本地 `BuildRes`。
