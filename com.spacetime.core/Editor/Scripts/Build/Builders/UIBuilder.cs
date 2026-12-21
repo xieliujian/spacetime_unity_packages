@@ -29,8 +29,14 @@ namespace ST.Core
         /// <summary>UI 普通纹理目录。</summary>
         const string UI_TEXTURE_DIR = "Assets/UI/Texture";
 
+        /// <summary>共享 UI 扩展资源目录。</summary>
+        const string UI_EXTEND_DIR = "Assets/UI/Extend";
+
         /// <summary>图集 Bundle 名中间段。</summary>
         const string ATLAS_BUNDLE_SEGMENT = "atlas/";
+
+        /// <summary>共享 UI 扩展资源 Bundle 名。</summary>
+        const string EXTEND_BUNDLE_NAME = BuildDefine.PREFIX_UI + "extend";
 
         /// <summary>构造 UI 构建器。</summary>
         public UIBuilder()
@@ -38,7 +44,7 @@ namespace ST.Core
         {
         }
 
-        /// <summary>构建前给 UI prefab 与图集产物设置 Bundle 名。</summary>
+        /// <summary>构建前给 UI prefab、图集、普通纹理与扩展资源设置 Bundle 名。</summary>
         /// <param name="context">本次打包上下文。</param>
         public override void Prepare(ResourceBuildContext context)
         {
@@ -48,9 +54,12 @@ namespace ST.Core
             int prefabCount = AssignPrefabBundleNames();
             int atlasCount = AssignAtlasBundleNames();
             int textureCount = AssignTextureBundleNames();
+            int extendCount = AssignExtendBundleNames();
             string message = string.Format(
-                "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，命名 prefab {3} 个，命名图集 {4} 个，命名纹理 {5} 个。",
-                atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount, textureCount);
+                "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，" +
+                "命名 prefab {3} 个，命名图集 {4} 个，命名纹理 {5} 个，命名扩展资源 {6} 个。",
+                atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount, textureCount,
+                extendCount);
             context.LogInfo(message);
         }
 
@@ -380,6 +389,44 @@ namespace ST.Core
                 string relativeDirectory = normalizedDirectory.Substring(UI_ROOT.Length + 1);
                 string bundleName = BuildDefine.PREFIX_UI + relativeDirectory.ToLowerInvariant();
                 bool isChanged = SetAssetBundleName(assetPath, bundleName);
+                if (isChanged)
+                {
+                    ++changedCount;
+                }
+            }
+
+            return changedCount;
+        }
+
+        /// <summary>给 Assets/UI/Extend 下的共享扩展资源统一设置 ui/extend Bundle 名。</summary>
+        /// <returns>实际发生变更的资源数量。</returns>
+        static int AssignExtendBundleNames()
+        {
+            bool isRootMissing = !AssetDatabase.IsValidFolder(UI_EXTEND_DIR);
+            if (isRootMissing)
+            {
+                return 0;
+            }
+
+            string[] guids = AssetDatabase.FindAssets(string.Empty, new[] { UI_EXTEND_DIR });
+            int changedCount = 0;
+            for (int i = 0; i < guids.Length; ++i)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                bool isPathMissing = string.IsNullOrEmpty(assetPath);
+                if (isPathMissing)
+                {
+                    continue;
+                }
+
+                // Extend 只收集资源文件，目录本身没有可设置的 Importer。
+                bool isFolder = AssetDatabase.IsValidFolder(assetPath);
+                if (isFolder)
+                {
+                    continue;
+                }
+
+                bool isChanged = SetAssetBundleName(assetPath, EXTEND_BUNDLE_NAME);
                 if (isChanged)
                 {
                     ++changedCount;
