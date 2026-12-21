@@ -31,11 +31,11 @@ namespace ST.Core
 
         /// <summary>应用图标在工程内的资源路径。</summary>
         /// <summary>应用图标在工程内的目录，相对 Assets。</summary>
-        const string APP_ICON_DIR_IN_ASSETS = "UI/BuildAsset/Icon";
+        const string APP_ICON_DIR_IN_ASSETS = "UI/Internal/Icon";
         /// <summary>应用图标文件名。</summary>
         const string APP_ICON_FILE_NAME = "icon.png";
         /// <summary>应用图标在工程内的资源路径。</summary>
-        const string APP_ICON_ASSET_PATH = "Assets/UI/BuildAsset/Icon/icon.png";
+        const string APP_ICON_ASSET_PATH = "Assets/UI/Internal/Icon/icon.png";
 
         /// <summary>玩家包必须启用的 UI AssetBundle 宏。</summary>
         const string DEFINE_UI_ASSETBUNDLE = "UI_ASSETBUNDLE";
@@ -397,7 +397,7 @@ namespace ST.Core
             PlayerSettings.resizableWindow = snapshot.resizableWindow;
         }
 
-        /// <summary>把工程 UI/BuildAsset/Splash 下的源图同步到 StreamingAssets 根目录，供闪屏运行时读取。</summary>
+        /// <summary>把工程 UI/Internal/Splash 下的源图同步到 StreamingAssets 根目录，供闪屏运行时读取。</summary>
         static void SyncSplashTextures()
         {
             RemoveLegacySplashDir();

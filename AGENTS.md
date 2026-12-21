@@ -52,7 +52,7 @@
 - Core 只暴露热更状态快照、事件和重试入口。面板脚本和静态 prefab 以模板工程 `Resources/Internal/Launch` 为唯一运行时来源，`art/ui` 不保留重复 prefab；`SplashModule` 只按固定 `Resources` 路径实例化和销毁通用 `GameObject`，不得让 `com.spacetime.core` 引用项目面板类型、`LoginModule` 或其他业务 UI 类型。
 - 面板预制体、字体、背景和材质源资源统一位于 `art/ui/Assets/UI/PanelUI`，通过现有 `project/Assets/UI` 外链供编辑器加载；`UIBuilder` 扫描该普通目录并按预制体文件名生成 `ui/prefab/<小写文件名>` Bundle。Editor 直接按 `UI/PanelUI/<模块>` 逻辑路径加载，运行时继续使用 `ui/prefab/`，不依赖 Unity `Resources` 目录。
 - 资源更新面板属于 APK、IPA 内置的 LaunchShell 静态资源，固定在 `Resources/Internal/Launch/ResourceUpdatePanel`，不进入 `BuildRes`、CDN 或 `version_N` 上传。面板在更新阶段为 `Idle` 时隐藏，进入检查、下载、配置表重载或 Shader 预热后显示；只有 Update 编排阶段的失败可通过 `LaunchModule.RetryResourceHotUpdate()` 重试，后续启动阶段失败只显示具体错误。
-- LaunchShell 更新面板保留参考工程 `ShellProgressPanel` 的底部进度条布局，但运行时不再绑定 `dr_btn_08.png`、`dr_btn_09.png`，两张源图仅保存在模板工程 `BuildAsset/Launch`。根 Canvas 保持透明，只保留透明全屏射线阻挡层，不添加全屏背景 Image；失败时再激活独立 `ErrorRoot`。
+- LaunchShell 更新面板保留参考工程 `ShellProgressPanel` 的底部进度条布局，但运行时不再绑定 `dr_btn_08.png`、`dr_btn_09.png`，两张源图仅保存在模板工程 `Internal/Launch`。根 Canvas 保持透明，只保留透明全屏射线阻挡层，不添加全屏背景 Image；失败时再激活独立 `ErrorRoot`。
 - Android、iOS 资源热更正式启动先播放 `SplashPanel` 的两张闪屏，再露出 `LaunchShellBackgroundPanel`，Update 节点开始后由 `ResourceUpdatePanel` 显示下载进度。顺序固定为闪屏 30500、加载背景 30000、进度面板 31000，未播完闪屏时不得提前露出加载背景。
 - `LaunchShellBackgroundPanel` 当前不包含全屏背景贴图，不再要求随包提供 `launch_background.png`；根节点继续全屏拉伸并挂 `UIBreakSafeArea`，允许向刘海和挖孔两侧扩展。当前不接入 `login.mp4`、VideoPlayer、本地视频服务或版本点击调试入口。
 - 下载面板与 `LoginFormalPanel` 左下角使用同一版本格式 `v<客户端版本>  r<目标资源版本>-<当前生效资源版本>`，例如 `v0.0.53  r2-1`；目标版本未确定时只显示 `r<当前版本>`，全部使用整数，不显示参考工程的文件列表配置小数后缀。文本保持纯展示，不添加点击事件或从登录界面触发资源更新。

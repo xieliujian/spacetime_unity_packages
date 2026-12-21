@@ -25,8 +25,8 @@ Assets/Resources/Internal/Splash/SplashPanel.prefab      面板预制体
 Assets/Resources/Internal/Launch/LaunchShellBackgroundPanel.prefab 热更启动背景（模板工程提供）
 Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab 资源更新面板（模板工程提供）
 Assets/Resources/Internal/Launch/Font/fzhjt.ttf 进度面板运行时中文字体
-Assets/UI/BuildAsset/Splash/lingren_sdk_logo_cg2.png     第一张源图（健康游戏忠告）
-Assets/UI/BuildAsset/Splash/lingren_base_splash_icon.png 第二张源图（发行商 logo）
+Assets/UI/Internal/Splash/lingren_sdk_logo_cg2.png     第一张源图（健康游戏忠告）
+Assets/UI/Internal/Splash/lingren_base_splash_icon.png 第二张源图（发行商 logo）
 Assets/StreamingAssets/                                  构建同步产物，不进版本库
 ~~~
 
@@ -101,7 +101,7 @@ Editor 在 `Open` 开始处直接返回，不会创建背景或资源更新面�
 
 ## 构建期同步
 
-PlayerBuilder.BuildWindows 在 BuildPlayer 之前，把 Assets/UI/BuildAsset/Splash 下清单内的 png 复制到 Assets/StreamingAssets 根目录，Unity 会把这些文件原样带进 game_Data/StreamingAssets。复制清单来自 SplashDefine.s_TextureFiles，和预制体上的 m_LogoPaths 共用同一份配置。
+PlayerBuilder.BuildWindows 在 BuildPlayer 之前，把 Assets/UI/Internal/Splash 下清单内的 png 复制到 Assets/StreamingAssets 根目录，Unity 会把这些文件原样带进 game_Data/StreamingAssets。复制清单来自 SplashDefine.s_TextureFiles，和预制体上的 m_LogoPaths 共用同一份配置。
 
 同一次构建还会关闭 Unity 内置闪屏，日志里可以看到 Splash=False。
 
@@ -117,7 +117,7 @@ client/project/Assets/StreamingAssets/ 是产物目录，已加入 .gitignore。
 
 ## 替换与重建
 
-替换贴图时改 Assets/UI/BuildAsset/Splash 下的同名 png 即可，文件名要和预制体里的 m_LogoPaths 对应。
+替换贴图时改 Assets/UI/Internal/Splash 下的同名 png 即可，文件名要和预制体里的 m_LogoPaths 对应。
 
 调整张数或时长有两种方式。
 
