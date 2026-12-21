@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Globalization;
 using ST.Core.ResourceHotUpdate;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
