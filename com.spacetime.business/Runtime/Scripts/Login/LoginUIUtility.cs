@@ -1,11 +1,10 @@
 ﻿using System.Collections.Generic;
 using ST.Core;
-using ST.Core.Logging;
+using ST.Core.UI;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using TMPro;
-using UnityEngine.TextCore.LowLevel;
 
 namespace ST.Business.Login
 {
@@ -15,8 +14,6 @@ namespace ST.Business.Login
     /// </summary>
     public static class LoginUIUtility
     {
-        static Font s_Font; // 缓存登录界面字体
-        static TMP_FontAsset s_TmpFont; // 缓存运行时生成的 TMP 字体
         static readonly List<OutlineMaterialEntry> s_OutlineMaterials = new List<OutlineMaterialEntry>(4); // 描边材质缓存
         static Sprite s_CircleSprite; // 缓存圆形 Sprite
         static Sprite s_WhiteSprite; // 缓存纯白 Sprite
@@ -320,11 +317,11 @@ namespace ST.Business.Login
                 return;
             }
 
-            bool isChanged = !ReferenceEquals(s_Font, font);
-            s_Font = font;
+            Font currentFont = TMPFontUtility.GetFont();
+            bool isChanged = !ReferenceEquals(currentFont, font);
+            TMPFontUtility.SetFont(font);
             if (isChanged)
             {
-                s_TmpFont = null;
                 s_OutlineMaterials.Clear();
             }
         }
@@ -333,50 +330,8 @@ namespace ST.Business.Login
         /// <returns>可用于 TMP 文本的字体资产。</returns>
         public static TMP_FontAsset GetTmpFont()
         {
-            bool hasFont = s_TmpFont != null;
-            if (hasFont)
-            {
-                return s_TmpFont;
-            }
-
-            Font font = GetFont();
-            bool isFontNull = font == null;
-            if (isFontNull)
-            {
-                TMP_FontAsset missingFontAsset = GetDefaultTmpFont("登录界面源字体为空");
-                return missingFontAsset;
-            }
-
-            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA,
-                2048, 2048, AtlasPopulationMode.Dynamic, true);
-            bool isAssetNull = fontAsset == null;
-            if (isAssetNull)
-            {
-                TMP_FontAsset fallbackAsset = GetDefaultTmpFont("TMP_FontAsset.CreateFontAsset 返回空");
-                return fallbackAsset;
-            }
-
-            fontAsset.name = "fzhjtTmpRuntime";
-            s_TmpFont = fontAsset;
-            return s_TmpFont;
-        }
-
-        /// <summary>动态字体创建失败时回退到 TMP 默认字体，保证文字仍然可见。</summary>
-        /// <param name="reason">失败原因，写入日志便于排查。</param>
-        /// <returns>TMP 默认字体，未导入 TMP 资源时可能为空。</returns>
-        static TMP_FontAsset GetDefaultTmpFont(string reason)
-        {
-            TMP_FontAsset defaultFont = TMP_Settings.defaultFontAsset;
-            bool isDefaultNull = defaultFont == null;
-            if (isDefaultNull)
-            {
-                STLogger.LogErrorF("登录界面 TMP 字体不可用：{0}，且未找到 TMP 默认字体。", reason);
-                return null;
-            }
-
-            STLogger.LogWarningF("登录界面 TMP 字体不可用：{0}，改用 TMP 默认字体。", reason);
-            s_TmpFont = defaultFont;
-            return s_TmpFont;
+            TMP_FontAsset fontAsset = TMPFontUtility.GetTmpFont();
+            return fontAsset;
         }
 
         /// <summary>按颜色与宽度获取描边材质，相同组合只创建一次，保持 TMP 批处理。</summary>
@@ -469,21 +424,8 @@ namespace ST.Business.Login
         /// <returns>可用于 UGUI Text 的字体。</returns>
         public static Font GetFont()
         {
-            bool hasFont = s_Font != null;
-            if (hasFont)
-            {
-                return s_Font;
-            }
-
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            bool isFontNull = font == null;
-            if (isFontNull)
-            {
-                STLogger.LogError("登录界面字体未配置，且内置字体加载失败。");
-            }
-
-            s_Font = font;
-            return s_Font;
+            Font font = TMPFontUtility.GetFont();
+            return font;
         }
 
         /// <summary>获取指定圆角的九宫格 Sprite，同半径只生成一次。</summary>
