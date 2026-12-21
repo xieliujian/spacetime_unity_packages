@@ -20,13 +20,13 @@ protected override void CollectBusinessModules(List<ILogicModule> modules)
 
 ## 面板路径
 
-默认面板路径为 `UI/prefab/`，对应工程 `Assets/UI/prefab/GMBoxPanel.prefab`。如果工程的 `IResourceConfig.editorPathPrefix` 不同，在启动时覆盖：
+默认编辑器面板路径为 `Resources/PanelUI/Debug/`，对应 `Assets/Resources/PanelUI/Debug/GMBoxPanel.prefab`；运行时 Bundle 路径仍为 `ui/prefab/`。如果工程的 `IResourceConfig.editorPathPrefix` 不同，在启动时覆盖：
 
 ```csharp
 GMModule.S.ConfigurePanel("UI/prefab/", "GMBoxPanel");
 ```
 
-预制体源文件位于 `client/art/ui/Assets/UI/prefab/GMBoxPanel.prefab`，运行时工程需要复制或打包到面板路径。
+预制体源文件位于 `client/art/ui/Assets/Resources/PanelUI/Debug/GMBoxPanel.prefab`，运行时由 `UIBuilder` 按文件名打包为 `ui/prefab/gmboxpanel`。
 
 ## 表加载
 

@@ -20,8 +20,8 @@ namespace ST.Core
         /// <summary>UI 资源根目录。</summary>
         const string UI_ROOT = "Assets/UI";
 
-        /// <summary>不参与 UI 打包的构建资源目录，存放应用图标与闪屏源图。</summary>
-        const string UI_BUILD_ASSET_DIR = "Assets/UI/BuildAsset";
+        /// <summary>面板预制体与面板运行资源根目录。</summary>
+        const string PANEL_UI_ROOT = "Assets/Resources/PanelUI";
 
         /// <summary>图集产物目录。</summary>
         const string UI_ATLAS_DIR = "Assets/UI/Atlas";
@@ -77,7 +77,7 @@ namespace ST.Core
             return spriteCount;
         }
 
-        /// <summary>把 prefab 里的散图 sprite 换成同名图集 sprite。</summary>
+        /// <summary>把 PanelUI 预制体里的散图 sprite 换成同名图集 sprite。</summary>
         /// <returns>发生变更的 prefab 数量。</returns>
         static int RebindPrefabSprites()
         {
@@ -88,30 +88,18 @@ namespace ST.Core
                 return 0;
             }
 
-            bool isRootMissing = !AssetDatabase.IsValidFolder(UI_ROOT);
+            bool isRootMissing = !AssetDatabase.IsValidFolder(PANEL_UI_ROOT);
             if (isRootMissing)
             {
                 return 0;
             }
 
-            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { UI_ROOT });
+            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { PANEL_UI_ROOT });
             int changedCount = 0;
             for (int i = 0; i < guids.Length; ++i)
             {
                 string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
                 if (string.IsNullOrEmpty(assetPath))
-                {
-                    continue;
-                }
-
-                bool isAtlasPrefab = assetPath.StartsWith(UI_ATLAS_DIR + "/", StringComparison.Ordinal);
-                if (isAtlasPrefab)
-                {
-                    continue;
-                }
-
-                bool isBuildAsset = assetPath.StartsWith(UI_BUILD_ASSET_DIR + "/", StringComparison.Ordinal);
-                if (isBuildAsset)
                 {
                     continue;
                 }
@@ -253,34 +241,22 @@ namespace ST.Core
             return isChanged;
         }
 
-        /// <summary>给 Assets/UI 下的 prefab 设置 ui/ 前缀的 Bundle 名。</summary>
+        /// <summary>给 Assets/Resources/PanelUI 下的 prefab 设置 ui/prefab 前缀的 Bundle 名。</summary>
         /// <returns>实际发生变更的数量。</returns>
         static int AssignPrefabBundleNames()
         {
-            bool isRootMissing = !AssetDatabase.IsValidFolder(UI_ROOT);
+            bool isRootMissing = !AssetDatabase.IsValidFolder(PANEL_UI_ROOT);
             if (isRootMissing)
             {
                 return 0;
             }
 
-            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { UI_ROOT });
+            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { PANEL_UI_ROOT });
             int changedCount = 0;
             for (int i = 0; i < guids.Length; ++i)
             {
                 string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
                 if (string.IsNullOrEmpty(assetPath))
-                {
-                    continue;
-                }
-
-                bool isAtlasPrefab = assetPath.StartsWith(UI_ATLAS_DIR + "/", StringComparison.Ordinal);
-                if (isAtlasPrefab)
-                {
-                    continue;
-                }
-
-                bool isBuildAsset = assetPath.StartsWith(UI_BUILD_ASSET_DIR + "/", StringComparison.Ordinal);
-                if (isBuildAsset)
                 {
                     continue;
                 }
@@ -296,15 +272,14 @@ namespace ST.Core
             return changedCount;
         }
 
-        /// <summary>把 prefab 路径换算成 ui/ 前缀的小写 Bundle 名。</summary>
-        /// <param name="assetPath">Assets/UI 下的 prefab 路径。</param>
+        /// <summary>把 PanelUI 预制体路径换算成运行时兼容的 ui/prefab 小写 Bundle 名。</summary>
+        /// <param name="assetPath">Assets/Resources/PanelUI 下的 prefab 路径。</param>
         /// <returns>Bundle 名。</returns>
         static string BuildPrefabBundleName(string assetPath)
         {
-            string relativePath = assetPath.Substring(UI_ROOT.Length + 1);
-            string withoutExtension = Path.ChangeExtension(relativePath, null);
-            string normalizedPath = withoutExtension.Replace('\\', '/').ToLowerInvariant();
-            string bundleName = BuildDefine.PREFIX_UI + normalizedPath;
+            string fileName = Path.GetFileNameWithoutExtension(assetPath);
+            string normalizedName = fileName.ToLowerInvariant();
+            string bundleName = BuildDefine.PREFIX_UI + "prefab/" + normalizedName;
             return bundleName;
         }
 

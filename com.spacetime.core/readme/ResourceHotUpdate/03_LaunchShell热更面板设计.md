@@ -88,7 +88,7 @@ canRetry
 client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab
 ```
 
-`SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态来源保存在 `client/art/ui/Assets/UI/prefab/ResourceUpdatePanel.prefab`，占位脚本与真实 `ResourceUpdatePanel.cs` 使用同一 GUID，构建器为 `ArtUI.Editor.ResourceUpdatePanelStaticBuilder`。
+`SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态构建器的输出路径为 `client/art/ui/Assets/Resources/PanelUI/LaunchShell/ResourceUpdatePanel.prefab`，运行时唯一副本仍保存为 `client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab`；占位脚本与真实 `ResourceUpdatePanel.cs` 使用同一 GUID。
 
 Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏背景，并创建进度面板。该背景复制参考工程 `ShellPanelNew/frame0.png`，使用全屏拉伸根节点、`UIBreakSafeArea`、一个 `RawImage` 和 `AspectRatioFitter.EnvelopeParent` 按 `2340:1080` 铺满并覆盖刘海两侧。闪屏 sortingOrder 为 30500，背景为 30000，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 

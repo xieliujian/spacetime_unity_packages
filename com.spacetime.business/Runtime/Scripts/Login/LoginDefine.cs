@@ -7,7 +7,7 @@
     {
         // UI Bundle 路径
 #if UNITY_EDITOR
-        public const string PANEL_PATH = "UI/prefab/"; // 编辑器面板目录
+        public const string PANEL_PATH = "Resources/PanelUI/LoginPanel/"; // 编辑器面板目录
 #else
         public const string PANEL_PATH = "ui/prefab/"; // 运行时面板 Bundle 目录
 #endif
