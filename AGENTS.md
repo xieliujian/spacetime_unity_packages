@@ -50,7 +50,7 @@
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
 - 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
 - Core 只暴露热更状态快照、事件和重试入口。面板脚本和静态 prefab 以模板工程 `Resources/Internal/Launch` 为唯一运行时来源，`art/ui` 不保留重复 prefab；`SplashModule` 只按固定 `Resources` 路径实例化和销毁通用 `GameObject`，不得让 `com.spacetime.core` 引用项目面板类型、`LoginModule` 或其他业务 UI 类型。
-- 面板预制体、字体、背景和材质源资源统一位于 `art/ui/Assets/UI/PanelUI`，通过现有 `project/Assets/UI` 外链供编辑器加载；`UIBuilder` 扫描该普通目录并按预制体文件名生成 `ui/prefab/<小写文件名>` Bundle。Editor 直接按 `UI/PanelUI/<模块>` 逻辑路径加载，运行时继续使用 `ui/prefab/`，不依赖 Unity `Resources` 目录。
+- 面板预制体和面板专用材质位于 `art/ui/Assets/UI/PanelUI`，共享字体位于 `art/ui/Assets/UI/Font`，全屏背景位于 `art/ui/Assets/UI/Texture/bg`，通过现有 `project/Assets/UI` 外链供编辑器加载。`UIBuilder` 按预制体文件名生成 `ui/prefab/<小写文件名>` Bundle，字体资产通过显式 `ui/font/<字体名>` Bundle 收集；Editor 直接按 `UI/PanelUI/<模块>` 逻辑路径加载，运行时继续使用 Bundle 路径，不依赖 Unity `Resources` 目录。
 - 资源更新面板属于 APK、IPA 内置的 LaunchShell 静态资源，固定在 `Resources/Internal/Launch/ResourceUpdatePanel`，不进入 `BuildRes`、CDN 或 `version_N` 上传。面板在更新阶段为 `Idle` 时隐藏，进入检查、下载、配置表重载或 Shader 预热后显示；只有 Update 编排阶段的失败可通过 `LaunchModule.RetryResourceHotUpdate()` 重试，后续启动阶段失败只显示具体错误。
 - LaunchShell 更新面板保留参考工程 `ShellProgressPanel` 的底部进度条布局，但运行时不再绑定 `dr_btn_08.png`、`dr_btn_09.png`，两张源图仅保存在模板工程 `Internal/Launch`。根 Canvas 保持透明，只保留透明全屏射线阻挡层，不添加全屏背景 Image；失败时再激活独立 `ErrorRoot`。
 - Android、iOS 资源热更正式启动先播放 `SplashPanel` 的两张闪屏，再露出 `LaunchShellBackgroundPanel`，Update 节点开始后由 `ResourceUpdatePanel` 显示下载进度。顺序固定为闪屏 30500、加载背景 30000、进度面板 31000，未播完闪屏时不得提前露出加载背景。
