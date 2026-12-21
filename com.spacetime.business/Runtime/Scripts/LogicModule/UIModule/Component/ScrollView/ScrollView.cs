@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using ST.Core;
 using ST.Core.Logging;
 using UnityEngine;
@@ -99,9 +98,6 @@ namespace ST.Business.GM
 
         /// <summary>列表项刷新回调。</summary>
         public CellUpdateDelegate onCellUpdate;
-
-        /// <summary>开始拖动时触发，供 UI 音效模块统一播放滑动音。</summary>
-        public static event Action onDragForSound;
 
         /// <summary>已创建的列表项。</summary>
         readonly List<GameObject> m_Cells = new List<GameObject>(CommonDefine.s_ListConst_32);
@@ -278,7 +274,7 @@ namespace ST.Business.GM
             bool needPlaySound = isActive && isEnabled && canDrag;
             if (needPlaySound)
             {
-                onDragForSound?.Invoke();
+                UISoundEvent.NotifyScrollDrag();
             }
         }
 

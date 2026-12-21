@@ -49,7 +49,8 @@
 - `FileMgr`、`ResourceModule`、AssetBundle 依赖数据库、`TableModule` 和 Shader 重载必须使用同一逻辑路径与外部清单策略。当前范围只加载独立 AssetBundle；既有数据库解析能力可以保留，但热更运行时不得要求或生成 Redirect 映射。
 - 热更失败不得删除或破坏已验证成功的文件。单文件恢复、磁盘写入失败、清单写入失败和重载失败都要记录明确错误，并保留可重试状态。
 - 运行时代码不得以热更新为由使用 `new GameObject`、`AddComponent` 或等价方式生成静态 UI。热更状态、进度、错误和重试操作由 LaunchShell 阶段的 prefab 热更面板展示，节点和静态组件直接制作在预制体中。
-- Core 只暴露热更状态快照、事件和重试入口。面板脚本和静态 prefab 以模板工程 `Resources/Internal/Launch` 为唯一运行时来源，`art/ui` 不保留重复 prefab；`SplashModule` 只按固定 `Resources` 路径实例化和销毁通用 `GameObject`，不得让 `com.spacetime.core` 引用项目面板类型、`LoginModule` 或其他业务 UI 类型。
+- Core 通过 `ST.Core.Launch.ResourceUpdatePanel` 展示热更状态快照、事件、错误和重试入口；该面板位于 `art/ui/Assets/UI/PanelUI/LaunchShell` 的静态 prefab 由模板工程同步到 `Resources/Internal/Launch`，`art/ui` 不保留重复 prefab。`SplashModule` 只按固定 `Resources` 路径实例化和销毁通用 `GameObject`，不得让 `com.spacetime.core` 引用项目面板类型、`LoginModule` 或其他业务 UI 类型。
+- `AudioModule` 位于 `com.spacetime.core/Runtime/Scripts/Module/Audio`，按主流程、定义、事件和银行加载拆分为 `partial`。Core 只依赖 `IAudioBackend`，FMOD 实现由模板工程的 `FMODAudioBackend` 注入；UI 滚动音效用 `UISoundEvent` 桥接，Core 不得直接引用 `FMODUnity` 或 `ST.Business.*`。
 - 面板预制体位于 `art/ui/Assets/UI/PanelUI`，UI 扩展材质位于 `art/ui/Assets/UI/Extend/Material`，共享字体位于 `art/ui/Assets/UI/Font`，全屏背景位于 `art/ui/Assets/UI/Texture/bg`，通过现有 `project/Assets/UI` 外链供编辑器加载。`UIBuilder` 按预制体文件名生成 `ui/prefab/<小写文件名>` Bundle，扫描 `Extend` 将其中资源统一归入 `ui/extend` Bundle，字体资产通过显式 `ui/font/<字体名>` Bundle 收集；Editor 直接按 `UI/PanelUI/<模块>` 逻辑路径加载，运行时继续使用 Bundle 路径，不依赖 Unity `Resources` 目录。
 - 每个图集源目录维护 `<图集名>SpritesData.asset` 与 `.meta`。`UIBuilder.Prepare` 会按当前源 PNG 自动刷新源清单，再从打包后的 Atlas PNG 生成图集版清单、写回源清单并生成 `<图集名>Atlas.prefab`，将源清单与 Atlas Prefab 一并归入 `ui/atlas/<图集名>` Bundle；构建脚本负责在打包后还原仓库里的源清单和 `.meta`。运行时通过 `SpritesData.Find` 或 `SpritesHandler.SetSprite` 按名称取得图集 Sprite 与材质。
 - 资源更新面板属于 APK、IPA 内置的 LaunchShell 静态资源，固定在 `Resources/Internal/Launch/ResourceUpdatePanel`，不进入 `BuildRes`、CDN 或 `version_N` 上传。面板在更新阶段为 `Idle` 时隐藏，进入检查、下载、配置表重载或 Shader 预热后显示；只有 Update 编排阶段的失败可通过 `LaunchModule.RetryResourceHotUpdate()` 重试，后续启动阶段失败只显示具体错误。
@@ -57,7 +58,7 @@
 - Android、iOS 资源热更正式启动先播放 `SplashPanel` 的两张闪屏，再露出 `LaunchShellBackgroundPanel`，Update 节点开始后由 `ResourceUpdatePanel` 显示下载进度。顺序固定为闪屏 30500、加载背景 30000、进度面板 31000，未播完闪屏时不得提前露出加载背景。
 - `LaunchShellBackgroundPanel` 当前不包含全屏背景贴图，不再要求随包提供 `launch_background.png`；根节点继续全屏拉伸并挂 `UIBreakSafeArea`，允许向刘海和挖孔两侧扩展。当前不接入 `login.mp4`、VideoPlayer、本地视频服务或版本点击调试入口。
 - 下载面板与 `LoginFormalPanel` 左下角使用同一版本格式 `v<客户端版本>  r<目标资源版本>-<当前生效资源版本>`，例如 `v0.0.53  r2-1`；目标版本未确定时只显示 `r<当前版本>`，全部使用整数，不显示参考工程的文件列表配置小数后缀。文本保持纯展示，不添加点击事件或从登录界面触发资源更新。
-- `ResourceUpdatePanel` 的 TMP 中文字体源文件随 APK 内置在 `Resources/Internal/Launch/Font`，不得依赖工程外字体资产；修改共享 TMP 描边顶点逻辑时必须保留旧实现注释并使用正确子网格索引，避免缺字或多材质刷新时越界。
+- `ResourceUpdatePanel` 的 Core 视图按生命周期、定义、进度、进度动画、显隐与重试拆分为 `partial`，依赖 Core 的 `LanguageTextTable` 与 `TMPFontUtility`。中文字体源文件随 APK 内置在 `Resources/Internal/Launch/Font`，不得依赖工程外字体资产；修改共享 TMP 描边顶点逻辑时必须保留旧实现注释并使用正确子网格索引，避免缺字或多材质刷新时越界。
 - LaunchShell 热更流程只允许 Android、iOS 的非 Editor 正式启动链路执行。Unity Editor、Windows 本地程序和本地测试工具必须绕过远端入口、更新状态、下载与热更面板，启动前由外部工具拉取最新资源并直接加载编辑器资源或本地 `BuildRes`。
 - 资源热更启用策略必须结合编译平台、构建类型和项目资源配置，不能仅凭本地工具也能读取的普通开关决定。Editor 应无条件关闭。
 - 参考工程 `ShellProgressPanel` 只用于参考进度、提示、百分比和错误信息的组织方式。禁止复制 `SoulEngine`、`SoulMonoBehaviour`、运行时添加 `GraphicRaycaster` 和隐藏多次点击展开详情等实现。

@@ -22,7 +22,7 @@
 | --- | --- |
 | `com.spacetime.core` | `ResourceUpdateModule` 维护状态机、进度、错误、版本和重试入口，不引用业务 UI 或预制体 |
 | `com.spacetime.core` 启动展示入口 | `SplashModule` 按固定 `Resources` 路径实例化独立面板并管理隐藏和销毁；`ReloadResNode`、`CompileShaderNode` 转发启动阶段，Core 不引用项目面板类型 |
-| 模板工程面板脚本 | `ResourceUpdatePanel` 订阅 `LaunchModule` 快照和重试入口，刷新静态 prefab 上的 TMP 文本与进度节点，不执行下载或文件操作 |
+| `com.spacetime.core` 启动面板 | `ResourceUpdatePanel` 位于 `Module/Launch/View` 并按 `partial` 拆分，订阅 `LaunchModule` 快照和重试入口，刷新静态 prefab 上的 TMP 文本与进度节点，不执行下载或文件操作 |
 | 项目 UI 资源 | prefab 中直接制作面板节点、布局、按钮和文本，序列化绑定脚本字段；面板随 APK、IPA 内置，不进入热更清单 |
 | 模板工程与 `art/ui` | 模板工程注入 Android 运行提供器；`art/ui` 保存静态 prefab 来源和构建器，模板工程 `Resources` 保存运行副本 |
 
@@ -88,11 +88,11 @@ canRetry
 client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab
 ```
 
-`SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态构建器的输出路径为 `client/art/ui/Assets/UI/PanelUI/LaunchShell/ResourceUpdatePanel.prefab`，运行时唯一副本仍保存为 `client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab`；占位脚本与真实 `ResourceUpdatePanel.cs` 使用同一 GUID。
+`SplashModule` 使用资源键 `Internal/Launch/ResourceUpdatePanel` 加载。静态构建器的输出路径为 `client/art/ui/Assets/UI/PanelUI/LaunchShell/ResourceUpdatePanel.prefab`，运行时唯一副本仍保存为 `client/project/Assets/Resources/Internal/Launch/ResourceUpdatePanel.prefab`；Prefab 直接引用 Core 中 `ResourceUpdatePanel` 的稳定脚本 GUID，不再维护 UI 工程占位脚本。
 
 Android 热更启用时，`SplashModule` 在闪屏下方准备独立的 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 静态全屏面板，并创建进度面板。该面板当前不包含全屏背景贴图，保留全屏拉伸根节点和 `UIBreakSafeArea` 以兼容后续背景资源接入。闪屏 sortingOrder 为 30500，背景面板为 30000，进度面板为 31000。当前不接入 `login.mp4`、VideoPlayer 或本地视频服务。
 
-重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 复制到 `client/project/Assets/Resources/Internal/Launch/`。两侧 prefab 由各自 Unity 工程维护 `.meta` GUID，业务脚本占位组件仍保持同一 GUID。
+重建时在 `client/art/ui` 执行 `-executeMethod ArtUI.Editor.ResourceUpdatePanelStaticBuilder.BuildFromCommandLine`，构建器会回读校验全部字段；通过后把生成的 prefab 复制到 `client/project/Assets/Resources/Internal/Launch/`。两侧 prefab 由各自 Unity 工程维护 `.meta` GUID，组件脚本统一指向 Core 的 `ResourceUpdatePanel`。
 
 Jenkins 干净工作区中的 `Assets/UI` 不保证存在美术工程 junction。因此当前运行时只需要在 `Resources/Internal/Launch` 内置 `Font/fzhjt.ttf` 及其 `.meta`；`dr_btn_08.png`、`dr_btn_09.png` 仅作为 `Internal/Launch` 下的静态制作源图，不参与运行时打包。
 
@@ -124,7 +124,7 @@ ResourceUpdatePanel
 
 静态 prefab 以可见状态保存并带一组 70% 的预览数据供编辑器检查，运行时 `ResourceUpdatePanel.Awake()` 先清零预览进度再隐藏，随后只由快照驱动显示。文件数、字节、百分比和速度仅在显示值变化时格式化，阶段和进度不会因重复快照无条件重建 TMP 文本。
 
-预制体由 UI 工程制作并同步到项目资源。占位脚本位于 `client/art/ui/Assets/EmptyScript/ResourceUpdatePanel.cs`，与真实脚本同名、同命名空间、同 GUID。
+预制体由 UI 工程制作并同步到项目资源。`ResourceUpdatePanel`、启动语言表 `LanguageTextTable` 和运行时 `TMPFontUtility` 均位于 Core，UI 工程直接引用 Core 程序集并使用稳定脚本 GUID。
 
 ## 交互
 
