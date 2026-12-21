@@ -26,6 +26,9 @@ namespace ST.Core
         /// <summary>图集产物目录。</summary>
         const string UI_ATLAS_DIR = "Assets/UI/Atlas";
 
+        /// <summary>图集源资源目录。</summary>
+        const string UI_ATLAS_RESOURCES_DIR = "Assets/UI/AtlasResources";
+
         /// <summary>UI 普通纹理目录。</summary>
         const string UI_TEXTURE_DIR = "Assets/UI/Texture";
 
@@ -51,15 +54,30 @@ namespace ST.Core
             int slicedSpriteCount;
             int atlasSpriteCount = CountAtlasSprites(out slicedSpriteCount);
             int reboundCount = RebindPrefabSprites();
+            int sourceSpriteDataCount;
+            int atlasSpriteDataCount;
+            int atlasPrefabCount;
+            SpritesDataBuilder.RefreshAllForBuild(out sourceSpriteDataCount, out atlasSpriteDataCount,
+                out atlasPrefabCount);
+            bool isAtlasDataSynced = atlasSpriteDataCount == atlasPrefabCount;
+            if (!isAtlasDataSynced)
+            {
+                string error = string.Format(
+                    "UI 准备失败：图集数据 {0} 个，Atlas Prefab {1} 个，两者数量不一致。",
+                    atlasSpriteDataCount, atlasPrefabCount);
+                context.AddError(error);
+            }
+
             int prefabCount = AssignPrefabBundleNames();
             int atlasCount = AssignAtlasBundleNames();
             int textureCount = AssignTextureBundleNames();
             int extendCount = AssignExtendBundleNames();
             string message = string.Format(
-                "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），重绑 prefab {2} 个，" +
-                "命名 prefab {3} 个，命名图集 {4} 个，命名纹理 {5} 个，命名扩展资源 {6} 个。",
-                atlasSpriteCount, slicedSpriteCount, reboundCount, prefabCount, atlasCount, textureCount,
-                extendCount);
+                "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），源图集数据 {2} 个，图集数据 {3} 个，" +
+                "Atlas Prefab {4} 个，重绑 prefab {5} 个，命名 prefab {6} 个，命名图集 {7} 个，" +
+                "命名纹理 {8} 个，命名扩展资源 {9} 个。",
+                atlasSpriteCount, slicedSpriteCount, sourceSpriteDataCount, atlasSpriteDataCount, atlasPrefabCount,
+                reboundCount, prefabCount, atlasCount, textureCount, extendCount);
             context.LogInfo(message);
         }
 
@@ -328,7 +346,8 @@ namespace ST.Core
                 assetPaths.Add(pngPath);
                 AddAtlasSibling(assetPaths, UI_ATLAS_DIR + "/" + atlasBaseName + ".mat");
                 AddAtlasSibling(assetPaths, UI_ATLAS_DIR + "/" + atlasBaseName + "Atlas.prefab");
-                AddAtlasSibling(assetPaths, UI_ATLAS_DIR + "/" + atlasBaseName + "SpritesData.asset");
+                AddAtlasSibling(assetPaths,
+                    UI_ATLAS_RESOURCES_DIR + "/" + atlasBaseName + "/" + atlasBaseName + "SpritesData.asset");
 
                 for (int j = 0; j < assetPaths.Count; ++j)
                 {
