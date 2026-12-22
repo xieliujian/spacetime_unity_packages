@@ -73,36 +73,53 @@ namespace ST.Core.ResourceHotUpdate
                 yield break;
             }
 
-            IResourceHotUpdateDownloadOperation operation = m_Downloader.Download(
-                m_Options.entryUrl,
-                tempPath,
-                k_MaxEntryBytes);
-            yield return operation;
-            bool succeeded = operation.isSuccess;
-            string operationError = operation.errorMessage;
-            operation.Dispose();
-            if (!succeeded)
+            ResourceHotUpdateError lastError = null;
+            string[] entryUrls = m_Options.entryUrls;
+            for (int index = 0; index < entryUrls.Length; index++)
             {
-                ResourceHotUpdateError downloadError = CreateDownloadError("入口下载失败", operationError);
+                IResourceHotUpdateDownloadOperation operation = m_Downloader.Download(
+                    entryUrls[index],
+                    tempPath,
+                    k_MaxEntryBytes);
+                yield return operation;
+                bool succeeded = operation.isSuccess;
+                string operationError = operation.errorMessage;
+                operation.Dispose();
+                if (!succeeded)
+                {
+                    lastError = CreateDownloadError("入口下载失败", operationError);
+                    TryDeleteTemp(tempPath);
+                    continue;
+                }
+
+                byte[] entryBytes = null;
+                bool read = TryReadTempBytes(tempPath, k_MaxEntryBytes, out entryBytes, out ResourceHotUpdateError readError);
                 TryDeleteTemp(tempPath);
-                NotifyEntry(callback, false, null, downloadError);
-                yield break;
+                if (!read)
+                {
+                    lastError = readError;
+                    continue;
+                }
+
+                bool parsed = ResourceHotUpdateProtocol.TryParseVersionEntry(
+                    entryBytes,
+                    out ResourceVersionEntry entry,
+                    out ResourceHotUpdateError parseError);
+                if (parsed)
+                {
+                    NotifyEntry(callback, true, entry, null);
+                    yield break;
+                }
+
+                lastError = parseError;
             }
 
-            byte[] entryBytes = null;
-            bool read = TryReadTempBytes(tempPath, k_MaxEntryBytes, out entryBytes, out error);
-            TryDeleteTemp(tempPath);
-            if (!read)
+            if (lastError == null)
             {
-                NotifyEntry(callback, false, null, error);
-                yield break;
+                lastError = CreateDownloadError("入口下载失败", "没有可用入口");
             }
 
-            bool parsed = ResourceHotUpdateProtocol.TryParseVersionEntry(
-                entryBytes,
-                out ResourceVersionEntry entry,
-                out error);
-            NotifyEntry(callback, parsed, entry, error);
+            NotifyEntry(callback, false, null, lastError);
         }
 
         /// <summary>

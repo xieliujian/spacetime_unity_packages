@@ -47,8 +47,8 @@
 - `ResourceUpdatePlanner`：根据包内、外存和服务端提示生成下载、清理和保留计划，使用传入的 `ResourceUpdatePlan` 复用容器。
 - `ResourceExternalFileStore`：管理外存清单追加、稳定整理、单文件 `WritingBin.txt` 事务和启动恢复。
 - `ResourceHotUpdateResolvePolicy`：接入 `FileMgr`，只允许当前有效外存清单中的文件覆盖包内资源，并在正式文件缺失时回退。
-- `ResourceHotUpdateOptions`：接收项目层注入的完整 `entryUrl`、资源根、临时根、请求总超时和解压上限；Core 不写死内网 IP。
-- `ResourceHotUpdateBootstrap`：下载并严格解析 `VersionEntry` 与 `version_N/file_list.txt.zip`，失败时清理临时文件并返回稳定错误。
+- `ResourceHotUpdateOptions`：接收项目层注入的有序入口列表（首个为 `entryUrl`，备用入口进入 `fallbackEntryUrls`）、资源根、临时根、请求总超时和解压上限；Core 不写死内网 IP。
+- `ResourceHotUpdateBootstrap`：按候选顺序下载并严格解析 `VersionEntry`，本地入口失败后继续尝试下一个候选，选中后固定其基础地址再下载 `version_N/file_list.txt.zip`；失败时清理临时文件并返回稳定错误。
 - `IResourceHotUpdateDownloader`、`UnityWebRequestResourceHotUpdateDownloader`：以 `UnityWebRequest` 和 `DownloadHandlerFile` 流式落盘，监控下载上限并把初始化、网络和释放异常收敛为操作结果。
 - `ResourceHotUpdateFileInstaller`：执行传输大小与原始 MD5 校验、单成员 ZIP 解压、目标目录暂存、`WritingBin.txt` 事务提交、失败恢复和清理计划；测试覆盖替换失败取消标记及追加日志失败后的立即恢复。
 - `ResourceHotUpdateOrchestrator`：在单一主线程调度器中按 `maxConcurrentDownloads` 并行推进多个下载中的安装枚举器，每个文件下载完成后同步完成校验、暂存和 `WritingBin` 串行提交；发布值类型阶段快照，完成字节只在文件完整提交后增加。任一文件致命失败会中止并释放其它活动下载。

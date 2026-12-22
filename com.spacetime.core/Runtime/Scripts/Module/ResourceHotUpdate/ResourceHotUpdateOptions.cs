@@ -10,6 +10,9 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>项目打包配置提供的 VersionEntry 完整入口地址。</summary>
         public string entryUrl { get; }
 
+        /// <summary>按优先级排列的全部入口地址；最后一个通常为公网 COS 兜底入口。</summary>
+        public string[] entryUrls { get; }
+
         /// <summary>外存资源正式根目录，对应 FilePath.persistentDataPath4Res。</summary>
         public string resourceRootDirectory { get; }
 
@@ -50,6 +53,7 @@ namespace ST.Core.ResourceHotUpdate
         /// <param name="retryDelaySeconds">自动重试等待秒数，默认 1 秒。</param>
         /// <param name="maxConcurrentDownloads">最大并发下载文件数，默认 4。</param>
         /// <param name="enableShaderVariantCollectionWarmup">是否预热变体集合，默认 false。</param>
+        /// <param name="fallbackEntryUrls">主入口失败后依次尝试的备用入口，可为空。</param>
         public ResourceHotUpdateOptions(
             string entryUrl,
             string resourceRootDirectory,
@@ -60,9 +64,20 @@ namespace ST.Core.ResourceHotUpdate
             int fileRetryCount = 2,
             double retryDelaySeconds = 1d,
             int maxConcurrentDownloads = 4,
-            bool enableShaderVariantCollectionWarmup = false)
+            bool enableShaderVariantCollectionWarmup = false,
+            string[] fallbackEntryUrls = null)
         {
             ValidateEntryUrl(entryUrl);
+            int fallbackCount = fallbackEntryUrls == null ? 0 : fallbackEntryUrls.Length;
+            string[] resolvedEntryUrls = new string[fallbackCount + 1];
+            resolvedEntryUrls[0] = entryUrl;
+            for (int index = 0; index < fallbackCount; index++)
+            {
+                string fallbackEntryUrl = fallbackEntryUrls[index];
+                ValidateEntryUrl(fallbackEntryUrl);
+                resolvedEntryUrls[index + 1] = fallbackEntryUrl;
+            }
+
             if (string.IsNullOrWhiteSpace(resourceRootDirectory))
             {
                 throw new ArgumentException("resourceRootDirectory 不能为空", nameof(resourceRootDirectory));
@@ -106,6 +121,7 @@ namespace ST.Core.ResourceHotUpdate
             }
 
             this.entryUrl = entryUrl;
+            this.entryUrls = resolvedEntryUrls;
             this.resourceRootDirectory = resourceRootDirectory;
             this.tempRootDirectory = tempRootDirectory;
             this.requestTimeoutSeconds = requestTimeoutSeconds;

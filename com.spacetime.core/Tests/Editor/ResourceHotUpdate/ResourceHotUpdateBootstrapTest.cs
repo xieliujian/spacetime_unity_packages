@@ -64,6 +64,12 @@ namespace ST.Core.Tests
                 new ResourceHotUpdateOptions("ftp://host/entry.json", "res", "temp"));
             Assert.Throws<ArgumentException>(() =>
                 new ResourceHotUpdateOptions("http://user:pass@host/entry.json", "res", "temp"));
+            Assert.Throws<ArgumentException>(() =>
+                new ResourceHotUpdateOptions(
+                    "http://host/entry.json",
+                    "res",
+                    "temp",
+                    fallbackEntryUrls: new[] { "ftp://backup/entry.json" }));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 new ResourceHotUpdateOptions("http://host/entry.json", "res", "temp", packageVersion: -1));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -173,6 +179,48 @@ namespace ST.Core.Tests
             Assert.IsNotNull(callbackError);
             Assert.AreEqual(ResourceHotUpdateErrorCode.DownloadFailed, callbackError.code);
             Assert.IsFalse(File.Exists(Path.Combine(m_TempRoot, "entry.json.tmp")));
+        }
+
+        /// <summary>本地入口失败时必须按配置顺序请求下一个入口，并使用成功入口返回的基础地址。</summary>
+        [Test]
+        public void DownloadEntryFallsBackToCosAfterLocalFailure()
+        {
+            const string k_CosRoot =
+                "https://spacetime-game-template-res-cdn-1251962014.cos.ap-shanghai.myqcloud.com";
+            const string k_CosBaseUrl =
+                k_CosRoot + "/android";
+            string localEntryUrl = m_Options.entryUrl;
+            string cosEntryUrl = k_CosRoot + "/versions/android/entry.json";
+            ResourceHotUpdateOptions options = new ResourceHotUpdateOptions(
+                localEntryUrl,
+                Path.Combine(Directory.GetParent(m_TempRoot).FullName, "res"),
+                m_TempRoot,
+                fallbackEntryUrls: new[] { cosEntryUrl });
+            m_Downloader.AddFailure(localEntryUrl, "connection refused");
+            m_Downloader.AddResponse(cosEntryUrl, CreateEntryJson(k_CosBaseUrl, 7));
+            ResourceHotUpdateBootstrap bootstrap = new ResourceHotUpdateBootstrap(
+                options,
+                m_Downloader,
+                m_FileSystem);
+            bool callbackSuccess = false;
+            ResourceVersionEntry callbackEntry = null;
+            ResourceHotUpdateError callbackError = null;
+
+            ResourceHotUpdateTestData.RunCoroutine(bootstrap.DownloadEntry(
+                (success, entry, error) =>
+                {
+                    callbackSuccess = success;
+                    callbackEntry = entry;
+                    callbackError = error;
+                }));
+
+            Assert.IsTrue(callbackSuccess, callbackError == null ? string.Empty : callbackError.message);
+            Assert.IsNotNull(callbackEntry);
+            Assert.AreEqual(k_CosBaseUrl, callbackEntry.fileListBaseUrl);
+            Assert.AreEqual(7, callbackEntry.fileListNo);
+            Assert.AreEqual(2, m_Downloader.requestedUrls.Count);
+            Assert.AreEqual(localEntryUrl, m_Downloader.requestedUrls[0]);
+            Assert.AreEqual(cosEntryUrl, m_Downloader.requestedUrls[1]);
         }
 
         /// <summary>构造测试入口字节。</summary>

@@ -70,6 +70,31 @@ namespace ST.Core.Tests
             Assert.IsEmpty(provider.error);
         }
 
+        /// <summary>新版有序入口列表必须能由 JsonUtility 解析并创建启用的运行时。</summary>
+        [Test]
+        public void OrderedEntryUrlListCreatesEnabledProvider()
+        {
+            ResourceHotUpdateRuntimeEnvironment environment = CreateEnvironment();
+            string json =
+                "{\"enabled\":true," +
+                "\"entryUrl\":\"http://home.invalid:8090/hotupdate/android/entry.json\"," +
+                "\"entryUrls\":[" +
+                "\"http://home.invalid:8090/hotupdate/android/entry.json\"," +
+                "\"http://company.invalid:8090/hotupdate/android/entry.json\"," +
+                "\"https://cos.invalid/versions/android/entry.json\"]," +
+                "\"packageVersion\":2}";
+
+            ResourceHotUpdateRuntimeProvider provider = ResourceHotUpdateRuntimeFactory.Create(
+                true,
+                Encoding.UTF8.GetBytes(json),
+                CreateInternalManifest(2),
+                environment);
+
+            Assert.IsTrue(provider.isEnabled);
+            Assert.IsNotNull(provider.orchestrator);
+            Assert.IsEmpty(provider.error);
+        }
+
         /// <summary>只有 hotupdate.json 显式开启时才启用变体集合预热。</summary>
         [Test]
         public void ConfigCanEnableShaderVariantCollectionWarmup()

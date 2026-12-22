@@ -31,6 +31,9 @@ namespace ST.Core.ResourceHotUpdate
             /// <summary>项目注入的 VersionEntry 完整入口地址。</summary>
             public string entryUrl = string.Empty;
 
+            /// <summary>按优先级排列的入口列表；为空时兼容旧的单入口配置。</summary>
+            public string[] entryUrls = new string[0];
+
             /// <summary>安装包实际资源基线版本。</summary>
             public int packageVersion;
 
@@ -267,8 +270,22 @@ namespace ST.Core.ResourceHotUpdate
 
             try
             {
+                string primaryEntryUrl = config.entryUrl;
+                string[] fallbackEntryUrls = null;
+                bool hasEntryUrlList = config.entryUrls != null && config.entryUrls.Length > 0;
+                if (hasEntryUrlList)
+                {
+                    primaryEntryUrl = config.entryUrls[0];
+                    int fallbackCount = config.entryUrls.Length - 1;
+                    fallbackEntryUrls = new string[fallbackCount];
+                    for (int index = 0; index < fallbackCount; index++)
+                    {
+                        fallbackEntryUrls[index] = config.entryUrls[index + 1];
+                    }
+                }
+
                 options = new ResourceHotUpdateOptions(
-                    config.entryUrl,
+                    primaryEntryUrl,
                     environment.resourceRootDirectory,
                     environment.tempRootDirectory,
                     config.requestTimeoutSeconds,
@@ -277,7 +294,8 @@ namespace ST.Core.ResourceHotUpdate
                     config.fileRetryCount,
                     config.retryDelaySeconds,
                     config.maxConcurrentDownloads,
-                    config.enableShaderVariantCollectionWarmup);
+                    config.enableShaderVariantCollectionWarmup,
+                    fallbackEntryUrls);
             }
             catch (Exception exception)
             {
