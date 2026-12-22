@@ -75,12 +75,25 @@ namespace ST.Core.ResourceHotUpdate
 
             ResourceHotUpdateError lastError = null;
             string[] entryUrls = m_Options.entryUrls;
+            IResourceHotUpdateEntryProbeDownloader probeDownloader =
+                m_Downloader as IResourceHotUpdateEntryProbeDownloader;
             for (int index = 0; index < entryUrls.Length; index++)
             {
-                IResourceHotUpdateDownloadOperation operation = m_Downloader.Download(
-                    entryUrls[index],
-                    tempPath,
-                    k_MaxEntryBytes);
+                IResourceHotUpdateDownloadOperation operation;
+                if (probeDownloader != null)
+                {
+                    operation = probeDownloader.DownloadEntry(
+                        entryUrls[index],
+                        tempPath,
+                        k_MaxEntryBytes);
+                }
+                else
+                {
+                    operation = m_Downloader.Download(
+                        entryUrls[index],
+                        tempPath,
+                        k_MaxEntryBytes);
+                }
                 yield return operation;
                 bool succeeded = operation.isSuccess;
                 string operationError = operation.errorMessage;

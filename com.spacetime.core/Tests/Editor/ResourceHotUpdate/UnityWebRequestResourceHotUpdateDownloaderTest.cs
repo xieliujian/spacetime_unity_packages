@@ -102,6 +102,18 @@ namespace ST.Core.Tests
             Assert.IsEmpty(m_ServerError);
         }
 
+        /// <summary>下载器必须实现独立入口探测能力，并拒绝非正探测超时。</summary>
+        [Test]
+        public void DownloaderSupportsSeparateEntryProbeTimeout()
+        {
+            UnityWebRequestResourceHotUpdateDownloader downloader =
+                new UnityWebRequestResourceHotUpdateDownloader(15, 2);
+
+            Assert.IsInstanceOf<IResourceHotUpdateEntryProbeDownloader>(downloader);
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new UnityWebRequestResourceHotUpdateDownloader(15, 0));
+        }
+
         /// <summary>响应实际字节数超过上限时操作必须失败并删除半截临时文件。</summary>
         [Test]
         public void DownloadRejectsResponseExceedingMaximum()

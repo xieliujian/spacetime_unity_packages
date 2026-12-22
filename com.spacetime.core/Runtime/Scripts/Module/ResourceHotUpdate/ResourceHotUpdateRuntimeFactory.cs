@@ -34,6 +34,9 @@ namespace ST.Core.ResourceHotUpdate
             /// <summary>按优先级排列的入口列表；为空时兼容旧的单入口配置。</summary>
             public string[] entryUrls = new string[0];
 
+            /// <summary>单个入口候选的探测超时秒数。</summary>
+            public int entryProbeTimeoutSeconds = 2;
+
             /// <summary>安装包实际资源基线版本。</summary>
             public int packageVersion;
 
@@ -146,7 +149,9 @@ namespace ST.Core.ResourceHotUpdate
             IResourceHotUpdateDownloader downloader = environment.downloader;
             if (downloader == null)
             {
-                downloader = new UnityWebRequestResourceHotUpdateDownloader(config.requestTimeoutSeconds);
+                downloader = new UnityWebRequestResourceHotUpdateDownloader(
+                    config.requestTimeoutSeconds,
+                    config.entryProbeTimeoutSeconds);
             }
 
             IResourceHotUpdateClock clock = environment.clock;
@@ -295,7 +300,8 @@ namespace ST.Core.ResourceHotUpdate
                     config.retryDelaySeconds,
                     config.maxConcurrentDownloads,
                     config.enableShaderVariantCollectionWarmup,
-                    fallbackEntryUrls);
+                    fallbackEntryUrls,
+                    config.entryProbeTimeoutSeconds);
             }
             catch (Exception exception)
             {
