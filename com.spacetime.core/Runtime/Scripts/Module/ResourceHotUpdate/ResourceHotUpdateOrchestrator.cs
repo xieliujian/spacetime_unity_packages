@@ -219,7 +219,11 @@ namespace ST.Core.ResourceHotUpdate
             m_Downloader = downloader;
             m_Clock = clock;
             m_DiskSpace = diskSpace;
-            m_Bootstrap = new ResourceHotUpdateBootstrap(options, downloader, fileSystem);
+            m_Bootstrap = new ResourceHotUpdateBootstrap(
+                options,
+                downloader,
+                fileSystem,
+                OnEntryProbeStarted);
             m_Store = new ResourceExternalFileStore(options.resourceRootDirectory, fileSystem);
             m_Plan = new ResourceUpdatePlan();
             m_ResolvePolicy = new ResourceHotUpdateResolvePolicy(options.resourceRootDirectory, fileSystem);
@@ -320,6 +324,9 @@ namespace ST.Core.ResourceHotUpdate
             m_Snapshot.packageVersion = packageVersion;
             m_Snapshot.activeVersion = activeVersion;
             m_Snapshot.targetVersion = 0;
+            m_Snapshot.entryProbeAttempt = 0;
+            m_Snapshot.entryProbeTotal = m_Options.entryUrls.Length;
+            m_Snapshot.entryProbeIsLocal = false;
             m_Snapshot.totalFiles = 0;
             m_Snapshot.completedFiles = 0;
             m_Snapshot.totalBytes = 0;
@@ -355,6 +362,15 @@ namespace ST.Core.ResourceHotUpdate
             m_ActiveTaskIndex = -1;
             m_CurrentInflightBytes = 0;
             m_AttemptStartedAt = m_Clock.realtimeSeconds;
+            PublishSnapshot();
+        }
+
+        /// <summary>发布当前正在探测的入口序号，让界面显示本地探测或备用切换提示。</summary>
+        void OnEntryProbeStarted(int attempt, int total, bool isLocal)
+        {
+            m_Snapshot.entryProbeAttempt = attempt;
+            m_Snapshot.entryProbeTotal = total;
+            m_Snapshot.entryProbeIsLocal = isLocal;
             PublishSnapshot();
         }
 

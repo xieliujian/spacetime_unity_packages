@@ -20,6 +20,15 @@
         /// <summary>服务端入口声明的目标版本；入口解析前为 0。</summary>
         public int targetVersion { get; internal set; }
 
+        /// <summary>当前正在探测的入口序号，从 1 开始；未探测时为 0。</summary>
+        public int entryProbeAttempt { get; internal set; }
+
+        /// <summary>本轮按顺序探测的入口总数。</summary>
+        public int entryProbeTotal { get; internal set; }
+
+        /// <summary>当前探测的入口是否为本地局域网入口。</summary>
+        public bool entryProbeIsLocal { get; internal set; }
+
         /// <summary>本轮计划需要下载的总文件数。</summary>
         public int totalFiles { get; internal set; }
 

@@ -58,7 +58,7 @@ namespace ST.Core.Launch
             m_ProgressSnapshot = snapshot;
             m_HasProgressSnapshot = true;
             ApplyProgress(snapshot);
-            ApplyStatus(phase);
+            ApplyStatus(snapshot);
             m_LastLanguageVersion = LanguageTextTable.version;
             ClearErrorText();
         }
@@ -304,8 +304,8 @@ namespace ST.Core.Launch
         }
 
         /// <summary>按更新阶段切换中文状态提示。</summary>
-        /// <param name="phase">当前阶段。</param>
-        void ApplyStatus(ResourceHotUpdatePhase phase)
+        /// <param name="snapshot">当前启动快照。</param>
+        void ApplyStatus(ResourceHotUpdateSnapshot snapshot)
         {
             bool hasStatusText = m_StatusText != null;
             if (!hasStatusText)
@@ -313,7 +313,13 @@ namespace ST.Core.Launch
                 return;
             }
 
-            bool isSamePhase = m_HasDisplayedPhase && phase == m_LastDisplayedPhase;
+            ResourceHotUpdatePhase phase = snapshot.phase;
+            bool isEntryProbe = phase == ResourceHotUpdatePhase.DownloadingEntry &&
+                snapshot.entryProbeAttempt > 0 && snapshot.entryProbeTotal > 1;
+            bool isSameProbe = !isEntryProbe ||
+                snapshot.entryProbeAttempt == m_LastDisplayedEntryProbeAttempt &&
+                snapshot.entryProbeIsLocal == m_LastDisplayedEntryProbeIsLocal;
+            bool isSamePhase = m_HasDisplayedPhase && phase == m_LastDisplayedPhase && isSameProbe;
             bool isLanguageChanged = LanguageTextTable.version != m_LastLanguageVersion;
             if (isSamePhase && !isLanguageChanged)
             {
@@ -322,6 +328,25 @@ namespace ST.Core.Launch
 
             m_HasDisplayedPhase = true;
             m_LastDisplayedPhase = phase;
+            if (isEntryProbe)
+            {
+                m_LastDisplayedEntryProbeAttempt = snapshot.entryProbeAttempt;
+                m_LastDisplayedEntryProbeIsLocal = snapshot.entryProbeIsLocal;
+                string key = snapshot.entryProbeIsLocal
+                    ? "UI_Update_ProbeLocal"
+                    : "UI_Update_ProbeFallback";
+                string fallback = snapshot.entryProbeIsLocal
+                    ? "正在检查本地入口（{0}/{1}）"
+                    : "本地入口不可用，正在尝试备用入口（{0}/{1}）";
+                string probeFormat = LanguageTextTable.Get(key, fallback);
+                m_StatusText.text = string.Format(
+                    CultureInfo.InvariantCulture,
+                    probeFormat,
+                    snapshot.entryProbeAttempt,
+                    snapshot.entryProbeTotal);
+                return;
+            }
+
             m_StatusText.text = GetPhaseText(phase);
         }
 

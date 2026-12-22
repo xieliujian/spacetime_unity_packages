@@ -26,16 +26,21 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>临时文件系统适配器。</summary>
         readonly IResourceHotUpdateFileSystem m_FileSystem;
 
+        /// <summary>入口候选开始探测时的序号、总数和本地类型通知。</summary>
+        readonly Run<int, int, bool> m_EntryProbeObserver;
+
         /// <summary>
         /// 创建入口与清单下载器。
         /// </summary>
         /// <param name="options">项目配置。</param>
         /// <param name="downloader">HTTP 下载实现。</param>
         /// <param name="fileSystem">临时文件读写实现。</param>
+        /// <param name="entryProbeObserver">可选入口探测状态通知。</param>
         public ResourceHotUpdateBootstrap(
             ResourceHotUpdateOptions options,
             IResourceHotUpdateDownloader downloader,
-            IResourceHotUpdateFileSystem fileSystem)
+            IResourceHotUpdateFileSystem fileSystem,
+            Run<int, int, bool> entryProbeObserver = null)
         {
             if (options == null)
             {
@@ -55,6 +60,7 @@ namespace ST.Core.ResourceHotUpdate
             m_Options = options;
             m_Downloader = downloader;
             m_FileSystem = fileSystem;
+            m_EntryProbeObserver = entryProbeObserver;
         }
 
         /// <summary>
@@ -79,6 +85,14 @@ namespace ST.Core.ResourceHotUpdate
                 m_Downloader as IResourceHotUpdateEntryProbeDownloader;
             for (int index = 0; index < entryUrls.Length; index++)
             {
+                if (m_EntryProbeObserver != null)
+                {
+                    bool isLocalEntry = entryUrls[index].StartsWith(
+                        "http://",
+                        StringComparison.OrdinalIgnoreCase);
+                    m_EntryProbeObserver(index + 1, entryUrls.Length, isLocalEntry);
+                }
+
                 IResourceHotUpdateDownloadOperation operation;
                 if (probeDownloader != null)
                 {

@@ -115,5 +115,11 @@ namespace ST.Core.Launch
 
         /// <summary>上次写入界面的资源更新阶段。</summary>
         ResourceHotUpdatePhase m_LastDisplayedPhase;
+
+        /// <summary>上次显示的入口探测序号。</summary>
+        int m_LastDisplayedEntryProbeAttempt;
+
+        /// <summary>上次显示的入口探测是否为本地入口。</summary>
+        bool m_LastDisplayedEntryProbeIsLocal;
     }
 }
