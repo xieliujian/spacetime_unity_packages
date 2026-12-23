@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEditor;
@@ -85,9 +86,7 @@ namespace ST.Core
             {
                 File.Delete(rootManifestPath);
             }
-
         }
-    }
 
         /// <summary>
         /// 把保留的 Unity 文本依赖清单规范成输出根相对 Bundle 名并去重。
@@ -159,4 +158,5 @@ namespace ST.Core
                 }
             }
         }
+    }
 }
