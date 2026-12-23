@@ -97,7 +97,7 @@ namespace ST.Core.Launch
             bool hasVersionRange = hasTargetVersion && hasActiveVersion;
             if (hasVersionRange)
             {
-                versionText.text = string.Format("{0}  r{1}-{2}", versionLabel, targetVersion, activeVersion);
+                versionText.text = string.Format("{0}  r{1}-{2}", versionLabel, activeVersion, targetVersion);
                 return;
             }
 

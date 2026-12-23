@@ -58,7 +58,7 @@
 - LaunchShell 更新面板保留参考工程 `ShellProgressPanel` 的底部进度条布局，`Track` 与 `ErrorRoot` 必须绑定项目内置的 `Assets/Resources/Internal/Launch/dr_btn_08.png`，`ProgressFill` 与 `RetryButton` 必须绑定同目录的 `dr_btn_09.png`；两张贴图及 `.meta` 随模板工程提交，由 `PlayerBuilder` 打包前校验，并作为 IPA 内置 `Resources` 依赖随包打入，不得清空引用、依赖 `client/art/ui` 外链或改由 BuildRes、CDN 下载补图。根 Canvas 保持透明，只保留透明全屏射线阻挡层，不添加全屏背景 Image；失败时再激活独立 `ErrorRoot`。
 - Android、iOS 资源热更正式启动先播放 `SplashPanel` 的两张闪屏，再露出 `LaunchShellBackgroundPanel`，Update 节点开始后由 `ResourceUpdatePanel` 显示下载进度。顺序固定为闪屏 30500、加载背景 30000、进度面板 31000，未播完闪屏时不得提前露出加载背景。
 - `LaunchShellBackgroundPanel` 的全屏背景 `RawImage` 必须引用项目内置的 `Assets/Resources/Internal/Launch/launch_background.png`；该贴图及 `.meta` 随模板工程提交，由 `PlayerBuilder` 打包前校验，并作为 IPA 内置 `Resources` 依赖随包打入。不得清空 `m_Texture` 引用、依赖 `client/art/ui` 外链或改由 BuildRes、CDN 下载补图。根节点继续全屏拉伸并挂 `UIBreakSafeArea`，允许向刘海和挖孔两侧扩展。当前不接入 `login.mp4`、VideoPlayer、本地视频服务或版本点击调试入口。
-- 下载面板与 `LoginFormalPanel` 左下角使用同一版本格式 `v<客户端版本>  r<目标资源版本>-<当前生效资源版本>`，例如 `v0.0.53  r2-1`；目标版本未确定时只显示 `r<当前版本>`，全部使用整数，不显示参考工程的文件列表配置小数后缀。文本保持纯展示，不添加点击事件或从登录界面触发资源更新。
+- 下载面板与 `LoginFormalPanel` 左下角使用同一版本格式 `v<客户端版本>  r<当前生效资源版本>-<目标资源版本>`，例如本地 `13` 更新到目标 `14` 时显示 `r13-14`；目标版本未确定时只显示 `r<当前版本>`，全部使用整数。当前生效版本在成功后原子写入外存根目录的 `hotupdate_active_version.txt` 并在下次启动恢复，目标版本不持久化；文本保持纯展示，不添加点击事件或从登录界面触发资源更新。
 - `ResourceUpdatePanel` 的 Core 视图按生命周期、定义、进度、进度动画、显隐与重试拆分为 `partial`，依赖 Core 的 `LanguageTextTable` 与 `TMPFontUtility`。中文字体源文件随 APK 内置在 `Resources/Internal/Launch/Font`，不得依赖工程外字体资产；修改共享 TMP 描边顶点逻辑时必须保留旧实现注释并使用正确子网格索引，避免缺字或多材质刷新时越界。
 - LaunchShell 热更流程只允许 Android、iOS 的非 Editor 正式启动链路执行。Unity Editor、Windows 本地程序和本地测试工具必须绕过远端入口、更新状态、下载与热更面板，启动前由外部工具拉取最新资源并直接加载编辑器资源或本地 `BuildRes`。
 - 资源热更启用策略必须结合编译平台、构建类型和项目资源配置，不能仅凭本地工具也能读取的普通开关决定。Editor 应无条件关闭。

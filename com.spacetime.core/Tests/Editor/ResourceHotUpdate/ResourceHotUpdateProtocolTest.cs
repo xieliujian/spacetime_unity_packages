@@ -151,6 +151,10 @@ namespace ST.Core.Tests
                     2,
                     ResourceHotUpdateTestData.s_ContentA) + "\n",
                 ResourceHotUpdateTestData.CreateRow(
+                    "hotupdate_active_version.txt",
+                    2,
+                    ResourceHotUpdateTestData.s_ContentA) + "\n",
+                ResourceHotUpdateTestData.CreateRow(
                     "ui/login.hotupdate.install.tmp",
                     2,
                     ResourceHotUpdateTestData.s_ContentA) + "\n",

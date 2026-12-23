@@ -112,6 +112,16 @@ namespace ST.Core.Tests
             AssertPhasePresent(snapshots, ResourceHotUpdatePhase.Finalizing);
             AssertUnverifiedBytesExcludedFromCompletedProgress(snapshots);
             AssertProgressMonotonic(snapshots);
+
+            ResourceHotUpdateOrchestrator restarted = new ResourceHotUpdateOrchestrator(
+                options,
+                ResourceHotUpdateTestData.CreateFileList(),
+                m_FileSystem,
+                m_Downloader,
+                m_Clock,
+                m_DiskSpace);
+            Assert.AreEqual(2, restarted.snapshot.activeVersion);
+            Assert.AreEqual(ResourceHotUpdatePhase.Idle, restarted.snapshot.phase);
         }
 
         /// <summary>包内资源与服务端一致时应快速完成且不请求任何资源对象。</summary>

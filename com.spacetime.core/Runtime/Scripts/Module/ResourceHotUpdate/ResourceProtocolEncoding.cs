@@ -15,6 +15,9 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>单文件事务待完成标记文件名。</summary>
         internal const string PENDING_FILE_NAME = "WritingBin.txt";
 
+        /// <summary>最近一次成功激活并持久化的资源版本文件名。</summary>
+        internal const string ACTIVE_VERSION_FILE_NAME = "hotupdate_active_version.txt";
+
         /// <summary>元数据原子替换前的同目录临时后缀。</summary>
         internal const string METADATA_TEMP_SUFFIX = ".tmp";
 
@@ -198,7 +201,14 @@ namespace ST.Core.ResourceHotUpdate
             bool isPendingTemp = segment.Equals(
                 (PENDING_FILE_NAME + METADATA_TEMP_SUFFIX).AsSpan(),
                 StringComparison.OrdinalIgnoreCase);
-            bool isReserved = isExternalList || isExternalListTemp || isPending || isPendingTemp;
+            bool isActiveVersion = segment.Equals(
+                ACTIVE_VERSION_FILE_NAME.AsSpan(),
+                StringComparison.OrdinalIgnoreCase);
+            bool isActiveVersionTemp = segment.Equals(
+                (ACTIVE_VERSION_FILE_NAME + METADATA_TEMP_SUFFIX).AsSpan(),
+                StringComparison.OrdinalIgnoreCase);
+            bool isReserved = isExternalList || isExternalListTemp || isPending || isPendingTemp ||
+                isActiveVersion || isActiveVersionTemp;
             return isReserved;
         }
 

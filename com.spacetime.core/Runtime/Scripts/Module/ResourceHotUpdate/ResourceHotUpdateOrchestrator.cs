@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Globalization;
+using ST.Core.Logging;
 
 namespace ST.Core.ResourceHotUpdate
 {
@@ -228,6 +229,7 @@ namespace ST.Core.ResourceHotUpdate
             m_Plan = new ResourceUpdatePlan();
             m_ResolvePolicy = new ResourceHotUpdateResolvePolicy(options.resourceRootDirectory, fileSystem);
             m_Snapshot = CreateInitialSnapshot(options.packageVersion);
+            m_Snapshot.activeVersion = m_Store.ResolveInitialActiveVersion(options.packageVersion);
         }
 
         /// <summary>
@@ -433,6 +435,16 @@ namespace ST.Core.ResourceHotUpdate
             {
                 Fail(finalizeError);
                 yield break;
+            }
+
+            ResourceHotUpdateError versionStateError;
+            bool versionSaved = m_Store.TrySaveActiveVersion(
+                m_Snapshot.targetVersion,
+                out versionStateError);
+            if (!versionSaved)
+            {
+                string versionError = versionStateError == null ? string.Empty : versionStateError.message;
+                STLogger.LogWarningF("[ResourceHotUpdate] 保存当前生效资源版本失败：{0}", versionError);
             }
 
             bool hasChanges = m_Plan.hasChanges;

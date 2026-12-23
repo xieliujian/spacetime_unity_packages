@@ -6,7 +6,7 @@
 
 资源更新发生在进入登录面板之前。启动流程中资源检查、下载、校验、重载和失败重试的状态由 `LaunchShell` 阶段的热更面板统一展示。
 
-下载面板和 `LoginFormalPanel` 左下角使用同一版本文本，格式为 `v<客户端版本>  r<目标资源版本>-<当前生效资源版本>`，例如 `v0.0.53  r2-1`。目标版本尚未解析时只显示 `r<当前版本>`；全部使用整数，不显示参考工程的文件列表配置小数后缀。文本保持常驻可见，不绑定点击事件，不弹出热更面板，也不复制参考工程“连续点击 20 次切换内部列表并重置内核”的调试逻辑。
+下载面板和 `LoginFormalPanel` 左下角使用同一版本文本，格式为 `v<客户端版本>  r<当前生效资源版本>-<目标资源版本>`，例如本地 `13` 更新到目标 `14` 时显示 `v0.0.53  r13-14`。目标版本尚未解析时只显示 `r<当前版本>`；全部使用整数，不显示参考工程的文件列表配置小数后缀。文本保持常驻可见，不绑定点击事件，不弹出热更面板，也不复制参考工程“连续点击 20 次切换内部列表并重置内核”的调试逻辑。
 
 ## 启用范围
 
@@ -69,7 +69,7 @@ canRetry
 当前 `ResourceHotUpdateSnapshot` 已提供 `phase`、`outcome`、`packageVersion`、`activeVersion`、
 `targetVersion`、`completedFiles / totalFiles`、`completedBytes / totalBytes`、`currentFileBytes`（所有活动文件已传输字节之和）、`activeFileCount`、
 `downloadSpeed`、`elapsedSeconds`、`currentFileName`、`retryCount`、`error`、`canRetry` 和 `hasChanges`。
-`activeVersion` 目前仅代表当前进程认可的包内基线或成功后目标版本，尚未新增持久化成功版本文件。
+`activeVersion` 在资源成功整理后原子写入外存根目录的 `hotupdate_active_version.txt`，下次进程启动时在存在有效外存清单且持久化版本不低于安装包基线时恢复；缺失、损坏、低于包内基线或外存清单不存在时回落 `packageVersion`。`targetVersion` 仅在当前启动周期使用，不持久化。
 
 `LaunchModule.resourceUpdateSnapshotChangedEvent` 转发 Update、ReloadRes 和 CompileShader 阶段快照，
 `LaunchModule.RetryResourceHotUpdate()` 可在 `Update` 节点等待失败重试时重新启动编排器。面板只订阅快照事件、读取最近快照并调用这个重试入口，不根据启动根节点状态猜测错误来源，也不直接访问编排器内部状态。更新配置恢复、编排器缺失、协程异常、配置表重载失败和 Shader 预热失败都会发布 `Failed` 快照；只有 Update 编排允许自动恢复的失败才带有 `canRetry=true`。

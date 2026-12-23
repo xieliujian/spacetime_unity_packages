@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Security;
+using System.Text;
 
 namespace ST.Core.ResourceHotUpdate
 {
@@ -14,6 +15,9 @@ namespace ST.Core.ResourceHotUpdate
 
         /// <summary>单条待完成标记允许的最大字节数。</summary>
         const int k_MaxPendingBytes = 8 * 1024;
+
+        /// <summary>生效版本状态文件允许的最大字节数。</summary>
+        const int k_MaxActiveVersionBytes = 32;
 
         /// <summary>规范化后的资源根目录。</summary>
         readonly string m_RootDirectory;
@@ -96,6 +100,115 @@ namespace ST.Core.ResourceHotUpdate
                 error = CreateIoError("读取外存清单失败");
                 return false;
             }
+        }
+
+        /// <summary>
+        /// 读取上次成功持久化的生效版本，返回本次启动可用的当前版本。
+        /// 仅在状态文件合法、外存清单存在且持久化版本不低于当前安装包基线时采用；
+        /// 其余缺失、损坏或旧状态均回落到安装包基线，不阻止启动更新流程。
+        /// </summary>
+        /// <param name="packageVersion">当前安装包内置资源基线版本。</param>
+        /// <returns>可展示且可用于本次启动的当前生效资源版本。</returns>
+        public int ResolveInitialActiveVersion(int packageVersion)
+        {
+            int baseline = packageVersion > 0 ? packageVersion : 0;
+            if (baseline <= 0)
+            {
+                return baseline;
+            }
+
+            bool resolvedState = TryResolveSafePath(
+                ResourceProtocolEncoding.ACTIVE_VERSION_FILE_NAME,
+                false,
+                out string statePath,
+                out _);
+            bool resolvedExternal = TryResolveSafePath(
+                ResourceProtocolEncoding.EXTERNAL_LIST_FILE_NAME,
+                false,
+                out string externalPath,
+                out _);
+            if (!resolvedState || !resolvedExternal)
+            {
+                return baseline;
+            }
+
+            try
+            {
+                bool hasExternal = m_FileSystem.FileExists(externalPath);
+                bool hasState = m_FileSystem.FileExists(statePath);
+                if (!hasExternal || !hasState)
+                {
+                    return baseline;
+                }
+
+                long length = m_FileSystem.GetFileLength(statePath);
+                if (length <= 0 || length > k_MaxActiveVersionBytes)
+                {
+                    return baseline;
+                }
+
+                byte[] data = m_FileSystem.ReadAllBytes(statePath);
+                long parsed = 0;
+                int digitCount = 0;
+                int index = 0;
+                while (index < data.Length && data[index] >= (byte)'0' && data[index] <= (byte)'9')
+                {
+                    parsed = parsed * 10L + (data[index] - (byte)'0');
+                    if (parsed > int.MaxValue)
+                    {
+                        return baseline;
+                    }
+
+                    ++digitCount;
+                    ++index;
+                }
+
+                if (digitCount == 0 || parsed < baseline)
+                {
+                    return baseline;
+                }
+
+                while (index < data.Length)
+                {
+                    bool isLineEnd = data[index] == (byte)'\n' || data[index] == (byte)'\r';
+                    if (!isLineEnd)
+                    {
+                        return baseline;
+                    }
+
+                    ++index;
+                }
+
+                int activeVersion = (int)parsed;
+                return activeVersion;
+            }
+            catch (Exception exception) when (IsFileSystemException(exception))
+            {
+                return baseline;
+            }
+        }
+
+        /// <summary>在资源成功整理后原子保存当前生效版本号。</summary>
+        /// <param name="activeVersion">已完成安装并对外生效的正资源版本。</param>
+        /// <param name="error">失败时返回 I/O 错误。</param>
+        /// <returns>状态文件原子替换成功时返回 <c>true</c>。</returns>
+        public bool TrySaveActiveVersion(int activeVersion, out ResourceHotUpdateError error)
+        {
+            error = null;
+            if (activeVersion <= 0)
+            {
+                error = new ResourceHotUpdateError(
+                    ResourceHotUpdateErrorCode.InvalidArgument,
+                    "生效资源版本必须大于 0");
+                return false;
+            }
+
+            string content = activeVersion.ToString() + "\n";
+            byte[] data = Encoding.ASCII.GetBytes(content);
+            return TryWriteMetadataAtomically(
+                ResourceProtocolEncoding.ACTIVE_VERSION_FILE_NAME,
+                data,
+                out error);
         }
 
         /// <summary>

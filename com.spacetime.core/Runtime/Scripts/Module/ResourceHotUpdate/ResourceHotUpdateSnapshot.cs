@@ -14,7 +14,7 @@
         /// <summary>安装包携带或项目层注入的资源基线版本。</summary>
         public int packageVersion { get; internal set; }
 
-        /// <summary>当前进程认可的生效版本；首次成功前等于包内基线。</summary>
+        /// <summary>当前进程认可的生效版本；启动时从成功状态恢复且不低于包内基线。</summary>
         public int activeVersion { get; internal set; }
 
         /// <summary>服务端入口声明的目标版本；入口解析前为 0。</summary>

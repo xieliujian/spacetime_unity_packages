@@ -56,7 +56,7 @@ namespace ST.Business.Login
             return versionText;
         }
 
-        /// <summary>在调用方提供的客户端版本号后追加目标与当前资源版本。</summary>
+        /// <summary>在调用方提供的客户端版本号后追加当前与目标资源版本。</summary>
         /// <param name="clientVersionText">登录模块维护的客户端版本文本。</param>
         /// <returns>统一格式的完整版本文本。</returns>
         internal static string AppendResourceVersion(string clientVersionText)
@@ -84,7 +84,7 @@ namespace ST.Business.Login
             bool hasVersionRange = hasTargetVersion && hasResourceVersion;
             if (hasVersionRange)
             {
-                versionText = string.Format("{0}  r{1}-{2}", versionText, targetVersion, activeVersion);
+                versionText = string.Format("{0}  r{1}-{2}", versionText, activeVersion, targetVersion);
             }
             else if (hasResourceVersion)
             {

@@ -53,6 +53,39 @@ namespace ST.Core.Tests
             Assert.AreEqual(0, files.count);
         }
 
+        /// <summary>生效版本必须在外存清单存在时可恢复，并受新安装包基线约束。</summary>
+        [Test]
+        public void PersistedActiveVersionRequiresExternalListAndRespectsNewBaseline()
+        {
+            Assert.AreEqual(9, m_Store.ResolveInitialActiveVersion(9));
+            Assert.IsTrue(m_Store.TrySaveActiveVersion(13, out ResourceHotUpdateError saveError));
+            Assert.IsNull(saveError);
+            Assert.AreEqual(9, m_Store.ResolveInitialActiveVersion(9));
+
+            m_FileSystem.WriteAllBytes(
+                Path.Combine(m_RootDirectory, "external_file_list.txt"),
+                Encoding.UTF8.GetBytes(string.Empty));
+
+            Assert.AreEqual(13, m_Store.ResolveInitialActiveVersion(9));
+            Assert.AreEqual(14, m_Store.ResolveInitialActiveVersion(14));
+        }
+
+        /// <summary>损坏状态文件和非正生效版本不得污染当前版本。</summary>
+        [Test]
+        public void CorruptActiveVersionFallsBackToPackageBaseline()
+        {
+            m_FileSystem.WriteAllBytes(
+                Path.Combine(m_RootDirectory, "external_file_list.txt"),
+                Encoding.UTF8.GetBytes(string.Empty));
+            m_FileSystem.WriteAllBytes(
+                Path.Combine(m_RootDirectory, "hotupdate_active_version.txt"),
+                Encoding.ASCII.GetBytes("13x\n"));
+
+            Assert.AreEqual(9, m_Store.ResolveInitialActiveVersion(9));
+            Assert.IsFalse(m_Store.TrySaveActiveVersion(0, out ResourceHotUpdateError error));
+            Assert.IsNotNull(error);
+        }
+
         /// <summary>替换完成但清单未写入时，恢复应根据待完成标记补写记录。</summary>
         [Test]
         public void RecoverPendingValidFileAddsExternalRecord()
