@@ -88,4 +88,75 @@ namespace ST.Core
 
         }
     }
+
+        /// <summary>
+        /// 把保留的 Unity 文本依赖清单规范成输出根相对 Bundle 名并去重。
+        /// 原始清单会写入构建机绝对路径，规范化后才能稳定提交到 BuildRes 与跨机器比较。
+        /// </summary>
+        /// <param name="outputRootPath">本次 AssetBundle 输出根目录绝对路径。</param>
+        static void NormalizeRetainedManifestDependencies(string outputRootPath)
+        {
+            string rootPath = Path.GetFullPath(outputRootPath);
+            string searchPattern = "*" + BuildDefine.MANIFEST_EXTENSION;
+            string[] manifestFiles = Directory.GetFiles(
+                rootPath, searchPattern, SearchOption.AllDirectories);
+            for (int i = 0; i < manifestFiles.Length; ++i)
+            {
+                string manifestPath = manifestFiles[i];
+                string[] lines = File.ReadAllLines(manifestPath, s_Utf8NoBom);
+                List<string> normalizedLines = new List<string>(lines.Length);
+                HashSet<string> dependencies = new HashSet<string>(StringComparer.Ordinal);
+                bool inDependencies = false;
+                bool isChanged = false;
+                for (int lineIndex = 0; lineIndex < lines.Length; ++lineIndex)
+                {
+                    string line = lines[lineIndex];
+                    bool isDependencyHeader = string.Equals(
+                        line,
+                        "Dependencies:",
+                        StringComparison.Ordinal);
+                    if (isDependencyHeader)
+                    {
+                        inDependencies = true;
+                        normalizedLines.Add(line);
+                        continue;
+                    }
+
+                    bool isDependencyItem = inDependencies && line.StartsWith("- ", StringComparison.Ordinal);
+                    if (!isDependencyItem)
+                    {
+                        if (inDependencies && !string.IsNullOrEmpty(line))
+                        {
+                            inDependencies = false;
+                        }
+
+                        normalizedLines.Add(line);
+                        continue;
+                    }
+
+                    string dependency = line.Substring(2).Trim();
+                    string normalizedDependency = dependency.Replace('\\', '/');
+                    if (Path.IsPathRooted(dependency))
+                    {
+                        string absoluteDependency = Path.GetFullPath(dependency);
+                        normalizedDependency = Path.GetRelativePath(rootPath, absoluteDependency)
+                            .Replace('\\', '/');
+                    }
+
+                    bool isDuplicate = !dependencies.Add(normalizedDependency);
+                    isChanged = isChanged || isDuplicate ||
+                        !string.Equals(dependency, normalizedDependency, StringComparison.Ordinal);
+                    if (!isDuplicate)
+                    {
+                        normalizedLines.Add("- " + normalizedDependency);
+                    }
+                }
+
+                if (isChanged)
+                {
+                    string normalizedContent = string.Join("\n", normalizedLines) + "\n";
+                    File.WriteAllText(manifestPath, normalizedContent, s_Utf8NoBom);
+                }
+            }
+        }
 }

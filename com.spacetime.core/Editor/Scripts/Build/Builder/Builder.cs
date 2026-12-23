@@ -138,6 +138,7 @@ namespace ST.Core
             databaseSet.WriteAll(outputRootPath, context.options.lineEnding, context);
 
             CleanupManifestFiles(outputRootPath);
+            NormalizeRetainedManifestDependencies(outputRootPath);
             return true;
         }
     }
