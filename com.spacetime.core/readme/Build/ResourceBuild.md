@@ -106,7 +106,7 @@ Unity.exe -batchmode -quit -projectPath <project>
    `ChunkBasedCompression | IgnoreTypeTreeChanges`，移动端打 UI 或场景时改用
    `ChunkBasedCompression | DisableWriteTypeTree`。
 6. 从 `AssetBundleManifest` 生成五个数据库并写出。
-7. 删除 Unity 生成的根清单与所有 `*.manifest`，可选写出 `builds.txt`。
+7. 删除 Unity 生成在输出根目录的总 Bundle 与总清单，保留每个业务 Bundle 同名的 `*.manifest` 供排查显式资源和依赖；这些文本清单由热更与包内扫描器排除，不进入客户端产物。可选写出 `builds.txt`。
 
 ## 输出
 

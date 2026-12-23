@@ -35,6 +35,12 @@ namespace ST.Core
         /// <summary>共享 UI 扩展资源目录。</summary>
         const string UI_EXTEND_DIR = "Assets/UI/Extend";
 
+        /// <summary>共享运行时字体及其 TMP FontAsset、材质所在目录。</summary>
+        const string UI_FONT_DIR = "Assets/UI/Font";
+
+        /// <summary>字体资源 Bundle 名称前缀。</summary>
+        const string FONT_BUNDLE_PREFIX = "ui/font/";
+
         /// <summary>图集 Bundle 名中间段。</summary>
         const string ATLAS_BUNDLE_SEGMENT = "atlas/";
 
@@ -72,13 +78,87 @@ namespace ST.Core
             int atlasCount = AssignAtlasBundleNames();
             int textureCount = AssignTextureBundleNames();
             int extendCount = AssignExtendBundleNames();
+            int fontCount = AssignFontBundleNames();
             string message = string.Format(
                 "UI 准备：图集 sprite {0} 个（九宫格 {1} 个），源图集数据 {2} 个，图集数据 {3} 个，" +
                 "Atlas Prefab {4} 个，重绑 prefab {5} 个，命名 prefab {6} 个，命名图集 {7} 个，" +
-                "命名纹理 {8} 个，命名扩展资源 {9} 个。",
+                    "命名纹理 {8} 个，命名扩展资源 {9} 个，命名字体资源 {10} 个。",
                 atlasSpriteCount, slicedSpriteCount, sourceSpriteDataCount, atlasSpriteDataCount, atlasPrefabCount,
-                reboundCount, prefabCount, atlasCount, textureCount, extendCount);
+                reboundCount, prefabCount, atlasCount, textureCount, extendCount, fontCount);
             context.LogInfo(message);
+        }
+
+        /// <summary>
+        /// 给共享字体的源字体、TMP FontAsset 与配套材质设置同一个逻辑字体 Bundle。
+        /// 这些资源显式归属后，引用 TMP 的 prefab Bundle 只保留外部依赖，不再各自内嵌字体。
+        /// </summary>
+        /// <returns>实际发生 Bundle 名变化的资源数量。</returns>
+        static int AssignFontBundleNames()
+        {
+            bool isRootMissing = !AssetDatabase.IsValidFolder(UI_FONT_DIR);
+            if (isRootMissing)
+            {
+                return 0;
+            }
+
+            string[] guids = AssetDatabase.FindAssets(string.Empty, new[] { UI_FONT_DIR });
+            List<string> assetPaths = new List<string>();
+            List<string> sourceFontStems = new List<string>();
+            for (int i = 0; i < guids.Length; ++i)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guids[i]);
+                bool isPathMissing = string.IsNullOrEmpty(assetPath) || AssetDatabase.IsValidFolder(assetPath);
+                if (isPathMissing)
+                {
+                    continue;
+                }
+
+                assetPaths.Add(assetPath);
+                string extension = Path.GetExtension(assetPath).ToLowerInvariant();
+                bool isSourceFont = extension == ".ttf" || extension == ".otf" || extension == ".ttc";
+                if (isSourceFont)
+                {
+                    sourceFontStems.Add(Path.GetFileNameWithoutExtension(assetPath));
+                }
+            }
+
+            int changedCount = 0;
+            for (int i = 0; i < assetPaths.Count; ++i)
+            {
+                string assetPath = assetPaths[i];
+                string fileName = Path.GetFileNameWithoutExtension(assetPath);
+                string matchedStem = ResolveFontStem(fileName, sourceFontStems);
+                string bundleName = FONT_BUNDLE_PREFIX + matchedStem.ToLowerInvariant();
+                bool isChanged = SetAssetBundleName(assetPath, bundleName);
+                if (isChanged)
+                {
+                    ++changedCount;
+                }
+            }
+
+            return changedCount;
+        }
+
+        /// <summary>按最长前缀把 TMP FontAsset 和字体材质归到对应源字体。</summary>
+        /// <param name="fileName">不含扩展名的资源文件名。</param>
+        /// <param name="sourceFontStems">Font 目录中的源字体文件名。</param>
+        /// <returns>匹配的源字体名；没有匹配时返回资源自身文件名。</returns>
+        static string ResolveFontStem(string fileName, List<string> sourceFontStems)
+        {
+            string matchedStem = fileName;
+            int matchedLength = -1;
+            for (int i = 0; i < sourceFontStems.Count; ++i)
+            {
+                string sourceStem = sourceFontStems[i];
+                bool isPrefix = fileName.StartsWith(sourceStem, StringComparison.OrdinalIgnoreCase);
+                if (isPrefix && sourceStem.Length > matchedLength)
+                {
+                    matchedStem = sourceStem;
+                    matchedLength = sourceStem.Length;
+                }
+            }
+
+            return matchedStem;
         }
 
         /// <summary>统计图集里的 sprite 数量与九宫格数量，用于日志排查。</summary>

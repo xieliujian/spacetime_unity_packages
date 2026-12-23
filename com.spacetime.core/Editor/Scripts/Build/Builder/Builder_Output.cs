@@ -66,7 +66,7 @@ namespace ST.Core
             context.LogInfo(message);
         }
 
-        /// <summary>删除根清单与非 depend Bundle 清单，保留 depend 下 Shader Bundle 的 .manifest。</summary>
+        /// <summary>删除根级总 Bundle 与总清单，保留每个业务 Bundle 旁的 .manifest 供依赖排查。</summary>
         /// <param name="outputRootPath">输出根目录绝对路径。</param>
         static void CleanupManifestFiles(string outputRootPath)
         {
@@ -86,20 +86,6 @@ namespace ST.Core
                 File.Delete(rootManifestPath);
             }
 
-            string dependDirectory = Path.Combine(outputRootPath, "depend");
-            string dependPrefix = Path.GetFullPath(dependDirectory) + Path.DirectorySeparatorChar;
-            string searchPattern = "*" + BuildDefine.MANIFEST_EXTENSION;
-            string[] manifestFiles = Directory.GetFiles(
-                outputRootPath, searchPattern, SearchOption.AllDirectories);
-            for (int i = 0; i < manifestFiles.Length; ++i)
-            {
-                string fullPath = Path.GetFullPath(manifestFiles[i]);
-                bool isDependManifest = fullPath.StartsWith(dependPrefix, StringComparison.OrdinalIgnoreCase);
-                if (!isDependManifest)
-                {
-                    File.Delete(manifestFiles[i]);
-                }
-            }
         }
     }
 }
