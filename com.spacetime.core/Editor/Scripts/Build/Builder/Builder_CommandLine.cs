@@ -178,6 +178,9 @@ namespace ST.Core
                 case BuildDefine.PLATFORM_VALUE_WINDOWS:
                     options.platform = EResourceBuildPlatform.Windows;
                     break;
+                case BuildDefine.PLATFORM_VALUE_WEBGL:
+                    options.platform = EResourceBuildPlatform.WebGL;
+                    break;
                 default:
                     STLogger.LogWarningF(BuildDefine.LOG_PLATFORM_UNKNOWN, platformValue);
                     break;

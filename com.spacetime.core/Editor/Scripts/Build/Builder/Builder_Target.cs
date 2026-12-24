@@ -15,10 +15,11 @@ namespace ST.Core
                                                     BuildAssetBundleOptions.IgnoreTypeTreeChanges;
 
             bool isMobileTarget = (target == BuildTarget.Android) || (target == BuildTarget.iOS);
+            bool isWebGlTarget = target == BuildTarget.WebGL;
             bool isUiEnabled = context.options.IsScopeEnabled(EResourceBuildScope.Ui);
             bool isSceneEnabled = context.options.IsScopeEnabled(EResourceBuildScope.Scene);
             bool isUiOrSceneBuild = isUiEnabled || isSceneEnabled;
-            bool isTypeTreeDisabled = isMobileTarget && isUiOrSceneBuild;
+            bool isTypeTreeDisabled = isWebGlTarget || (isMobileTarget && isUiOrSceneBuild);
             if (isTypeTreeDisabled)
             {
                 bundleOptions = BuildAssetBundleOptions.ChunkBasedCompression |
@@ -78,6 +79,9 @@ namespace ST.Core
                 case EResourceBuildPlatform.Windows:
                     target = BuildTarget.StandaloneWindows64;
                     break;
+                case EResourceBuildPlatform.WebGL:
+                    target = BuildTarget.WebGL;
+                    break;
             }
 
             return target;
@@ -98,6 +102,9 @@ namespace ST.Core
                     break;
                 case EResourceBuildPlatform.Windows:
                     group = BuildTargetGroup.Standalone;
+                    break;
+                case EResourceBuildPlatform.WebGL:
+                    group = BuildTargetGroup.WebGL;
                     break;
             }
 

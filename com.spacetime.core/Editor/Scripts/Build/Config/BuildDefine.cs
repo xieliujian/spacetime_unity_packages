@@ -8,6 +8,7 @@
         Android = 0, // Android 平台
         IOS = 1, // iOS 平台
         Windows = 2, // Windows 64 位平台
+        WebGL = 3, // WebGL / 微信小游戏平台
     }
 
     /// <summary>
@@ -102,6 +103,7 @@
         public const string PLATFORM_VALUE_IPHONE = "iphone"; // iPhone 平台文本，等价于 ios
         public const string PLATFORM_VALUE_STANDALONE = "standalone"; // Standalone 平台文本
         public const string PLATFORM_VALUE_WINDOWS = "windows"; // Windows 平台文本
+        public const string PLATFORM_VALUE_WEBGL = "webgl"; // WebGL 平台文本
 
         // 日志模板
         public const string LOG_OPTIONS_NULL = "资源打包：选项为空。"; // 选项为空

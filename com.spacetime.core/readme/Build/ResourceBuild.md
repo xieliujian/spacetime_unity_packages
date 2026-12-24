@@ -67,7 +67,7 @@ Unity.exe -batchmode -quit -projectPath <project>
 | `-BUILD_SHADER` | 打包 shader 共享依赖 |
 | `BUILD_TARGET_NAME=android|ios|standalone` | 目标平台 |
 | `RES_OUT_PUT_DIR_PATH=<绝对路径>` | 输出根目录 |
-| `-resourcePlatform android|ios|windows` | 目标平台的新式写法 |
+| `-resourcePlatform android|ios|windows|webgl` | 目标平台的新式写法；`webgl` 使用独立的 WebGL Bundle 产物 |
 | `-resourceOutput <绝对路径>` | 输出根目录的新式写法 |
 | `-resourceScopes ui,character,shared` | 逗号分隔的类别名 |
 | `-resourceClean` | 打包前清空输出目录 |
@@ -104,7 +104,8 @@ Unity.exe -batchmode -quit -projectPath <project>
 4. 合并同名 Bundle，检查资源重复引用、名字长度与 `.assetbundle` 后缀。
 5. 调用 `BuildPipeline.BuildAssetBundles`，默认使用
    `ChunkBasedCompression | IgnoreTypeTreeChanges`，移动端打 UI 或场景时改用
-   `ChunkBasedCompression | DisableWriteTypeTree`。
+   `ChunkBasedCompression | DisableWriteTypeTree`；WebGL 的所有类别统一使用
+   `ChunkBasedCompression | DisableWriteTypeTree`，输出到独立目录，不能与 Android、iOS 或 Windows 混用。
 6. 从 `AssetBundleManifest` 生成五个数据库并写出。
 7. 删除 Unity 生成在输出根目录的总 Bundle 与总清单，保留每个业务 Bundle 同名的 `*.manifest` 供排查显式资源和依赖；依赖项规范为相对 Bundle 名并去重，避免写入构建机绝对路径。这些文本清单由热更与包内扫描器排除，不进入客户端产物。可选写出 `builds.txt`。
 
