@@ -191,6 +191,26 @@ namespace ST.Core.Tests
             StringAssert.Contains("包内清单", provider.error);
         }
 
+        /// <summary>微信平台显式允许零字节包内清单，并保留固定资源基线版本用于全量远程加载。</summary>
+        [Test]
+        public void WeChatEmptyInternalManifestCreatesEnabledProvider()
+        {
+            ResourceHotUpdateRuntimeEnvironment environment = CreateEnvironment();
+            byte[] config = CreateConfig(2, true);
+
+            ResourceHotUpdateRuntimeProvider provider = ResourceHotUpdateRuntimeFactory.Create(
+                true,
+                config,
+                new byte[0],
+                environment,
+                true);
+
+            Assert.IsTrue(provider.isEnabled);
+            Assert.IsNotNull(provider.orchestrator);
+            Assert.AreEqual(2, provider.orchestrator.snapshot.packageVersion);
+            Assert.IsEmpty(provider.error);
+        }
+
         /// <summary>启用热更但没有明确包内资源版本时必须拒绝创建编排器。</summary>
         [Test]
         public void InvalidPackageVersionReturnsEnabledProviderWithoutOrchestrator()

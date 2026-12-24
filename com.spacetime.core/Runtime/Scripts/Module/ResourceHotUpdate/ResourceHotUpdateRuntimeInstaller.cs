@@ -9,6 +9,14 @@ namespace ST.Core.ResourceHotUpdate
     /// </summary>
     public static class ResourceHotUpdateRuntimeInstaller
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        /// <summary>微信小游戏热更配置在 Resources 内的逻辑路径，不含扩展名。</summary>
+        const string WECHAT_CONFIG_RESOURCE_PATH = "Internal/Launch/HotUpdate/hotupdate";
+
+        /// <summary>微信小游戏包内资源清单在 Resources 内的逻辑路径，不含扩展名。</summary>
+        const string WECHAT_INTERNAL_LIST_RESOURCE_PATH = "Internal/Launch/HotUpdate/internal_file_list";
+#endif
+
         /// <summary>为 Android、iOS 非 Editor 启动创建并注入资源热更提供器。</summary>
         /// <param name="launchModule">即将初始化的启动模块。</param>
         public static void InstallMobile(LaunchModule launchModule)
@@ -65,9 +73,8 @@ namespace ST.Core.ResourceHotUpdate
                 FilePath.SetPlatformProvider(platformProvider);
 
                 IResourceHotUpdateDiskSpace diskSpace = new WeChatResourceHotUpdateDiskSpace();
-                byte[] configBytes = FileMgr.ReadSyncInternal(ResourceHotUpdateRuntimeFactory.CONFIG_FILE_NAME);
-                byte[] internalFileListBytes = FileMgr.ReadSyncInternal(
-                    ResourceHotUpdateRuntimeFactory.INTERNAL_FILE_LIST_FILE_NAME);
+                byte[] configBytes = ReadWeChatResourceBytes(WECHAT_CONFIG_RESOURCE_PATH);
+                byte[] internalFileListBytes = ReadWeChatResourceBytes(WECHAT_INTERNAL_LIST_RESOURCE_PATH);
                 ResourceHotUpdateRuntimeEnvironment environment = new ResourceHotUpdateRuntimeEnvironment();
                 environment.resourceRootDirectory = FilePath.persistentDataPath4Res;
                 environment.tempRootDirectory = FilePath.persistentDataPath4Temp +
@@ -80,7 +87,8 @@ namespace ST.Core.ResourceHotUpdate
                     true,
                     configBytes,
                     internalFileListBytes,
-                    environment);
+                    environment,
+                    true);
                 launchModule.SetResourceHotUpdateRuntimeProvider(provider);
                 STLogger.LogInfoF(
                     "[ResourceHotUpdate] 微信小游戏提供器组装完成 Enabled={0}，Error={1}",
@@ -95,6 +103,23 @@ namespace ST.Core.ResourceHotUpdate
             }
 #endif
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        /// <summary>从包内 Resources 读取微信启动阶段生成的热更 JSON 或空清单。</summary>
+        /// <param name="resourcePath">Resources 下的逻辑路径，不含扩展名。</param>
+        /// <returns>TextAsset 原始字节；资源不存在时返回 null。</returns>
+        static byte[] ReadWeChatResourceBytes(string resourcePath)
+        {
+            UnityEngine.TextAsset asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>(resourcePath);
+            if (asset == null)
+            {
+                return null;
+            }
+
+            byte[] bytes = asset.bytes;
+            return bytes;
+        }
+#endif
 
         /// <summary>判断当前编译产物是否为允许启用资源热更的移动端真机环境。</summary>
         /// <returns>Android、iOS 非 Editor 构建返回 true。</returns>

@@ -69,12 +69,14 @@ namespace ST.Core.ResourceHotUpdate
         /// <param name="configBytes">打包时注入的 UTF-8 JSON 配置。</param>
         /// <param name="internalFileListBytes">包内实际资源清单字节。</param>
         /// <param name="environment">根目录和平台适配器。</param>
+        /// <param name="allowEmptyInternalFileList">是否允许包内清单为零字节；仅微信等完全远程加载资源的平台显式开启。</param>
         /// <returns>供 LaunchModule 使用的资源热更提供器。</returns>
         public static ResourceHotUpdateRuntimeProvider Create(
             bool isPlatformEnabled,
             byte[] configBytes,
             byte[] internalFileListBytes,
-            ResourceHotUpdateRuntimeEnvironment environment)
+            ResourceHotUpdateRuntimeEnvironment environment,
+            bool allowEmptyInternalFileList = false)
         {
             bool isDisabledPlatform = !isPlatformEnabled;
             if (isDisabledPlatform)
@@ -125,6 +127,7 @@ namespace ST.Core.ResourceHotUpdate
             bool parsedManifest = TryParseInternalManifest(
                 internalFileListBytes,
                 isEmptyBaselineTest,
+                allowEmptyInternalFileList,
                 out ResourceFileList internalFiles,
                 out string manifestError);
             if (!parsedManifest)
@@ -213,19 +216,21 @@ namespace ST.Core.ResourceHotUpdate
         /// <summary>解析并校验安装包内实际资源清单。</summary>
         /// <param name="internalFileListBytes">包内清单字节。</param>
         /// <param name="allowEmptyBaselineForDebug">是否允许 Debug 空逻辑基线。</param>
+        /// <param name="allowEmptyInternalFileList">是否允许平台以零字节清单声明没有内置资源。</param>
         /// <param name="internalFiles">成功时返回包内资源集合。</param>
         /// <param name="error">失败时返回明确说明。</param>
         /// <returns>包内清单存在且合法时返回 true。</returns>
         static bool TryParseInternalManifest(
             byte[] internalFileListBytes,
             bool allowEmptyBaselineForDebug,
+            bool allowEmptyInternalFileList,
             out ResourceFileList internalFiles,
             out string error)
         {
             internalFiles = null;
             error = string.Empty;
             bool hasInternalManifest = internalFileListBytes != null && internalFileListBytes.Length > 0;
-            if (!hasInternalManifest && allowEmptyBaselineForDebug)
+            if (!hasInternalManifest && (allowEmptyBaselineForDebug || allowEmptyInternalFileList))
             {
                 internalFiles = new ResourceFileList();
                 return true;
