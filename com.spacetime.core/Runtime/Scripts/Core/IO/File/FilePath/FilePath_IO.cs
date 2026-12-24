@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Text;
+using ST.Core.Native;
 
 namespace ST.Core
 {
@@ -59,6 +60,22 @@ namespace ST.Core
         /// <returns><c>true</c> 表示文件存在。</returns>
         public static bool FileExists(string path)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatPath = WeChatNative.IsVirtualPath(path);
+            if (isWeChatPath)
+            {
+                try
+                {
+                    bool weChatExists = WeChatNative.FileExists(path);
+                    return weChatExists;
+                }
+                catch (IOException)
+                {
+                    return false;
+                }
+            }
+#endif
+
             string warpPath = GetWindowsWarpPath(path);
             bool isExist = File.Exists(warpPath);
             return isExist;
@@ -118,6 +135,15 @@ namespace ST.Core
         /// <returns>文件全部字节。</returns>
         public static byte[] FileReadAllBytes(string path)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatPath = WeChatNative.IsVirtualPath(path);
+            if (isWeChatPath)
+            {
+                byte[] weChatData = WeChatNative.ReadAllBytes(path);
+                return weChatData;
+            }
+#endif
+
             string warpPath = GetWindowsWarpPath(path);
             byte[] data = File.ReadAllBytes(warpPath);
             return data;

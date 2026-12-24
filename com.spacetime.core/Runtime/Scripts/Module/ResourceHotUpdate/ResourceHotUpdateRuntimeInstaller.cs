@@ -51,6 +51,51 @@ namespace ST.Core.ResourceHotUpdate
                 provider.error);
         }
 
+        /// <summary>为微信小游戏 WebGL 非 Editor 启动创建并注入资源热更提供器。</summary>
+        /// <param name="launchModule">即将初始化的启动模块。</param>
+        public static void InstallWeChat(LaunchModule launchModule)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatEnabled = WeChatNative.isSupported;
+            bool hasLaunchModule = launchModule != null;
+            bool canInstall = isWeChatEnabled && hasLaunchModule;
+            if (canInstall)
+            {
+                WeChatPlatformFileProvider platformProvider = new WeChatPlatformFileProvider();
+                FilePath.SetPlatformProvider(platformProvider);
+
+                IResourceHotUpdateDiskSpace diskSpace = new WeChatResourceHotUpdateDiskSpace();
+                byte[] configBytes = FileMgr.ReadSyncInternal(ResourceHotUpdateRuntimeFactory.CONFIG_FILE_NAME);
+                byte[] internalFileListBytes = FileMgr.ReadSyncInternal(
+                    ResourceHotUpdateRuntimeFactory.INTERNAL_FILE_LIST_FILE_NAME);
+                ResourceHotUpdateRuntimeEnvironment environment = new ResourceHotUpdateRuntimeEnvironment();
+                environment.resourceRootDirectory = FilePath.persistentDataPath4Res;
+                environment.tempRootDirectory = FilePath.persistentDataPath4Temp +
+                    ResourceHotUpdateRuntimeFactory.TEMP_DIRECTORY_NAME + "/";
+                environment.fileSystem = new WeChatResourceHotUpdateFileSystem();
+                environment.diskSpace = diskSpace;
+                environment.downloader = new WeChatResourceHotUpdateDownloader();
+
+                ResourceHotUpdateRuntimeProvider provider = ResourceHotUpdateRuntimeFactory.Create(
+                    true,
+                    configBytes,
+                    internalFileListBytes,
+                    environment);
+                launchModule.SetResourceHotUpdateRuntimeProvider(provider);
+                STLogger.LogInfoF(
+                    "[ResourceHotUpdate] 微信小游戏提供器组装完成 Enabled={0}，Error={1}",
+                    provider.isEnabled,
+                    provider.error);
+                return;
+            }
+
+            if (isWeChatEnabled && !hasLaunchModule)
+            {
+                STLogger.LogError("ResourceHotUpdateRuntimeInstaller 收到空的 LaunchModule，跳过微信资源热更配置。");
+            }
+#endif
+        }
+
         /// <summary>判断当前编译产物是否为允许启用资源热更的移动端真机环境。</summary>
         /// <returns>Android、iOS 非 Editor 构建返回 true。</returns>
         static bool IsMobileRuntimeEnabled()

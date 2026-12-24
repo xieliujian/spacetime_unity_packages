@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using ST.Core.Native;
 using UnityEngine;
 
 namespace ST.Core
@@ -38,7 +39,7 @@ namespace ST.Core
         {
             string result = string.Empty;
 
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_WEBGL) && !UNITY_EDITOR
             bool hasProvider = s_PlatformProvider != null;
             if (hasProvider)
             {
@@ -152,6 +153,15 @@ namespace ST.Core
         /// <param name="directoryPath">目录路径。</param>
         static void EnsureDirectoryExists(string directoryPath)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatPath = WeChatNative.IsVirtualPath(directoryPath);
+            if (isWeChatPath)
+            {
+                WeChatNative.CreateDirectory(directoryPath);
+                return;
+            }
+#endif
+
             bool isExist = Directory.Exists(directoryPath);
             if (isExist)
             {

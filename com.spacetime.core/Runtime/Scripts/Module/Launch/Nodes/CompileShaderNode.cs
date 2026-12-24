@@ -8,7 +8,7 @@ namespace ST.Core.Launch
     public sealed class CompileShaderNode : LaunchNode
     {
 
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
 
         /// <summary>当前移动端热更启动模块，用于上报 Shader 预热阶段。</summary>
         LaunchModule m_LaunchModule;
@@ -39,7 +39,7 @@ namespace ST.Core.Launch
         protected override void OnStart()
         {
 
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
 
             LaunchModule launchModule = LaunchModule.S;
             m_LaunchModule = launchModule;
@@ -83,7 +83,7 @@ namespace ST.Core.Launch
         protected override void OnUpdate()
         {
 
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
 
             bool isPrepared = m_IsWarmupPrepared;
             if (!isPrepared)
@@ -126,7 +126,7 @@ namespace ST.Core.Launch
 #endif
         }
 
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
 
         /// <summary>读取启动快照判断本轮是否发生过资源更新。</summary>
         /// <param name="launchModule">当前启动模块。</param>
@@ -219,7 +219,7 @@ namespace ST.Core.Launch
             return shouldWarmup;
         }
 
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
 
         /// <summary>Shader 预热失败时向面板发布错误并结束节点。</summary>
         /// <param name="errorMessage">预热失败说明。</param>
@@ -236,7 +236,7 @@ namespace ST.Core.Launch
 
 #endif
 
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
 
         /// <summary>从资源模块加载指定 ShaderBundle 的全部资源。</summary>
         /// <param name="resourceModule">已初始化的资源模块。</param>

@@ -1,7 +1,7 @@
 ﻿# 资源热更运行时设计
 
 > 状态：协议、本地状态、更新计划、`FileMgr` 清单策略、入口与清单下载、单文件安装、并发下载与串行提交编排、
-> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android/iOS 运行提供器、APK/FileManager 容量适配、逐帧 Shader 预热及 LaunchShell 资源更新面板已实现。2026-12-20 已在 Mac mini 与 iPhone 真机完成 iOS version_1 的空逻辑基线完整下载验收；PSO 采集、正式 CDN 与其余故障注入场景仍待完成。
+> 磁盘预检、有限自动重试、状态快照、LaunchModule.Update、FileMgr 驱动的 Bundle/配表路径、最小 ReloadRes、Android/iOS/微信小游戏运行提供器、APK/FileManager/微信容量适配、逐帧 Shader 预热及 LaunchShell 资源更新面板已实现。2026-12-20 已在 Mac mini 与 iPhone 真机完成 iOS version_1 的空逻辑基线完整下载验收；微信侧已完成平台适配代码、桥接模拟测试与 WebGL 编译验证，正式小游戏出包和真机验收尚未完成；PSO 采集、正式 CDN 与其余故障注入场景仍待完成。
 
 本组文档用于统一客户端资源热更的协议、启动流程、本地文件状态、资源覆盖加载和故障处理。
 工具侧的资源构建、GitHub 发布、比较基线和本地补丁服务器同步见
@@ -20,9 +20,10 @@
 
 ## 当前范围
 
-- 仅做 Android、iOS 的资源热更，运行时全部放入 `com.spacetime.core`，不新增独立 UPM 包。
+- 做 Android、iOS 和微信小游戏的资源热更，运行时全部放入 `com.spacetime.core`，不新增独立 UPM 包。
 - Android、iOS 只有一种移动端产品形态，即 CDN 资源热更包，正常在内网通过
   `localpatchserver` 测试，正式环境切换到 CDN。
+- 微信小游戏复用同一协议、差异规划、校验和外存清单事务，仅替换为 `wx.downloadFile`、微信用户文件系统与公开 HTTPS 资源入口；Android、iOS 的平台实现和行为保持不变。
 - Windows 只构建或拉取本地 `BuildRes`，不进入资源热更和上传链路。
 - 热更内容包括独立 AssetBundle、配置表、纹理、音频、Shader 和资源依赖数据库。首版不启用 VFS Redirect。
 - 不包含 Lua、XLua、Struct、Android Bin、Windows Bin 等代码或原生补丁。
@@ -55,19 +56,19 @@
 - `ResourceHotUpdateSnapshot`、`ResourceHotUpdatePhase`、`ResourceHotUpdateOutcome`：向启动展示层提供阶段、版本、文件/字节进度、当前文件、速度、经过时间、重试次数、错误和可否重试，不依赖 UI 类型。
 - `LaunchModule`、`SplashModule`：启动模块向展示层报告当前是否启用热更，转发快照并提供唯一重试入口；正式启动先播放 `Resources/Internal/Splash/SplashPanel` 两段闪屏，热更启用时同步在下方准备 `Resources/Internal/Launch/LaunchShellBackgroundPanel` 与 `Resources/Internal/Launch/ResourceUpdatePanel`。两段闪屏播放完成后再露出启动背景，Update 节点发布的进度状态覆盖下载、配置表重载和 Shader 预热阶段，失败时保留错误；未启用、Editor 和 Windows 本地启动不创建背景或进度面板。Core 不引用模板工程 UI 类型。
 - `ResourceHotUpdateOptions` 扩展资源基线版本、单文件自动重试次数、重试间隔和最大并发下载数；仅网络、大小、MD5 和 ZIP 校验类事务前错误自动重试，`InstallFailed` 必须进入失败终态后通过 `Retry` 重新恢复与规划。
-- `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 用于 Editor/Windows，Android 使用 `AndroidResourceHotUpdateDiskSpace` 调用 StatFs，iOS 使用 `IOSResourceHotUpdateDiskSpace` 经 Unity 原生桥接调用 FileManager 查询可用空间。
+- `IResourceHotUpdateClock`、`IResourceHotUpdateDiskSpace`：速度/重试使用可注入时钟，容量检查独立注入；`SystemResourceHotUpdateDiskSpace` 用于 Editor/Windows，Android 使用 `AndroidResourceHotUpdateDiskSpace` 调用 StatFs，iOS 使用 `IOSResourceHotUpdateDiskSpace` 经 Unity 原生桥接调用 FileManager 查询可用空间；微信使用 `WeChatResourceHotUpdateDiskSpace`，因微信未提供同步剩余空间接口，跳过精确预检并把配额失败交给实际下载与写入 API 返回。
 - `IResourceHotUpdateRuntimeProvider`、`UpdateNode`：项目启动层通过 `ConfigureLaunchModule` 或 `GameWorld` 在模块初始化前注入提供器并建立权威 `FileMgr` 策略，节点创建时会再次确认状态，保证首屏 TableLoad 和首次资源读取不命中未校验残留。首个 Update 失败时保留已验证策略并保持 Running，成功后切换到新版本清单并继续启动树；恢复失败、未注入或禁用时都注入空权威策略，前两者明确失败、禁用时立即完成且不会命中本地残留。
 - `ResourceHotUpdateRuntimeFactory`、`ResourceHotUpdateRuntimeProvider`：严格读取 `hotupdate.json` 和最终包内 `internal_file_list.txt`，普通模式校验正资源基线；仅当 Debug 包显式设置 `allowEmptyBaselineForDebug=true` 时允许 `packageVersion=0` 和零行清单，用于完整下载测试。Release 始终拒绝该模式，配置或清单失败会把具体 `error` 传递到 Update 节点终态。
-- `ResourceHotUpdateRuntimeInstaller`：Core 的移动端启动组装器，在 `LaunchModule` 初始化前统一判断平台、配置 Android 文件提供器和磁盘适配器、读取包内配置与清单并调用同一工厂注入真实提供器；`GameLauncher.ConfigureLaunchModule` 只转发调用，Editor、Windows 保持禁用并由 `GameWorld` 注入空权威策略。
+- `ResourceHotUpdateRuntimeInstaller`：保留 `InstallMobile` 原样服务 Android/iOS；新增 `InstallWeChat`，仅在 `UNITY_WEBGL && !UNITY_EDITOR` 且运行时确认存在 `wx.env.USER_DATA_PATH` 时注入微信文件系统、磁盘空间与下载适配器。模板 `ProjectGameLauncher.ConfigureLaunchModule` 只转发调用，Editor、普通浏览器 WebGL 与 Windows 保持禁用并由 `GameWorld` 注入空权威策略。
 - `FilePathHelper`、`AssetBundleLoad`：Bundle 文件与依赖数据库都先经 `FileMgr` 解析，外存命中时读取热更对象，否则回退包内路径；依赖数据库不存在、为空或解析失败时返回明确失败，不再只写日志后继续。
 - `TableModule`、`ResourceModule`、`ReloadResNode`：配表路径经 `FileMgr` 解析并新增 `ReloadAll()`；`ReloadRes` 只在快照结论为 Updated 时重建 ResourceModule，先检查数据库初始化错误，再分帧重载已登记配表，任一初始化或配表加载失败都停留在节点错误状态。
 - 登录区服列表通过 `config/login_server` 配表加载并由工程侧 `LoginServerTableAdapter` 刷新 `LoginModule`，资源热更后随 `TableModule.ReloadAll()` 自动重载；不得再作为 UI JSON 或 `ui/internal/login/login_servers` Bundle 随 UI 打包。
 - `ShaderWarmupRunner`、`CompileShaderNode`：热更正式启动成功后加载 character、particle、scene、ui 四个 ShaderBundle，再调用 `Shader.WarmupAllShaders`。`hotupdate.json.enableShaderVariantCollectionWarmup` 控制是否对 Bundle 内的 `ShaderVariantCollection` 执行 WarmUp，字段缺省和打包器默认值均为 `false`；资源更新卸载旧 Bundle 后会重新绑定 UGUI 默认和 ImageEffect Shader。
-- `AndroidPlatformFileProvider`、`SystemResourceHotUpdateFileSystem`：Android 包内资源通过 `AssetFileHandler` 同步读取，调用方缓冲区直接读入且复制到外存走原生流式接口，外存继续使用 System.IO 原子替换；Android Debug 包显式允许内网 HTTP，Release 包保持只允许 HTTPS。
+- `AndroidPlatformFileProvider`、`SystemResourceHotUpdateFileSystem`：Android 包内资源通过 `AssetFileHandler` 同步读取，调用方缓冲区直接读入且复制到外存走原生流式接口，外存继续使用 System.IO 原子替换；Android Debug 包显式允许内网 HTTP，Release 包保持只允许 HTTPS。微信通过 `WeChatNative`、`SpacetimeWeChatNative.jslib`、`WeChatResourceHotUpdateFileSystem`、`WeChatResourceHotUpdateDownloader` 和 `WeChatResourceHotUpdateDownloadOperation` 把虚拟根 `/spacetime-wechat/` 映射到 `wx.env.USER_DATA_PATH`；外存 Bundle、配表和依赖数据库经 `ResourceFileReader` 同步读取后交给内存流加载，Android APK 和 iOS 仍走原分支。
 
-对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，当前 104 个定向测试全部通过，包含运行配置与包内清单组装、具体错误传播、Android 适配器非目标平台闭环失败、禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、依赖数据库初始化失败、ShaderBundle 加载与变体预热、配表重载与阶段快照、ReloadRes、Update 节点同步/跨帧推进、展示层启用状态、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动
-真实 `UnityWebRequest` 的成功、超限和 404 场景。完整测试程序集仍有 9 个原有 Launch 环境测试在最小临时工程中
-失败，与本模块无关。
+对应测试位于 `Tests/Editor/ResourceHotUpdate/` 与 `Tests/Editor/ParamReaderTest.cs`，包含运行配置与包内清单组装、具体错误传播、Android 适配器非目标平台闭环失败、禁用时残留隔离、模块初始化前策略准备与安全回退、Bundle/配表外存路径、依赖数据库初始化失败、ShaderBundle 加载与变体预热、配表重载与阶段快照、ReloadRes、Update 节点同步/跨帧推进、展示层启用状态、失败重试、协程异常释放、并发上限与活动字节、延迟重试防死锁、失败中止清理、零分配数值解析断言、本机临时 HTTP 服务以及编排重试/恢复/双根目录容量测试，并驱动真实 `UnityWebRequest` 的成功、超限和 404 场景。
+
+2026-12-25 新增 `ResourceHotUpdateWeChatAdapterTest` 验证虚拟根下压缩资源安装、微信适配器非目标平台失败关闭；该测试通过。本轮 `ResourceHotUpdate` 过滤运行 83 项，80 项通过，3 项依赖本地 `client/project/BuildRes` 不存在的数据库失败用例因当前工作副本存在该资源目录而失败，与本次微信适配改动无关。
 
 2026-12-20 iOS 空逻辑基线真机验收：Debug IPA 保留物理资源作为启动兜底，但 `packageVersion=0`、`internal_file_list.txt` 为零字节。首次启动从 `localpatchserver` 请求入口、完整清单和 38 个资源对象，全部返回 200；第二次启动只重新获取入口与完整清单，资源对象请求数为 0，证明完整下载、校验落盘、外存覆盖与重启复用链路成立。
 

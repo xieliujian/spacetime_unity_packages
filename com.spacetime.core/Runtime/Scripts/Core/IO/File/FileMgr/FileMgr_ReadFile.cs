@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using ST.Core.Logging;
+using ST.Core.Native;
 
 namespace ST.Core
 {
@@ -14,6 +15,23 @@ namespace ST.Core
         /// <returns>文件字节，读取不完整或失败时返回 null。</returns>
         static byte[] ReadFile(string path)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatPath = WeChatNative.IsVirtualPath(path);
+            if (isWeChatPath)
+            {
+                try
+                {
+                    byte[] weChatData = WeChatNative.ReadAllBytes(path);
+                    return weChatData;
+                }
+                catch (Exception e)
+                {
+                    STLogger.LogException(e);
+                    return null;
+                }
+            }
+#endif
+
             byte[] result = null;
 
             try
@@ -64,6 +82,39 @@ namespace ST.Core
             {
                 return -1;
             }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatPath = WeChatNative.IsVirtualPath(path);
+            if (isWeChatPath)
+            {
+                try
+                {
+                    byte[] weChatData = WeChatNative.ReadAllBytes(path);
+                    bool fitsBuffer = weChatData.Length <= result.Length;
+                    if (!fitsBuffer)
+                    {
+                        STLogger.LogErrorF(
+                            "[FileMgr] 缓冲区不足 文件 {0} 缓冲区 {1} 路径 {2}",
+                            weChatData.Length,
+                            result.Length,
+                            path);
+                        return -1;
+                    }
+
+                    if (weChatData.Length > 0)
+                    {
+                        Buffer.BlockCopy(weChatData, 0, result, 0, weChatData.Length);
+                    }
+
+                    return weChatData.Length;
+                }
+                catch (Exception e)
+                {
+                    STLogger.LogException(e);
+                    return -1;
+                }
+            }
+#endif
 
             int readLength = -1;
 

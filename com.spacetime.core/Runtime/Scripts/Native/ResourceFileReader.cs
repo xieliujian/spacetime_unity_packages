@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Text;
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_WEBGL) && !UNITY_EDITOR
 using ST.Core.Native;
 #endif
 
@@ -25,6 +25,20 @@ namespace ST.Core
 
             bool isJar = path.StartsWith(FileDefine.k_AndroidJarPrefix, StringComparison.Ordinal);
             return isJar;
+        }
+
+        /// <summary>判断路径是否必须通过托管字节流加载，包括 APK 包内路径与微信热更外存路径。</summary>
+        /// <param name="path">待判断的完整路径。</param>
+        /// <returns>需要托管内存流加载时返回 true。</returns>
+        public static bool requiresMemoryLoad(string path)
+        {
+            bool isJar = isJarPath(path);
+            bool isWeChatPath = false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            isWeChatPath = WeChatNative.IsVirtualPath(path);
+#endif
+            bool result = isJar || isWeChatPath;
+            return result;
         }
 
         /// <summary>把 jar 路径转换成 APK 内 assets 的相对路径。</summary>
@@ -58,6 +72,22 @@ namespace ST.Core
         /// <returns>文件字节，失败时为 null。</returns>
         public static byte[] ReadAllBytes(string path)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatPath = WeChatNative.IsVirtualPath(path);
+            if (isWeChatPath)
+            {
+                try
+                {
+                    byte[] weChatData = WeChatNative.ReadAllBytes(path);
+                    return weChatData;
+                }
+                catch (Exception)
+                {
+                    return null;
+                }
+            }
+#endif
+
             bool isJar = isJarPath(path);
             if (isJar)
             {
@@ -113,6 +143,22 @@ namespace ST.Core
         /// <returns>存在时返回 true。</returns>
         public static bool IsFileExists(string path)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChatPath = WeChatNative.IsVirtualPath(path);
+            if (isWeChatPath)
+            {
+                try
+                {
+                    bool weChatExists = WeChatNative.FileExists(path);
+                    return weChatExists;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+#endif
+
             bool isJar = isJarPath(path);
             if (isJar)
             {

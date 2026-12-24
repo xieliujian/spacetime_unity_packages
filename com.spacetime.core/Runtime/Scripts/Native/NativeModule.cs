@@ -86,6 +86,16 @@
 #elif UNITY_IOS && !UNITY_EDITOR
             IOSNative iosBridge = new IOSNative();
             return iosBridge;
+#elif UNITY_WEBGL && !UNITY_EDITOR
+            bool isWeChat = WeChatNative.isSupported;
+            if (isWeChat)
+            {
+                WeChatNative weChatBridge = new WeChatNative();
+                return weChatBridge;
+            }
+
+            NullNative webGlBridge = new NullNative();
+            return webGlBridge;
 #else
             NullNative nullBridge = new NullNative();
             return nullBridge;

@@ -161,11 +161,11 @@ namespace ST.Core
             }
         }
 
-        /// <summary>按路径加载 AssetBundle，APK 内路径改为读字节后从内存流加载。</summary>
+        /// <summary>按路径加载 AssetBundle，APK 内路径和微信热更外存路径改为读字节后从内存流加载。</summary>
         AssetBundle LoadBundleFromFile(string fullpath)
         {
-            bool isJarPath = ResourceFileReader.isJarPath(fullpath);
-            if (!isJarPath)
+            bool requiresMemoryLoad = ResourceFileReader.requiresMemoryLoad(fullpath);
+            if (!requiresMemoryLoad)
             {
                 AssetBundle fileBundle = AssetBundle.LoadFromFile(fullpath);
                 return fileBundle;

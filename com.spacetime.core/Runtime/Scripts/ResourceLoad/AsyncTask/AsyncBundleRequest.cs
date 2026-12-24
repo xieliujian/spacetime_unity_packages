@@ -18,8 +18,8 @@ namespace ST.Core
         AssetBundle m_SyncAssetBundle;
         /// <summary>APK 内包对应的字节流，加载期间必须保持打开。</summary>
         MemoryStream m_SyncStream;
-        /// <summary>是否走 APK 内同步读取。</summary>
-        bool m_IsJarPath;
+        /// <summary>是否通过托管字节流加载 APK 包内或微信热更外存 Bundle。</summary>
+        bool m_UsesManagedLoad;
 
         /// <inheritdoc />
         public override float progress
@@ -88,8 +88,8 @@ namespace ST.Core
         protected override void OnStart()
         {
             string fullpath = m_FilePathHelper.GetBundleFullPath(m_Path);
-            m_IsJarPath = ResourceFileReader.isJarPath(fullpath);
-            if (!m_IsJarPath)
+            m_UsesManagedLoad = ResourceFileReader.requiresMemoryLoad(fullpath);
+            if (!m_UsesManagedLoad)
             {
                 m_CreateRequest = AssetBundle.LoadFromFileAsync(fullpath);
                 return;
@@ -123,7 +123,7 @@ namespace ST.Core
                 return ETaskState.Running;
             }
 
-            if (m_IsJarPath)
+            if (m_UsesManagedLoad)
             {
                 // 读取失败也结束任务，调用方拿到 null 后按缺包处理
                 return ETaskState.Completed;

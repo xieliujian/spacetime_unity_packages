@@ -32,7 +32,7 @@ namespace ST.Core.ResourceHotUpdate
                 return false;
             }
 
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
             error = new ResourceHotUpdateError(
                 ResourceHotUpdateErrorCode.IoError,
                 "移动端必须注入基于 StatFs 的磁盘空间适配器");

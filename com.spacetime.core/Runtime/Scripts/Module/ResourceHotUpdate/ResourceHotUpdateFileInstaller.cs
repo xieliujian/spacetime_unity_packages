@@ -426,6 +426,7 @@ namespace ST.Core.ResourceHotUpdate
             }
 
             bool extracted = ResourceHotUpdateZipFile.TryExtractSingleMemberToFile(
+                m_FileSystem,
                 paths.downloadTempPath,
                 fileInfo.name,
                 m_Options.maxExtractedFileBytes,
