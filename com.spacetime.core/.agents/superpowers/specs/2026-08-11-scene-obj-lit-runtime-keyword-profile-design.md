@@ -130,6 +130,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - 雾效统一由全局雾链路处理，`SceneObjLit` 不参与材质级 `RenderSettings.fog` 混合。
 - 透明表面由 `_Surface` 数值控制输出 Alpha，不再生成透明表面关键字变体；混合状态由手动混合因子和渲染队列配置，不提供 Alpha 预乘或 Alpha 调制模式。
 - `_SpecularSetup` 同时控制 `_SPECULAR_SETUP` 关键字与金属/高光面板显示，不再维护独立的 `_WorkflowMode` 状态。
+- Shader 不再保留 Clear Coat 占位字段与旧版 Standard/Lit 废弃隐藏属性，材质统一使用 `_BaseMap`、`_BaseColor`、`_Smoothness` 等现行属性。
 - 运行时不支持 Light Cookies、DOTS Instancing、SSAO、DBuffer Decal、Light Layers 和 Dynamic Lightmap。
 - Android/iOS 不支持附加光阴影。
 - 修改上述能力时，必须同步更新 `ST_SHADER_RUNTIME` 分支并重新构建 Shader。

@@ -70,17 +70,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
         [SubToggle(AdvancedOptions, _SPECULARHIGHLIGHTS_OFF)] _SpecularHighlightsOff("禁用高光反射关键字", Float) = 0.0 // 写入 _SPECULARHIGHLIGHTS_OFF 关键字并关闭高光反射。
         [SubToggle(AdvancedOptions, _ENVIRONMENTREFLECTIONS_OFF)] _EnvironmentReflectionsOff("禁用环境反射关键字", Float) = 0.0 // 写入 _ENVIRONMENTREFLECTIONS_OFF 关键字并关闭环境反射。
 
-        // 清漆兼容：满足 SRP Batcher 的 Clear Coat 属性布局，本 Shader 不使用。
-        [HideInInspector] _ClearCoatMask("_ClearCoatMask", Float) = 0.0 // 清漆遮罩兼容占位，本 Shader 不使用。
-        [HideInInspector] _ClearCoatSmoothness("_ClearCoatSmoothness", Float) = 0.0 // 清漆光滑度兼容占位，本 Shader 不使用。
-
-        // 废弃属性：保留旧材质序列化兼容。
-        [HideInInspector] _MainTex("BaseMap", 2D) = "white" {} // 旧版基础贴图字段，保留序列化兼容。
-        [HideInInspector] _Color("Base Color", Color) = (1, 1, 1, 1) // 旧版基础颜色字段，保留序列化兼容。
-        [HideInInspector] _GlossMapScale("Smoothness", Float) = 0.0 // 旧版光滑度缩放字段，保留序列化兼容。
-        [HideInInspector] _Glossiness("Smoothness", Float) = 0.0 // 旧版光滑度字段，保留序列化兼容。
-        [HideInInspector] _GlossyReflections("EnvironmentReflections", Float) = 0.0 // 旧版环境反射字段，保留序列化兼容。
-
         // 光照贴图兼容：提供 Unity 全局光照所需的隐藏贴图槽。
         [HideInInspector][NoScaleOffset]unity_Lightmaps("unity_Lightmaps", 2DArray) = "" {} // Unity 光照贴图数组兼容槽。
         [HideInInspector][NoScaleOffset]unity_LightmapsInd("unity_LightmapsInd", 2DArray) = "" {} // Unity 光照贴图索引兼容槽。
