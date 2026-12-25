@@ -19,9 +19,6 @@ namespace ST.Core
         /// <summary>正式小游戏工程名。</summary>
         const string WECHAT_PROJECT_NAME = "spacetime_game_template";
 
-        /// <summary>微信默认启动封面使用游戏自己的第一张闪屏图，避免出现 Unity Logo 与加载进度条。</summary>
-        const string WECHAT_LOADING_BACKGROUND_ASSET_PATH = "Assets/UI/Internal/Splash/lingren_sdk_logo_cg2.png";
-
         /// <summary>生成的微信运行配置中对应的封面图相对路径。</summary>
         const string WECHAT_LOADING_BACKGROUND_IMAGE_PATH = "wx-game-kit/images/lingren_sdk_logo_cg2.png";
 
@@ -212,7 +209,6 @@ namespace ST.Core
             projectConfig.Orientation = (WXScreenOritation)1;
             projectConfig.HideAfterCallMain = true;
             projectConfig.needCheckUpdate = false;
-            projectConfig.bgImageSrc = WECHAT_LOADING_BACKGROUND_ASSET_PATH;
 
             CompileOptions compileOptions = sdkConfig.CompileOptions;
             compileOptions.DevelopBuild = isDebugEnabled;
@@ -255,11 +251,14 @@ namespace ST.Core
 
             string prefix = configText.Substring(0, loadingPageIndex);
             string loadingPage = configText.Substring(loadingPageIndex);
-            bool hasExpectedBackground = loadingPage.IndexOf(
-                WECHAT_LOADING_BACKGROUND_IMAGE_PATH, StringComparison.Ordinal) >= 0;
+            string expectedBackground = "\"backgroundImage\": \"" + WECHAT_LOADING_BACKGROUND_IMAGE_PATH + "\"";
+            bool hasExpectedBackground = loadingPage.IndexOf(expectedBackground, StringComparison.Ordinal) >= 0;
             if (!hasExpectedBackground)
             {
-                throw new InvalidOperationException("微信小游戏默认启动封面未使用游戏闪屏图。");
+                loadingPage = ReplaceWeChatConfigField(loadingPage,
+                    "(\"backgroundImage\"\\s*:\\s*)\"[^\"]*\"",
+                    "$1\"" + WECHAT_LOADING_BACKGROUND_IMAGE_PATH + "\"",
+                    "materialConfig.backgroundImage");
             }
 
             loadingPage = ReplaceWeChatConfigField(loadingPage,
