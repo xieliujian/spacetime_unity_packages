@@ -145,7 +145,7 @@ namespace ST.Core.UI
         }
 
         /// <summary>
-        /// 计算安全区内缩，并在 Android 运行时合并厂商刘海数据。
+        /// 计算安全区内缩，并在移动端与微信小游戏运行时合并原生刘海数据。
         /// </summary>
         /// <param name="safeArea">Unity 报告的屏幕安全区。</param>
         /// <param name="screenWidth">当前屏幕像素宽度。</param>
@@ -156,7 +156,13 @@ namespace ST.Core.UI
             if (screenWidth <= 0 || screenHeight <= 0)
                 return default(ScreenCutoutInsets);
 
-#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
+#if (UNITY_IOS || UNITY_ANDROID || UNITY_WEBGL) && !UNITY_EDITOR
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // 普通浏览器不是小游戏目标；只有微信运行时才采用系统安全区，保持桌面 WebGL 无内缩。
+            if (!WeChatNative.isSupported)
+                return default(ScreenCutoutInsets);
+#endif
 
             ScreenCutoutInsets safeAreaInsets = GetSafeAreaInsets(safeArea, screenWidth, screenHeight);
             NativeScreenInsets nativeInsets = NativeModule.GetSafeAreaInsets();

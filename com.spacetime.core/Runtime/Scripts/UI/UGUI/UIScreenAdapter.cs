@@ -234,7 +234,7 @@ namespace ST.Core.UI
                 {
                     firstOffset = offset;
                     hasFirstOffset = true;
-#if UNITY_IOS && !UNITY_EDITOR
+#if (UNITY_IOS || UNITY_WEBGL) && !UNITY_EDITOR
                     STLogger.LogInfoF(
                         "[ScreenAdapter] screen={0}x{1} safeArea={2} cutout=L{3:0.#} R{4:0.#} T{5:0.#} B{6:0.#} scale={7:0.###} autoOffset={8} applied={9}",
                         m_ScreenWidth, m_ScreenHeight, Screen.safeArea,
