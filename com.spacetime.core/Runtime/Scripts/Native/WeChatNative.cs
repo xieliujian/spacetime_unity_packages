@@ -122,7 +122,11 @@ namespace ST.Core.Native
             }
         }
 
-        /// <summary>同步读取微信小游戏代码包内文件，用于启动阶段读取随包发布的闪屏贴图。</summary>
+        /// <summary>
+        /// 同步读取微信小游戏代码包内文件，用于启动阶段读取随包发布的闪屏贴图。
+        /// 代码包路径是相对小游戏根目录的只读路径，不能走 <see cref="ReadAllBytes"/> 的 /spacetime-wechat 用户目录映射；
+        /// jslib 直接调用 FileSystemManager.readFileSync 的包内相对路径分支。
+        /// </summary>
         /// <param name="packagePath">代码包内相对路径，例如 <c>wx-game-kit/images/splash.png</c>。</param>
         /// <returns>文件完整字节。</returns>
         public static byte[] ReadPackageFile(string packagePath)

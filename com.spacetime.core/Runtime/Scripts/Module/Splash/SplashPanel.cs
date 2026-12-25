@@ -314,6 +314,9 @@ namespace ST.Core.Launch
 #if UNITY_WEBGL && !UNITY_EDITOR
                 try
                 {
+                    // 微信小游戏不向 C# 暴露可同步读取的 StreamingAssets 路径；
+                    // 构建器已把源图写入代码包 wx-game-kit/images，这里经 jslib 同步取字节后解码，
+                    // 不修改通用预制体或 Resources，Android/iOS 保持原有 StreamingAssets/原生读取流程。
                     byte[] packageContent = WeChatNative.ReadPackageFile(WECHAT_SPLASH_PACKAGE_DIR + fileName);
                     texture = DecodeTexture(packageContent);
                     bool hasPackageTexture = texture != null;

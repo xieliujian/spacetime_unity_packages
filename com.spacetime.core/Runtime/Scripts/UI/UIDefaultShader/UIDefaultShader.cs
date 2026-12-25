@@ -76,6 +76,8 @@ namespace ST.Core.UI
             }
 
             bool hasShader = shader != null;
+            // Shader 从 WebGL Bundle 加载后仍需检查 isSupported；若资源目标不兼容，
+            // 例如生成 GLSL ES 3.10，则保留 UGUI 原默认 Shader，避免整页替换为不可用 Shader 后变洋红。
             bool isDefaultShaderSupported = hasShader && shader.isSupported;
             STLogger.LogInfoF("[UI] 默认 UI Shader 载入：{0}，Found={1}，Supported={2}",
                 UI_DEFAULT_SHADER_NAME, hasShader, isDefaultShaderSupported);
@@ -111,6 +113,7 @@ namespace ST.Core.UI
                 }
 
                 bool hasImageEffectShader = imageEffectShader != null;
+                // ImageEffect 同样只在当前 GPU 支持时注入，避免将无效材质 Shader 注册到运行时静态入口。
                 bool isImageEffectSupported = hasImageEffectShader && imageEffectShader.isSupported;
                 STLogger.LogInfoF("[UI] ImageEffect Shader 载入：{0}，Found={1}，Supported={2}",
                     UIImageEffect.SHADER_NAME, hasImageEffectShader, isImageEffectSupported);
