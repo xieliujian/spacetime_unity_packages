@@ -120,16 +120,18 @@ var SpacetimeWeChatNativeLibrary = {
 
   SPWX_IsSupported: function () {
     try {
-      return $SPWXBridge.isReady() ? 1 : 0;
+      return SPWXBridge.isReady() ? 1 : 0;
     } catch (error) {
+      console.error('[spacetime-wechat] SPWX_IsSupported failed: ' +
+        (error && (error.stack || error.message || error)));
       return 0;
     }
   },
 
   SPWX_TakeLastError: function () {
-    var message = $SPWXBridge.lastError || '';
-    $SPWXBridge.lastError = '';
-    return $SPWXBridge.allocateString(message);
+    var message = SPWXBridge.lastError || '';
+    SPWXBridge.lastError = '';
+    return SPWXBridge.allocateString(message);
   },
 
   SPWX_Free: function (pointer) {
@@ -140,39 +142,39 @@ var SpacetimeWeChatNativeLibrary = {
 
   SPWX_FileExists: function (pathPointer) {
     try {
-      $SPWXBridge.clearError();
-      var realPath = $SPWXBridge.mapPath(UTF8ToString(pathPointer));
-      return $SPWXBridge.exists(realPath) ? 1 : 0;
+      SPWXBridge.clearError();
+      var realPath = SPWXBridge.mapPath(UTF8ToString(pathPointer));
+      return SPWXBridge.exists(realPath) ? 1 : 0;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_CreateDirectory: function (pathPointer) {
     try {
-      $SPWXBridge.clearError();
-      var realPath = $SPWXBridge.mapPath(UTF8ToString(pathPointer));
-      $SPWXBridge.ensureDirectory(realPath);
+      SPWXBridge.clearError();
+      var realPath = SPWXBridge.mapPath(UTF8ToString(pathPointer));
+      SPWXBridge.ensureDirectory(realPath);
       return 0;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_ReadAllBytes: function (pathPointer, outLengthPointer) {
     try {
-      $SPWXBridge.clearError();
-      var realPath = $SPWXBridge.mapPath(UTF8ToString(pathPointer));
-      var bytes = $SPWXBridge.readBytes(realPath);
-      var allocation = $SPWXBridge.allocateBytes(bytes);
+      SPWXBridge.clearError();
+      var realPath = SPWXBridge.mapPath(UTF8ToString(pathPointer));
+      var bytes = SPWXBridge.readBytes(realPath);
+      var allocation = SPWXBridge.allocateBytes(bytes);
       if (outLengthPointer) {
         HEAP32[outLengthPointer >> 2] = allocation.length;
       }
       return allocation.pointer;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       if (outLengthPointer) {
         HEAP32[outLengthPointer >> 2] = -1;
       }
@@ -182,8 +184,8 @@ var SpacetimeWeChatNativeLibrary = {
 
   SPWX_WriteAllBytes: function (pathPointer, dataPointer, length) {
     try {
-      $SPWXBridge.clearError();
-      var realPath = $SPWXBridge.mapPath(UTF8ToString(pathPointer));
+      SPWXBridge.clearError();
+      var realPath = SPWXBridge.mapPath(UTF8ToString(pathPointer));
       var fs = wx.getFileSystemManager();
       if (length > 0) {
         var source = HEAPU8.subarray(dataPointer, dataPointer + length);
@@ -195,18 +197,18 @@ var SpacetimeWeChatNativeLibrary = {
       }
       return 0;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_AppendAllBytes: function (pathPointer, dataPointer, length) {
     try {
-      $SPWXBridge.clearError();
-      var realPath = $SPWXBridge.mapPath(UTF8ToString(pathPointer));
+      SPWXBridge.clearError();
+      var realPath = SPWXBridge.mapPath(UTF8ToString(pathPointer));
       var fs = wx.getFileSystemManager();
       if (length <= 0) {
-        if (!$SPWXBridge.exists(realPath)) {
+        if (!SPWXBridge.exists(realPath)) {
           fs.writeFileSync(realPath, '');
         }
         return 0;
@@ -214,47 +216,47 @@ var SpacetimeWeChatNativeLibrary = {
       var source = HEAPU8.subarray(dataPointer, dataPointer + length);
       var copy = new Uint8Array(length);
       copy.set(source);
-      if ($SPWXBridge.exists(realPath)) {
+      if (SPWXBridge.exists(realPath)) {
         fs.appendFileSync(realPath, copy.buffer);
       } else {
         fs.writeFileSync(realPath, copy.buffer);
       }
       return 0;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_CopyFile: function (sourcePointer, destinationPointer) {
     try {
-      $SPWXBridge.clearError();
-      var sourcePath = $SPWXBridge.mapPath(UTF8ToString(sourcePointer));
-      var destinationPath = $SPWXBridge.mapPath(UTF8ToString(destinationPointer));
+      SPWXBridge.clearError();
+      var sourcePath = SPWXBridge.mapPath(UTF8ToString(sourcePointer));
+      var destinationPath = SPWXBridge.mapPath(UTF8ToString(destinationPointer));
       wx.getFileSystemManager().copyFileSync(sourcePath, destinationPath);
       return 0;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_ReplaceFile: function (sourcePointer, destinationPointer) {
     try {
-      $SPWXBridge.clearError();
-      var sourcePath = $SPWXBridge.mapPath(UTF8ToString(sourcePointer));
-      var destinationPath = $SPWXBridge.mapPath(UTF8ToString(destinationPointer));
+      SPWXBridge.clearError();
+      var sourcePath = SPWXBridge.mapPath(UTF8ToString(sourcePointer));
+      var destinationPath = SPWXBridge.mapPath(UTF8ToString(destinationPointer));
       var fs = wx.getFileSystemManager();
       try {
         fs.renameSync(sourcePath, destinationPath);
         return 0;
       } catch (renameError) {
-        if (!$SPWXBridge.exists(destinationPath)) {
+        if (!SPWXBridge.exists(destinationPath)) {
           throw renameError;
         }
       }
       var backupPath = destinationPath + '.wxreplace.bak';
-      $SPWXBridge.removeIfExists(backupPath);
+      SPWXBridge.removeIfExists(backupPath);
       fs.renameSync(destinationPath, backupPath);
       try {
         fs.renameSync(sourcePath, destinationPath);
@@ -262,7 +264,7 @@ var SpacetimeWeChatNativeLibrary = {
         try {
           fs.renameSync(backupPath, destinationPath);
         } catch (restoreError) {
-          $SPWXBridge.setError(restoreError);
+          SPWXBridge.setError(restoreError);
         }
         throw replaceError;
       }
@@ -272,38 +274,38 @@ var SpacetimeWeChatNativeLibrary = {
       }
       return 0;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_DeleteFile: function (pathPointer) {
     try {
-      $SPWXBridge.clearError();
-      var realPath = $SPWXBridge.mapPath(UTF8ToString(pathPointer));
-      $SPWXBridge.removeIfExists(realPath);
+      SPWXBridge.clearError();
+      var realPath = SPWXBridge.mapPath(UTF8ToString(pathPointer));
+      SPWXBridge.removeIfExists(realPath);
       return 0;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_GetFileLength: function (pathPointer) {
     try {
-      $SPWXBridge.clearError();
-      var realPath = $SPWXBridge.mapPath(UTF8ToString(pathPointer));
+      SPWXBridge.clearError();
+      var realPath = SPWXBridge.mapPath(UTF8ToString(pathPointer));
       var stat = wx.getFileSystemManager().statSync(realPath);
       return typeof stat.size === 'number' ? stat.size : -1;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return -1;
     }
   },
 
   SPWX_DownloadStart: function (urlPointer, destinationPointer, maxBytes, timeoutMilliseconds) {
     try {
-      var bridge = $SPWXBridge;
+      var bridge = SPWXBridge;
       bridge.clearError();
       if (!bridge.isReady()) {
         throw new Error('WeChat download API is unavailable');
@@ -394,30 +396,30 @@ var SpacetimeWeChatNativeLibrary = {
       }
       return handle;
     } catch (error) {
-      $SPWXBridge.setError(error);
+      SPWXBridge.setError(error);
       return 0;
     }
   },
 
   SPWX_DownloadPollState: function (handle) {
-    var record = $SPWXBridge.downloads[handle];
+    var record = SPWXBridge.downloads[handle];
     if (!record) {
-      $SPWXBridge.lastError = 'WeChat download handle is invalid';
+      SPWXBridge.lastError = 'WeChat download handle is invalid';
       return -2;
     }
     if (record.state < 0) {
-      $SPWXBridge.lastError = record.error || 'WeChat download failed';
+      SPWXBridge.lastError = record.error || 'WeChat download failed';
     }
     return record.state;
   },
 
   SPWX_DownloadDownloadedBytes: function (handle) {
-    var record = $SPWXBridge.downloads[handle];
+    var record = SPWXBridge.downloads[handle];
     return record && typeof record.bytes === 'number' ? record.bytes : 0;
   },
 
   SPWX_DownloadDispose: function (handle, deletePartial) {
-    var record = $SPWXBridge.downloads[handle];
+    var record = SPWXBridge.downloads[handle];
     if (!record) {
       return;
     }
@@ -430,11 +432,11 @@ var SpacetimeWeChatNativeLibrary = {
     }
     if (deletePartial) {
       try {
-        $SPWXBridge.removeIfExists(record.destination);
+        SPWXBridge.removeIfExists(record.destination);
       } catch (error) {
       }
     }
-    delete $SPWXBridge.downloads[handle];
+    delete SPWXBridge.downloads[handle];
   }
 };
 

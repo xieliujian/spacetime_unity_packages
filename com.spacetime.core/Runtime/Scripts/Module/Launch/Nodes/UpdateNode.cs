@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using ST.Core.Logging;
 using ST.Core.ResourceHotUpdate;
 
 namespace ST.Core.Launch
@@ -290,6 +291,16 @@ namespace ST.Core.Launch
                 m_WaitingRetry = false;
                 FileMgr.SetResolvePolicy(m_Orchestrator.resolvePolicy);
                 UnsubscribeSnapshot();
+                ResourceHotUpdateSnapshot completedSnapshot = m_Snapshot;
+                STLogger.LogInfoF(
+                    "[ResourceHotUpdate] 更新完成 Outcome={0}，版本={1}->{2}，文件={3}/{4}，字节={5}/{6}",
+                    completedSnapshot.outcome,
+                    completedSnapshot.activeVersion,
+                    completedSnapshot.targetVersion,
+                    completedSnapshot.completedFiles,
+                    completedSnapshot.totalFiles,
+                    completedSnapshot.completedBytes,
+                    completedSnapshot.totalBytes);
                 Complete();
                 return;
             }
@@ -342,6 +353,7 @@ namespace ST.Core.Launch
             snapshot.canRetry = false;
             m_Snapshot = snapshot;
             m_SnapshotChangedEvent.Invoke(snapshot);
+            STLogger.LogErrorF("[ResourceHotUpdate] 更新失败：{0}", message);
             Fail(message);
         }
 

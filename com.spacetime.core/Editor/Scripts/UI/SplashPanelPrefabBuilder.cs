@@ -20,6 +20,9 @@ namespace ST.Core
         /// <summary>预制体输出路径，相对工程根目录。</summary>
         const string PREFAB_PATH = "Assets/Resources/Internal/Splash/SplashPanel.prefab";
 
+        /// <summary>闪屏源图目录，相对工程根目录。</summary>
+        const string SPLASH_SOURCE_DIR = "Assets/UI/Internal/Splash";
+
         /// <summary>每张贴图的停留时长，索引与贴图一一对应。</summary>
         static readonly float[] s_LogoTimes = new float[] { 3.5f, 2.5f };
 
@@ -70,6 +73,7 @@ namespace ST.Core
             serializedPanel.FindProperty("m_RawImageBg").objectReferenceValue = background;
             serializedPanel.FindProperty("m_RawImageLogo").objectReferenceValue = logo;
             WriteStringArray(serializedPanel.FindProperty("m_LogoPaths"), SplashDefine.s_TextureFiles);
+            WriteTextureArray(serializedPanel.FindProperty("m_LogoAssets"), SplashDefine.s_TextureFiles);
             WriteFloatArray(serializedPanel.FindProperty("m_LogoTimes"), s_LogoTimes);
             serializedPanel.ApplyModifiedPropertiesWithoutUndo();
 
@@ -179,6 +183,30 @@ namespace ST.Core
             for (int i = 0; i < values.Length; ++i)
             {
                 property.GetArrayElementAtIndex(i).floatValue = values[i];
+            }
+        }
+
+        /// <summary>把源图目录中的贴图引用写入序列化属性，供 WebGL 从 Resources 直接加载。</summary>
+        static void WriteTextureArray(SerializedProperty property, string[] fileNames)
+        {
+            bool isPropertyNull = property == null;
+            if (isPropertyNull)
+            {
+                return;
+            }
+
+            property.arraySize = fileNames.Length;
+            for (int i = 0; i < fileNames.Length; ++i)
+            {
+                string assetPath = SPLASH_SOURCE_DIR + "/" + fileNames[i];
+                Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+                bool isTextureNull = texture == null;
+                if (isTextureNull)
+                {
+                    STLogger.LogWarningF("[Splash] 闪屏源图缺失：{0}", assetPath);
+                }
+
+                property.GetArrayElementAtIndex(i).objectReferenceValue = texture;
             }
         }
     }

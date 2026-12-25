@@ -87,6 +87,8 @@ namespace ST.Core
 
             InstallDecorator(m_LuaAssetDecorator);
             m_IsInitialized = true;
+            STLogger.LogInfoF("[Resource] 资源模块初始化完成 Initialized={0}，HasError={1}，Error={2}",
+                m_IsInitialized, m_HasInitError, m_InitError);
         }
 
         /// <summary>

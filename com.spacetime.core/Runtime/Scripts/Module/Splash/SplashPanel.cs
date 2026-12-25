@@ -11,8 +11,7 @@ namespace ST.Core.Launch
     /// <summary>
     /// 闪屏面板，首张贴图启动时直接显示，随后按预制体上的顺序逐张切换，最后一张停在屏幕上等待整体淡出。
     /// <para>
-    /// 贴图不进入图集，运行时从 <c>StreamingAssets/splash</c> 读原始 png 解码，
-    /// 编辑器下找不到时回退到仓库里的 <c>design/splash</c> 源图目录。
+    /// 贴图不进入图集；WebGL 使用预制体直接引用的内嵌贴图，其它平台从 StreamingAssets 读取 PNG 解码。
     /// </para>
     /// </summary>
     public class SplashPanel : MonoBehaviour
@@ -29,12 +28,19 @@ namespace ST.Core.Launch
         [SerializeField]
         string[] m_LogoPaths = new string[0];
 
+        /// <summary>预制体直接引用的闪屏贴图；WebGL 等无法同步读取 StreamingAssets 的平台优先使用。</summary>
+        [SerializeField]
+        Texture2D[] m_LogoAssets = new Texture2D[0];
+
         /// <summary>每张贴图的停留时长，索引与贴图一一对应。</summary>
         [SerializeField]
         float[] m_LogoTimes = new float[0];
 
         /// <summary>运行时解码出来的贴图，索引与贴图配置保持一致，缺失位置为 null。</summary>
         readonly List<Texture2D> m_LogoTextures = new List<Texture2D>(4);
+
+        /// <summary>运行时从外部 PNG 解码并需要销毁的贴图；内嵌资源引用不归本类销毁。</summary>
+        readonly List<Texture2D> m_OwnedTextures = new List<Texture2D>(4);
 
         /// <summary>播放协程句柄。</summary>
         Coroutine m_PlayRoutine;
@@ -96,9 +102,9 @@ namespace ST.Core.Launch
         /// <summary>面板销毁时释放运行时创建的贴图。</summary>
         void OnDestroy()
         {
-            for (int i = 0; i < m_LogoTextures.Count; ++i)
+            for (int i = 0; i < m_OwnedTextures.Count; ++i)
             {
-                Texture2D texture = m_LogoTextures[i];
+                Texture2D texture = m_OwnedTextures[i];
                 bool isTextureNull = texture == null;
                 if (isTextureNull)
                 {
@@ -108,6 +114,7 @@ namespace ST.Core.Launch
                 Destroy(texture);
             }
 
+            m_OwnedTextures.Clear();
             m_LogoTextures.Clear();
         }
 
@@ -132,6 +139,7 @@ namespace ST.Core.Launch
             bool hasTexture = m_LogoTextures.Count > 0;
             if (!hasTexture)
             {
+                STLogger.LogInfo("[Splash] 没有可用闪屏贴图，跳过游戏内闪屏");
                 m_IsPlayFinished = true;
                 m_IsClosed = true;
                 StartCoroutine(NotifyNativeSplashReadyAfterFrame());
@@ -189,10 +197,13 @@ namespace ST.Core.Launch
             bool hasVisibleTexture = firstIndex >= 0;
             if (!hasVisibleTexture)
             {
+                STLogger.LogInfo("[Splash] 闪屏贴图均不可用，跳过游戏内闪屏");
                 m_PlayRoutine = null;
                 m_IsPlayFinished = true;
                 yield break;
             }
+
+            STLogger.LogInfoF("[Splash] 开始播放游戏内闪屏：{0} 张", lastIndex - firstIndex + 1);
 
             for (int i = firstIndex; i <= lastIndex; ++i)
             {
@@ -205,6 +216,7 @@ namespace ST.Core.Launch
 
                 m_RawImageLogo.texture = texture;
                 m_RawImageLogo.SetNativeSize();
+                STLogger.LogInfoF("[Splash] 显示闪屏贴图：{0}", m_LogoPaths[i]);
 
                 bool isFirstVisibleTexture = (i == firstIndex);
                 if (isFirstVisibleTexture)
@@ -292,11 +304,35 @@ namespace ST.Core.Launch
         void InitTextures()
         {
             m_LogoTextures.Clear();
+            m_OwnedTextures.Clear();
+            int embeddedCount = 0;
+            int runtimeCount = 0;
 
             for (int i = 0; i < m_LogoPaths.Length; ++i)
             {
                 string fileName = m_LogoPaths[i];
-                Texture2D texture = LoadTexture(fileName);
+                Texture2D texture = null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                bool hasEmbeddedSlot = m_LogoAssets != null && i < m_LogoAssets.Length;
+                bool hasEmbeddedTexture = hasEmbeddedSlot && m_LogoAssets[i] != null;
+                if (hasEmbeddedTexture)
+                {
+                    texture = m_LogoAssets[i];
+                    embeddedCount++;
+                    STLogger.LogInfoF("[Splash] 使用内嵌闪屏贴图：{0}", fileName);
+                }
+#endif
+                if (texture == null)
+                {
+                    texture = LoadTexture(fileName);
+                    bool hasRuntimeTexture = texture != null;
+                    if (hasRuntimeTexture)
+                    {
+                        m_OwnedTextures.Add(texture);
+                        runtimeCount++;
+                    }
+                }
+
                 bool isTextureNull = texture == null;
                 if (isTextureNull)
                 {
@@ -305,6 +341,9 @@ namespace ST.Core.Launch
 
                 m_LogoTextures.Add(texture);
             }
+
+            STLogger.LogInfoF("[Splash] 闪屏贴图载入完成：内嵌 {0}，外部 {1}，配置总数 {2}",
+                embeddedCount, runtimeCount, m_LogoPaths.Length);
 
             bool hasTexture = m_LogoTextures.Count > 0;
             if (!hasTexture)

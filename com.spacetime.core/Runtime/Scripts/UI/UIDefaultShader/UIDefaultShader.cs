@@ -76,11 +76,19 @@ namespace ST.Core.UI
             }
 
             bool hasShader = shader != null;
+            bool isDefaultShaderSupported = hasShader && shader.isSupported;
+            STLogger.LogInfoF("[UI] 默认 UI Shader 载入：{0}，Found={1}，Supported={2}",
+                UI_DEFAULT_SHADER_NAME, hasShader, isDefaultShaderSupported);
             if (shouldRegisterDefaultShader)
             {
-                if (hasShader)
+                if (isDefaultShaderSupported)
                 {
                     RegisterShader(shader);
+                }
+                else if (hasShader)
+                {
+                    STLogger.LogErrorF("注册默认 UI Shader 跳过：{0} 在当前 GPU 不受支持，继续使用原默认 Shader。",
+                        UI_DEFAULT_SHADER_NAME);
                 }
                 else
                 {
@@ -103,10 +111,18 @@ namespace ST.Core.UI
                 }
 
                 bool hasImageEffectShader = imageEffectShader != null;
-                if (hasImageEffectShader)
+                bool isImageEffectSupported = hasImageEffectShader && imageEffectShader.isSupported;
+                STLogger.LogInfoF("[UI] ImageEffect Shader 载入：{0}，Found={1}，Supported={2}",
+                    UIImageEffect.SHADER_NAME, hasImageEffectShader, isImageEffectSupported);
+                if (isImageEffectSupported)
                 {
                     UIImageEffect.RegisterShader(imageEffectShader);
                     s_IsImageEffectRegistered = true;
+                }
+                else if (hasImageEffectShader)
+                {
+                    STLogger.LogErrorF("注册 UI ImageEffect Shader 跳过：{0} 在当前 GPU 不受支持。",
+                        UIImageEffect.SHADER_NAME);
                 }
                 else
                 {

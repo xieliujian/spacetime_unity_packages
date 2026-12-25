@@ -1,4 +1,5 @@
-﻿using ST.Core.ResourceHotUpdate;
+﻿using ST.Core.Logging;
+using ST.Core.ResourceHotUpdate;
 using ST.Core.Table;
 
 namespace ST.Core.Launch
@@ -47,6 +48,9 @@ namespace ST.Core.Launch
                 Complete();
                 return;
             }
+
+            STLogger.LogInfoF("[Launch] ReloadRes 开始处理资源：Updated={0}，ExternalBootstrap={1}",
+                hasChanges, needsExternalBootstrap);
 
             if (m_IsReportingStatus)
             {

@@ -66,6 +66,8 @@ namespace ST.Core.ResourceHotUpdate
 #if UNITY_WEBGL && !UNITY_EDITOR
             bool isWeChatEnabled = WeChatNative.isSupported;
             bool hasLaunchModule = launchModule != null;
+            STLogger.LogInfoF("[ResourceHotUpdate] 微信环境检测 Supported={0}，LaunchModule={1}",
+                isWeChatEnabled, hasLaunchModule);
             bool canInstall = isWeChatEnabled && hasLaunchModule;
             if (canInstall)
             {
@@ -75,6 +77,11 @@ namespace ST.Core.ResourceHotUpdate
                 IResourceHotUpdateDiskSpace diskSpace = new WeChatResourceHotUpdateDiskSpace();
                 byte[] configBytes = ReadWeChatResourceBytes(WECHAT_CONFIG_RESOURCE_PATH);
                 byte[] internalFileListBytes = ReadWeChatResourceBytes(WECHAT_INTERNAL_LIST_RESOURCE_PATH);
+                int configLength = configBytes != null ? configBytes.Length : -1;
+                int internalListLength = internalFileListBytes != null ? internalFileListBytes.Length : -1;
+                STLogger.LogInfoF(
+                    "[ResourceHotUpdate] 微信启动配置读取 ConfigBytes={0}，InternalListBytes={1}",
+                    configLength, internalListLength);
                 ResourceHotUpdateRuntimeEnvironment environment = new ResourceHotUpdateRuntimeEnvironment();
                 environment.resourceRootDirectory = FilePath.persistentDataPath4Res;
                 environment.tempRootDirectory = FilePath.persistentDataPath4Temp +

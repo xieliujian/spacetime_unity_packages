@@ -1,5 +1,7 @@
 ﻿using System;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using ST.Core.Logging;
 using UnityEditor;
 using UnityEngine;
@@ -15,6 +17,12 @@ namespace ST.Core
 
         /// <summary>正式小游戏工程名。</summary>
         const string WECHAT_PROJECT_NAME = "spacetime_game_template";
+
+        /// <summary>微信默认启动封面使用游戏自己的第一张闪屏图，避免出现 Unity Logo 与加载进度条。</summary>
+        const string WECHAT_LOADING_BACKGROUND_ASSET_PATH = "Assets/UI/Internal/Splash/lingren_sdk_logo_cg2.png";
+
+        /// <summary>生成的微信运行配置中对应的封面图相对路径。</summary>
+        const string WECHAT_LOADING_BACKGROUND_IMAGE_PATH = "wx-game-kit/images/lingren_sdk_logo_cg2.png";
 
         /// <summary>微信小游戏 AppID 命令行参数名。</summary>
         const string ARG_WECHAT_APP_ID = "-WECHAT_APPID";
@@ -108,11 +116,12 @@ namespace ST.Core
                 PlayerSettings.SplashScreen.showUnityLogo = false;
                 ConfigureWeChatSdk(sdkConfig, outputRoot, appId.Trim(), isDebugEnabled);
                 STLogger.LogInfoF(
-                    "[PlayerBuilder] 微信小游戏开始导出 AppID={0}，Debug={1}，Version={2}，Output={3}",
+                    "[PlayerBuilder] 微信小游戏开始导出 AppID={0}，Debug={1}，Version={2}，Output={3}，UnitySplash={4}",
                     appId.Trim(),
                     isDebugEnabled,
                     PlayerSettings.bundleVersion,
-                    outputRoot);
+                    outputRoot,
+                    PlayerSettings.SplashScreen.show);
 
                 WXConvertCore.WXExportError result = WXConvertCore.DoExport(true);
                 bool isExportSucceeded = result == WXConvertCore.WXExportError.SUCCEED;
@@ -122,6 +131,7 @@ namespace ST.Core
                     throw new InvalidOperationException(errorMessage);
                 }
 
+                ConfigureWeChatLoadingPage(outputRoot);
                 ValidateWeChatOutput(outputRoot);
                 STLogger.LogInfoF("[PlayerBuilder] 微信小游戏导出成功：{0}", outputRoot);
             }
@@ -169,6 +179,7 @@ namespace ST.Core
             projectConfig.Orientation = (WXScreenOritation)1;
             projectConfig.HideAfterCallMain = true;
             projectConfig.needCheckUpdate = false;
+            projectConfig.bgImageSrc = WECHAT_LOADING_BACKGROUND_ASSET_PATH;
 
             CompileOptions compileOptions = sdkConfig.CompileOptions;
             compileOptions.DevelopBuild = isDebugEnabled;
@@ -183,6 +194,75 @@ namespace ST.Core
 
             EditorUtility.SetDirty(sdkConfig);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// 把微信转换 SDK 注入的默认启动封面改为游戏自己的闪屏画面，
+        /// 隐藏 Unity Logo、进度条与“编译中”文字，避免引擎加载阶段黑屏或出现 Unity 默认界面。
+        /// 保留 loadingPage 启用状态，确保插件内部资源初始化完整。
+        /// </summary>
+        /// <param name="outputRoot">微信小游戏转换输出根目录。</param>
+        static void ConfigureWeChatLoadingPage(string outputRoot)
+        {
+            string configPath = Path.Combine(outputRoot, "minigame", "wx-game-kit", "config.json");
+            bool isConfigExists = File.Exists(configPath);
+            if (!isConfigExists)
+            {
+                throw new FileNotFoundException("找不到微信小游戏运行配置，无法隐藏默认启动封面。", configPath);
+            }
+
+            string configText = File.ReadAllText(configPath, Encoding.UTF8);
+            const string loadingPageKey = "\"loadingPage\"";
+            int loadingPageIndex = configText.IndexOf(loadingPageKey, StringComparison.Ordinal);
+            bool isLoadingPageFound = loadingPageIndex >= 0;
+            if (!isLoadingPageFound)
+            {
+                throw new InvalidOperationException("微信小游戏运行配置缺少 loadingPage 节点。");
+            }
+
+            string prefix = configText.Substring(0, loadingPageIndex);
+            string loadingPage = configText.Substring(loadingPageIndex);
+            bool hasExpectedBackground = loadingPage.IndexOf(
+                WECHAT_LOADING_BACKGROUND_IMAGE_PATH, StringComparison.Ordinal) >= 0;
+            if (!hasExpectedBackground)
+            {
+                throw new InvalidOperationException("微信小游戏默认启动封面未使用游戏闪屏图。");
+            }
+
+            loadingPage = ReplaceWeChatConfigField(loadingPage,
+                "(\"firstStartText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "firstStartText");
+            loadingPage = ReplaceWeChatConfigField(loadingPage,
+                "(\"downloadingText\"\\s*:\\s*)\\[[^\\]]*\\]", "$1[]", "downloadingText");
+            loadingPage = ReplaceWeChatConfigField(loadingPage,
+                "(\"compilingText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "compilingText");
+            loadingPage = ReplaceWeChatConfigField(loadingPage,
+                "(\"initText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "initText");
+            loadingPage = ReplaceWeChatConfigField(loadingPage,
+                "(\"completeText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "completeText");
+            loadingPage = ReplaceWeChatConfigField(loadingPage,
+                "(\"barConfig\"\\s*:\\s*\\{[\\s\\S]*?\"backgroundColor\"\\s*:\\s*)\"[^\"]*\"",
+                "$1\"#00000000\"", "barConfig.style.backgroundColor");
+            loadingPage = ReplaceWeChatConfigField(loadingPage,
+                "(\"iconConfig\"\\s*:\\s*\\{\\s*\"visible\"\\s*:\\s*)true",
+                "$1false", "iconConfig.visible");
+
+            File.WriteAllText(configPath, prefix + loadingPage, new UTF8Encoding(false));
+            STLogger.LogInfo(
+                "[PlayerBuilder] 微信默认启动封面已替换为游戏闪屏图，并隐藏 Unity Logo、文字与进度条");
+        }
+
+        /// <summary>按固定正则替换微信运行配置字段，未匹配时直接让构建失败。</summary>
+        static string ReplaceWeChatConfigField(string source, string pattern, string replacement, string fieldName)
+        {
+            Regex fieldPattern = new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.Singleline);
+            string updated = fieldPattern.Replace(source, replacement, 1);
+            bool isReplaced = !string.Equals(updated, source, StringComparison.Ordinal);
+            if (!isReplaced)
+            {
+                throw new InvalidOperationException("微信小游戏运行配置未匹配到字段：" + fieldName);
+            }
+
+            return updated;
         }
 
         /// <summary>将 Unity 当前活动构建目标切换到 WebGL。</summary>

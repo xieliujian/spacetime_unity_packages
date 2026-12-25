@@ -67,7 +67,8 @@ Shader "SpaceTime/UI/Default"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 4.5
+            // WebGL2 只支持 GLSL ES 3.00；target 4.5 会生成 #version 310 es 并在微信小游戏报 Shader 不受支持。
+            #pragma target 3.0
 
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT UNITY_UI_CLIP_CIRCLE
             #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
