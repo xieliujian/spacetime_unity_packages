@@ -38,8 +38,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
         _ZWrite("写入深度", Float) = 1.0 // 是否写入深度。
         [SubToggle(Base, _)]
         _BlendModePreserveSpecular("透明保留高光", Float) = 1.0 // 透明混合时是否保留高光。
-        [SubToggle(Base, _)]
-        _AlphaToMask("Alpha To Coverage", Float) = 0.0 // 是否开启 Alpha To Coverage。
         [Sub(Base)]
         _QueueOffset("渲染队列偏移", Float) = 0.0 // 渲染队列偏移值。
 
@@ -176,7 +174,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             Blend[_SrcBlend][_DstBlend], [_SrcBlendAlpha][_DstBlendAlpha]
             ZWrite[_ZWrite]
             Cull[_Cull]
-            AlphaToMask[_AlphaToMask]
 
             HLSLPROGRAM
             #pragma target 2.0
