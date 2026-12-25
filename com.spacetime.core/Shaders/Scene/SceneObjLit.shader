@@ -4,119 +4,72 @@ Shader "SpaceTime/Scene/SceneObjLit"
     {
         // 基础设置：统一控制工作流、透明裁剪、阴影与混合渲染状态。
         [Main(Base, _, off, off)] _FoldoutBase("基础设置", Float) = 0 // 基础设置分组开关。
-        [SubToggle(Base, _SPECULAR_SETUP)]
-        _SpecularSetup("使用高光工作流关键字", Float) = 0.0 // 写入 _SPECULAR_SETUP 关键字，切换 Metallic/Specular 工作流。
-        [SubToggle(Base, _SURFACE_TYPE_TRANSPARENT)]
-        _Surface("透明表面", Float) = 0.0 // 写入 _SURFACE_TYPE_TRANSPARENT 关键字，切换透明表面。
-        [SubEnum(Base, UnityEngine.Rendering.CullMode)]
-        _Cull("剔除模式", Float) = 2.0 // 背面剔除模式。
-        [SubToggle(Base, _ALPHATEST_ON)]
-        _AlphaClip("Alpha 裁剪", Float) = 0.0 // 写入 _ALPHATEST_ON 关键字并开启 Alpha 裁剪。
-        [Sub(Base)] [ShowIf(_AlphaClip, Equal, 1)]
-        _Cutoff("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5 // Alpha 裁剪阈值，仅在开启 Alpha 裁剪时显示。
-        [SubToggle(Base, _)]
-        _ReceiveShadows("接收阴影", Float) = 1.0 // 是否接收实时阴影。
-        [SubToggle(Base, _RECEIVE_SHADOWS_OFF)]
-        _ReceiveShadowsOff("禁用接收阴影关键字", Float) = 0.0 // 写入 _RECEIVE_SHADOWS_OFF 关键字以禁用阴影接收。
-        [SubEnum(Base, UnityEngine.Rendering.BlendMode)]
-        _SrcBlend("颜色源混合", Float) = 1.0 // 颜色通道源混合因子。
-        [SubEnum(Base, UnityEngine.Rendering.BlendMode)]
-        _DstBlend("颜色目标混合", Float) = 0.0 // 颜色通道目标混合因子。
-        [SubEnum(Base, UnityEngine.Rendering.BlendMode)]
-        _SrcBlendAlpha("Alpha 源混合", Float) = 1.0 // Alpha 通道源混合因子。
-        [SubEnum(Base, UnityEngine.Rendering.BlendMode)]
-        _DstBlendAlpha("Alpha 目标混合", Float) = 0.0 // Alpha 通道目标混合因子。
-        [SubToggle(Base, _)]
-        _ZWrite("写入深度", Float) = 1.0 // 是否写入深度。
-        [SubToggle(Base, _)]
-        _BlendModePreserveSpecular("透明保留高光", Float) = 1.0 // 透明混合时是否保留高光。
-        [Sub(Base)]
-        _QueueOffset("渲染队列偏移", Float) = 0.0 // 渲染队列偏移值。
+        [SubToggle(Base, _SPECULAR_SETUP)] _SpecularSetup("使用高光工作流关键字", Float) = 0.0 // 写入 _SPECULAR_SETUP 关键字，切换 Metallic/Specular 工作流。
+        [SubToggle(Base, _SURFACE_TYPE_TRANSPARENT)] _Surface("透明表面", Float) = 0.0 // 写入 _SURFACE_TYPE_TRANSPARENT 关键字，切换透明表面。
+        [SubEnum(Base, UnityEngine.Rendering.CullMode)] _Cull("剔除模式", Float) = 2.0 // 背面剔除模式。
+        [SubToggle(Base, _ALPHATEST_ON)] _AlphaClip("Alpha 裁剪", Float) = 0.0 // 写入 _ALPHATEST_ON 关键字并开启 Alpha 裁剪。
+        [Sub(Base)] [ShowIf(_AlphaClip, Equal, 1)] _Cutoff("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5 // Alpha 裁剪阈值，仅在开启 Alpha 裁剪时显示。
+        [SubToggle(Base, _)] _ReceiveShadows("接收阴影", Float) = 1.0 // 是否接收实时阴影。
+        [SubToggle(Base, _RECEIVE_SHADOWS_OFF)] _ReceiveShadowsOff("禁用接收阴影关键字", Float) = 0.0 // 写入 _RECEIVE_SHADOWS_OFF 关键字以禁用阴影接收。
+        [SubEnum(Base, UnityEngine.Rendering.BlendMode)] _SrcBlend("颜色源混合", Float) = 1.0 // 颜色通道源混合因子。
+        [SubEnum(Base, UnityEngine.Rendering.BlendMode)] _DstBlend("颜色目标混合", Float) = 0.0 // 颜色通道目标混合因子。
+        [SubEnum(Base, UnityEngine.Rendering.BlendMode)] _SrcBlendAlpha("Alpha 源混合", Float) = 1.0 // Alpha 通道源混合因子。
+        [SubEnum(Base, UnityEngine.Rendering.BlendMode)] _DstBlendAlpha("Alpha 目标混合", Float) = 0.0 // Alpha 通道目标混合因子。
+        [SubToggle(Base, _)] _ZWrite("写入深度", Float) = 1.0 // 是否写入深度。
+        [SubToggle(Base, _)] _BlendModePreserveSpecular("透明保留高光", Float) = 1.0 // 透明混合时是否保留高光。
+        [Sub(Base)] _QueueOffset("渲染队列偏移", Float) = 0.0 // 渲染队列偏移值。
 
         // 主颜色：控制基础贴图与基础颜色。
         [Main(MainColor, _, off, off)] _FoldoutMainColor("主颜色", Float) = 0 // 主颜色分组开关。
-        [Tex(MainColor, _BaseColor)] [MainTexture]
-        _BaseMap("基础贴图", 2D) = "white" {} // 基础贴图，同时作为主纹理。
-        [HideInInspector] [MainColor]
-        _BaseColor("基础颜色", Color) = (1,1,1,1) // 基础颜色，隐藏后由主颜色控件驱动。
+        [Tex(MainColor, _BaseColor)] [MainTexture] _BaseMap("基础贴图", 2D) = "white" {} // 基础贴图，同时作为主纹理。
+        [HideInInspector] [MainColor] _BaseColor("基础颜色", Color) = (1,1,1,1) // 基础颜色，隐藏后由主颜色控件驱动。
 
         // 金属与光滑：控制金属/高光工作流、贴图与光滑度来源。
         [Main(MetallicSpecular, _, off, off)] _FoldoutMetallicSpecular("金属与光滑", Float) = 0 // 金属与光滑分组开关。
-        [SubToggle(MetallicSpecular, _METALLICSPECGLOSSMAP)]
-        _UseMetallicSpecGlossMap("使用金属/高光贴图", Float) = 0.0 // 写入 _METALLICSPECGLOSSMAP 关键字并启用金属/高光贴图。
-        [Tex(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 0)]
-        [ShowIf(_UseMetallicSpecGlossMap, Equal, 1)]
-        _MetallicGlossMap("金属贴图", 2D) = "white" {} // 金属工作流贴图，仅在 Metallic 工作流并启用贴图时显示。
-        [Tex(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 1)]
-        [ShowIf(_UseMetallicSpecGlossMap, Equal, 1)]
-        _SpecGlossMap("高光贴图", 2D) = "white" {} // 高光工作流贴图，仅在 Specular 工作流并启用贴图时显示。
-        [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 0)]
-        _Metallic("金属度", Range(0.0, 1.0)) = 0.0 // 金属度，仅在 Metallic 工作流显示。
-        [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 1)]
-        _SpecColor("高光颜色", Color) = (0.2, 0.2, 0.2) // 高光颜色，仅在 Specular 工作流显示。
-        [Sub(MetallicSpecular)]
-        _Smoothness("光滑度", Range(0.0, 1.0)) = 0.5 // 光滑度。
-        [SubToggle(MetallicSpecular, _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A)]
-        _SmoothnessTextureChannel("光滑度取自基础贴图 Alpha", Float) = 0 // 从基础贴图 Alpha 通道读取光滑度。
+        [SubToggle(MetallicSpecular, _METALLICSPECGLOSSMAP)] _UseMetallicSpecGlossMap("使用金属/高光贴图", Float) = 0.0 // 写入 _METALLICSPECGLOSSMAP 关键字并启用金属/高光贴图。
+        [Tex(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 0)] [ShowIf(_UseMetallicSpecGlossMap, Equal, 1)] _MetallicGlossMap("金属贴图", 2D) = "white" {} // 金属工作流贴图，仅在 Metallic 工作流并启用贴图时显示。
+        [Tex(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 1)] [ShowIf(_UseMetallicSpecGlossMap, Equal, 1)] _SpecGlossMap("高光贴图", 2D) = "white" {} // 高光工作流贴图，仅在 Specular 工作流并启用贴图时显示。
+        [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 0)] _Metallic("金属度", Range(0.0, 1.0)) = 0.0 // 金属度，仅在 Metallic 工作流显示。
+        [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 1)] _SpecColor("高光颜色", Color) = (0.2, 0.2, 0.2) // 高光颜色，仅在 Specular 工作流显示。
+        [Sub(MetallicSpecular)] _Smoothness("光滑度", Range(0.0, 1.0)) = 0.5 // 光滑度。
+        [SubToggle(MetallicSpecular, _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A)] _SmoothnessTextureChannel("光滑度取自基础贴图 Alpha", Float) = 0 // 从基础贴图 Alpha 通道读取光滑度。
 
         // 法线与高度：控制法线贴图、强度与视差高度。
         [Main(NormalHeight, _, off, off)] _FoldoutNormalHeight("法线与高度", Float) = 0 // 法线与高度分组开关。
-        [SubToggle(NormalHeight, _NORMALMAP)]
-        _UseNormalMap("使用法线贴图", Float) = 0.0 // 写入 _NORMALMAP 关键字并启用法线贴图。
-        [Tex(NormalHeight)] [Normal] [ShowIf(_UseNormalMap, Equal, 1)]
-        _BumpMap("法线贴图", 2D) = "bump" {} // 法线贴图。
-        [Sub(NormalHeight)] [ShowIf(_UseNormalMap, Equal, 1)]
-        _BumpScale("法线强度", Float) = 1.0 // 法线强度缩放。
-        [SubToggle(NormalHeight, _PARALLAXMAP)]
-        _UseParallaxMap("使用高度贴图", Float) = 0.0 // 写入 _PARALLAXMAP 关键字并启用高度视差。
-        [Tex(NormalHeight)] [ShowIf(_UseParallaxMap, Equal, 1)]
-        _ParallaxMap("高度贴图", 2D) = "black" {} // 高度贴图，用于视差偏移采样。
-        [Sub(NormalHeight)] [ShowIf(_UseParallaxMap, Equal, 1)]
-        _Parallax("高度缩放", Range(0.005, 0.08)) = 0.005 // 高度缩放，控制视差偏移强度。
+        [SubToggle(NormalHeight, _NORMALMAP)] _UseNormalMap("使用法线贴图", Float) = 0.0 // 写入 _NORMALMAP 关键字并启用法线贴图。
+        [Tex(NormalHeight)] [Normal] [ShowIf(_UseNormalMap, Equal, 1)] _BumpMap("法线贴图", 2D) = "bump" {} // 法线贴图。
+        [Sub(NormalHeight)] [ShowIf(_UseNormalMap, Equal, 1)] _BumpScale("法线强度", Float) = 1.0 // 法线强度缩放。
+        [SubToggle(NormalHeight, _PARALLAXMAP)] _UseParallaxMap("使用高度贴图", Float) = 0.0 // 写入 _PARALLAXMAP 关键字并启用高度视差。
+        [Tex(NormalHeight)] [ShowIf(_UseParallaxMap, Equal, 1)] _ParallaxMap("高度贴图", 2D) = "black" {} // 高度贴图，用于视差偏移采样。
+        [Sub(NormalHeight)] [ShowIf(_UseParallaxMap, Equal, 1)] _Parallax("高度缩放", Range(0.005, 0.08)) = 0.005 // 高度缩放，控制视差偏移强度。
 
         // 环境遮蔽：控制遮蔽贴图与遮蔽强度。
         [Main(Occlusion, _, off, off)] _FoldoutOcclusion("环境遮蔽", Float) = 0 // 环境遮蔽分组开关。
-        [SubToggle(Occlusion, _OCCLUSIONMAP)]
-        _UseOcclusionMap("使用环境遮蔽贴图", Float) = 0.0 // 写入 _OCCLUSIONMAP 关键字并启用环境遮蔽贴图。
-        [Tex(Occlusion)] [ShowIf(_UseOcclusionMap, Equal, 1)]
-        _OcclusionMap("环境遮蔽贴图", 2D) = "white" {} // 环境遮蔽贴图。
-        [Sub(Occlusion)] [ShowIf(_UseOcclusionMap, Equal, 1)]
-        _OcclusionStrength("环境遮蔽强度", Range(0.0, 1.0)) = 1.0 // 环境遮蔽强度。
+        [SubToggle(Occlusion, _OCCLUSIONMAP)] _UseOcclusionMap("使用环境遮蔽贴图", Float) = 0.0 // 写入 _OCCLUSIONMAP 关键字并启用环境遮蔽贴图。
+        [Tex(Occlusion)] [ShowIf(_UseOcclusionMap, Equal, 1)] _OcclusionMap("环境遮蔽贴图", 2D) = "white" {} // 环境遮蔽贴图。
+        [Sub(Occlusion)] [ShowIf(_UseOcclusionMap, Equal, 1)] _OcclusionStrength("环境遮蔽强度", Range(0.0, 1.0)) = 1.0 // 环境遮蔽强度。
 
         // 自发光：控制自发光开关、贴图与颜色。
         [Main(Emission, _, off, off)] _FoldoutEmission("自发光", Float) = 0 // 自发光分组开关。
-        [SubToggle(Emission, _EMISSION)]
-        _UseEmission("启用自发光", Float) = 0.0 // 写入 _EMISSION 关键字并启用自发光。
-        [Tex(Emission, _EmissionColor)] [ShowIf(_UseEmission, Equal, 1)]
-        _EmissionMap("自发光贴图", 2D) = "white" {} // 自发光贴图。
-        [HideInInspector] [HDR]
-        _EmissionColor("自发光颜色", Color) = (0,0,0) // 自发光 HDR 颜色，隐藏后由自发光贴图控件驱动。
+        [SubToggle(Emission, _EMISSION)] _UseEmission("启用自发光", Float) = 0.0 // 写入 _EMISSION 关键字并启用自发光。
+        [Tex(Emission, _EmissionColor)] [ShowIf(_UseEmission, Equal, 1)] _EmissionMap("自发光贴图", 2D) = "white" {} // 自发光贴图。
+        [HideInInspector] [HDR] _EmissionColor("自发光颜色", Color) = (0,0,0) // 自发光 HDR 颜色，隐藏后由自发光贴图控件驱动。
 
         // 纹理细节：控制细节遮罩、颜色层与法线层。
         [Main(Detail, _, off, off)] _FoldoutDetail("纹理细节", Float) = 0 // 纹理细节分组开关。
-        [SubToggle(Detail, _DETAIL_SCALED)]
-        _UseDetailMap("使用纹理细节", Float) = 0.0 // 写入 _DETAIL_SCALED 关键字并启用细节层。
-        [Tex(Detail)] [ShowIf(_UseDetailMap, Equal, 1)]
-        _DetailMask("细节遮罩", 2D) = "white" {} // 细节遮罩贴图。
-        [Tex(Detail)] [ShowIf(_UseDetailMap, Equal, 1)]
-        _DetailAlbedoMap("细节颜色贴图", 2D) = "linearGrey" {} // 细节颜色贴图。
-        [Sub(Detail)] [ShowIf(_UseDetailMap, Equal, 1)]
-        _DetailAlbedoMapScale("细节颜色强度", Range(0.0, 2.0)) = 1.0 // 细节颜色层强度。
-        [Tex(Detail)] [Normal] [ShowIf(_UseDetailMap, Equal, 1)]
-        _DetailNormalMap("细节法线贴图", 2D) = "bump" {} // 细节法线贴图。
-        [Sub(Detail)] [ShowIf(_UseDetailMap, Equal, 1)]
-        _DetailNormalMapScale("细节法线强度", Range(0.0, 2.0)) = 1.0 // 细节法线层强度。
+        [SubToggle(Detail, _DETAIL_SCALED)] _UseDetailMap("使用纹理细节", Float) = 0.0 // 写入 _DETAIL_SCALED 关键字并启用细节层。
+        [Tex(Detail)] [ShowIf(_UseDetailMap, Equal, 1)] _DetailMask("细节遮罩", 2D) = "white" {} // 细节遮罩贴图。
+        [Tex(Detail)] [ShowIf(_UseDetailMap, Equal, 1)] _DetailAlbedoMap("细节颜色贴图", 2D) = "linearGrey" {} // 细节颜色贴图。
+        [Sub(Detail)] [ShowIf(_UseDetailMap, Equal, 1)] _DetailAlbedoMapScale("细节颜色强度", Range(0.0, 2.0)) = 1.0 // 细节颜色层强度。
+        [Tex(Detail)] [Normal] [ShowIf(_UseDetailMap, Equal, 1)] _DetailNormalMap("细节法线贴图", 2D) = "bump" {} // 细节法线贴图。
+        [Sub(Detail)] [ShowIf(_UseDetailMap, Equal, 1)] _DetailNormalMapScale("细节法线强度", Range(0.0, 2.0)) = 1.0 // 细节法线层强度。
 
         // 高级设置：控制高光反射、环境反射及其关键字开关。
         [Main(AdvancedOptions, _, off, off)] _FoldoutAdvancedOptions("高级设置", Float) = 0 // 高级设置分组开关。
-        [SubToggle(AdvancedOptions, _)]
-        _SpecularHighlights("高光反射", Float) = 1.0 // 是否启用高光反射。
-        [SubToggle(AdvancedOptions, _)]
-        _EnvironmentReflections("环境反射", Float) = 1.0 // 是否启用环境反射。
-        [SubToggle(AdvancedOptions, _SPECULARHIGHLIGHTS_OFF)]
-        _SpecularHighlightsOff("禁用高光反射关键字", Float) = 0.0 // 写入 _SPECULARHIGHLIGHTS_OFF 关键字并关闭高光反射。
-        [SubToggle(AdvancedOptions, _ENVIRONMENTREFLECTIONS_OFF)]
-        _EnvironmentReflectionsOff("禁用环境反射关键字", Float) = 0.0 // 写入 _ENVIRONMENTREFLECTIONS_OFF 关键字并关闭环境反射。
+        [SubToggle(AdvancedOptions, _)] _SpecularHighlights("高光反射", Float) = 1.0 // 是否启用高光反射。
+        [SubToggle(AdvancedOptions, _)] _EnvironmentReflections("环境反射", Float) = 1.0 // 是否启用环境反射。
+        [SubToggle(AdvancedOptions, _SPECULARHIGHLIGHTS_OFF)] _SpecularHighlightsOff("禁用高光反射关键字", Float) = 0.0 // 写入 _SPECULARHIGHLIGHTS_OFF 关键字并关闭高光反射。
+        [SubToggle(AdvancedOptions, _ENVIRONMENTREFLECTIONS_OFF)] _EnvironmentReflectionsOff("禁用环境反射关键字", Float) = 0.0 // 写入 _ENVIRONMENTREFLECTIONS_OFF 关键字并关闭环境反射。
 
         // 清漆兼容：满足 SRP Batcher 的 Clear Coat 属性布局，本 Shader 不使用。
         [HideInInspector] _ClearCoatMask("_ClearCoatMask", Float) = 0.0 // 清漆遮罩兼容占位，本 Shader 不使用。
