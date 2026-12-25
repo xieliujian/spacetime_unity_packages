@@ -80,11 +80,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 
 因此 `LIGHTMAP_SHADOW_MIXING`、`SHADOWS_SHADOWMASK`、`DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON` 这 4 组二进制光照关键字不再参与运行时变体组合，由 16 种收口为 1 种。
 
-`multi_compile_fog` 在运行时只保留无雾和 `FOG_LINEAR` 两个模式，通过下面的声明剔除指数雾：
-
-```hlsl
-#pragma skip_variants FOG_EXP FOG_EXP2
-```
+项目统一使用全局雾渲染，`SceneObjLit` 的 ForwardLit 不再声明 `multi_compile_fog`，也不保留 `FOG_LINEAR`、`FOG_EXP`、`FOG_EXP2` 材质雾变体。URP 的 `ComputeFogFactor` 与 `MixFog` 在未定义任何雾关键字时编译为无雾计算，不影响全局雾渲染链路。
 
 当前模板仍启用 URP 原生 LOD CrossFade，运行时继续保留 `multi_compile_fragment _ LOD_FADE_CROSSFADE`；只有在项目迁移到参考工程的自定义 CrossFade 链路后，才能移除该变体。
 
@@ -109,7 +105,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - Foveated Rendering Keywords。
 - DOTS Instancing。
 - `LIGHTMAP_SHADOW_MIXING`、`SHADOWS_SHADOWMASK`、`DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON` 的运行时光照关键字组合。
-- `FOG_EXP` 和 `FOG_EXP2` 指数雾模式。
+- 全部材质级雾变体（`FOG_LINEAR`、`FOG_EXP`、`FOG_EXP2`）。
 
 ## 继续保留的变体
 
@@ -117,7 +113,6 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 
 - 所有 `shader_feature_local` 材质关键字。
 - `LOD_FADE_CROSSFADE`。
-- 无雾与线性雾模式；`FOG_EXP`、`FOG_EXP2` 在运行时剔除。
 - `multi_compile_instancing` 和 `instancing_options renderinglayer`。
 
 普通 GameObject GPU Instancing 与 DOTS Instancing 是两条不同路径。删除 `DOTS.hlsl` 的运行时 pragma 不影响普通 GPU Instancing。
@@ -130,7 +125,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 
 - 运行时 Renderer 必须使用 Forward+。
 - 运行时使用 `SceneObjLit` 的场景对象必须具备方向光烘焙 Lightmap 与 Shadowmask 映射。
-- 运行时项目若启用雾效，只支持 `FogMode.Linear`；指数雾在编辑器可验证，运行时不保留变体。
+- 雾效统一由全局雾链路处理，`SceneObjLit` 不参与材质级 `RenderSettings.fog` 混合。
 - 运行时不支持 Light Cookies、DOTS Instancing、SSAO、DBuffer Decal、Light Layers 和 Dynamic Lightmap。
 - Android/iOS 不支持附加光阴影。
 - 修改上述能力时，必须同步更新 `ST_SHADER_RUNTIME` 分支并重新构建 Shader。
@@ -140,7 +135,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 1. 宏关闭时导入 Shader，确认编辑器分支无编译错误。
 2. 临时启用 `ST_SHADER_RUNTIME` 后重新导入，确认运行时分支无编译错误。
 3. 检查 ForwardLit 运行时分支不再包含已移除的 `multi_compile`。
-4. 确认运行时分支固定定义 `DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON`、`SHADOWS_SHADOWMASK`，并保留 LOD CrossFade、Fog 和普通 GPU Instancing pragma。
-5. 确认运行时分支仅保留无雾与线性雾变体，`FOG_EXP`、`FOG_EXP2` 已被 `skip_variants` 剔除。
+4. 确认运行时分支固定定义 `DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON`、`SHADOWS_SHADOWMASK`，并保留 LOD CrossFade 和普通 GPU Instancing pragma。
+5. 确认 ForwardLit 不再包含 `multi_compile_fog`、`FOG_EXP`、`FOG_EXP2` 或 `FOG_LINEAR` 材质雾变体。
 6. 恢复注释形式的宏入口，确保提交状态默认使用编辑器分支。
 

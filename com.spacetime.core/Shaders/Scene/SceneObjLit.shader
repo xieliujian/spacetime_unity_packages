@@ -253,11 +253,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             // -------------------------------------
             // Unity defined keywords
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
-            #pragma multi_compile_fog
-            #if defined(ST_SHADER_RUNTIME)
-                // 运行时只保留无雾与线性雾，剔除指数雾变体。
-                #pragma skip_variants FOG_EXP FOG_EXP2
-            #endif
 
             //--------------------------------------
             // GPU Instancing
