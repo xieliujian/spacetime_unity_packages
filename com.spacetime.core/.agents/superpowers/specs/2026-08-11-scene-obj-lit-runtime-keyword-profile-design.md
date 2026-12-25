@@ -19,6 +19,7 @@
 - 本次不实现或修改 Shader 打包器。
 - 本次不优化 ShadowCaster、DepthOnly、DepthNormals、GBuffer、Meta 或 Universal2D Pass。
 - 本次不把法线、Alpha Clip、自发光等材质关键字改成全局固定宏。
+- 本次不迁移参考工程的自定义 LOD CrossFade，继续保留 URP 原生 `LOD_FADE_CROSSFADE`。
 - 本次不支持运行时 Light Cookies、DOTS Instancing、SSAO、DBuffer Decal 或 Light Layers。
 
 ## 宏入口
@@ -67,6 +68,26 @@ Windows 使用桌面端配置：
 
 URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `ADDITIONAL_LIGHT_CALCULATE_SHADOWS`，无需重复定义内部宏。Windows 不定义 SH 关键字，使用逐像素 SH。
 
+### Unity defined keywords
+
+运行时沿用参考工程 `LingRen/Scene/SceneObjBaseLit` 的静态场景光照配置，固定定义：
+
+```hlsl
+#define DIRLIGHTMAP_COMBINED 1
+#define LIGHTMAP_ON 1
+#define SHADOWS_SHADOWMASK 1
+```
+
+因此 `LIGHTMAP_SHADOW_MIXING`、`SHADOWS_SHADOWMASK`、`DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON` 这 4 组二进制光照关键字不再参与运行时变体组合，由 16 种收口为 1 种。
+
+`multi_compile_fog` 在运行时只保留无雾和 `FOG_LINEAR` 两个模式，通过下面的声明剔除指数雾：
+
+```hlsl
+#pragma skip_variants FOG_EXP FOG_EXP2
+```
+
+当前模板仍启用 URP 原生 LOD CrossFade，运行时继续保留 `multi_compile_fragment _ LOD_FADE_CROSSFADE`；只有在项目迁移到参考工程的自定义 CrossFade 链路后，才能移除该变体。
+
 ## 运行时移除的变体
 
 `ST_SHADER_RUNTIME` 分支不声明以下 ForwardLit 变体：
@@ -87,18 +108,16 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - Rendering Layers 输出。
 - Foveated Rendering Keywords。
 - DOTS Instancing。
+- `LIGHTMAP_SHADOW_MIXING`、`SHADOWS_SHADOWMASK`、`DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON` 的运行时光照关键字组合。
+- `FOG_EXP` 和 `FOG_EXP2` 指数雾模式。
 
 ## 继续保留的变体
 
 以下功能按材质、Renderer 或场景变化，运行时仍保留：
 
 - 所有 `shader_feature_local` 材质关键字。
-- `LIGHTMAP_SHADOW_MIXING`。
-- `SHADOWS_SHADOWMASK`。
-- `DIRLIGHTMAP_COMBINED`。
-- `LIGHTMAP_ON`。
 - `LOD_FADE_CROSSFADE`。
-- Fog 模式。
+- 无雾与线性雾模式；`FOG_EXP`、`FOG_EXP2` 在运行时剔除。
 - `multi_compile_instancing` 和 `instancing_options renderinglayer`。
 
 普通 GameObject GPU Instancing 与 DOTS Instancing 是两条不同路径。删除 `DOTS.hlsl` 的运行时 pragma 不影响普通 GPU Instancing。
@@ -110,6 +129,8 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 ## 限制
 
 - 运行时 Renderer 必须使用 Forward+。
+- 运行时使用 `SceneObjLit` 的场景对象必须具备方向光烘焙 Lightmap 与 Shadowmask 映射。
+- 运行时项目若启用雾效，只支持 `FogMode.Linear`；指数雾在编辑器可验证，运行时不保留变体。
 - 运行时不支持 Light Cookies、DOTS Instancing、SSAO、DBuffer Decal、Light Layers 和 Dynamic Lightmap。
 - Android/iOS 不支持附加光阴影。
 - 修改上述能力时，必须同步更新 `ST_SHADER_RUNTIME` 分支并重新构建 Shader。
@@ -119,6 +140,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 1. 宏关闭时导入 Shader，确认编辑器分支无编译错误。
 2. 临时启用 `ST_SHADER_RUNTIME` 后重新导入，确认运行时分支无编译错误。
 3. 检查 ForwardLit 运行时分支不再包含已移除的 `multi_compile`。
-4. 确认运行时分支仍保留 Lightmap、LOD、Fog 和普通 GPU Instancing pragma。
-5. 恢复注释形式的宏入口，确保提交状态默认使用编辑器分支。
+4. 确认运行时分支固定定义 `DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON`、`SHADOWS_SHADOWMASK`，并保留 LOD CrossFade、Fog 和普通 GPU Instancing pragma。
+5. 确认运行时分支仅保留无雾与线性雾变体，`FOG_EXP`、`FOG_EXP2` 已被 `skip_variants` 剔除。
+6. 恢复注释形式的宏入口，确保提交状态默认使用编辑器分支。
 
