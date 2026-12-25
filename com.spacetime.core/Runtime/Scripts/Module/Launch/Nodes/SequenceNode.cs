@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using ST.Core.Logging;
 
 namespace ST.Core.Launch
 {
@@ -81,6 +82,7 @@ namespace ST.Core.Launch
                 LaunchNode currentNode = m_Children[m_CurrentIndex];
                 if (currentNode.state == LaunchNodeState.Ready)
                 {
+                    STLogger.LogInfoF("[Launch] 启动节点：{0}", currentNode.name);
                     currentNode.Start();
                 }
 
@@ -91,11 +93,13 @@ namespace ST.Core.Launch
 
                 if (!currentNode.isSucceeded)
                 {
+                    STLogger.LogErrorF("[Launch] 节点失败：{0}，原因：{1}", currentNode.name, currentNode.error);
                     Fail(currentNode.error);
                     return;
                 }
 
                 ++m_CurrentIndex;
+                STLogger.LogInfoF("[Launch] 节点完成：{0}", currentNode.name);
             }
 
             Complete();

@@ -97,6 +97,7 @@ namespace ST.Core
 
             if (bundle == null)
             {
+                STLogger.LogErrorF("[AssetBundleLoad] 异步加载失败，Bundle 不存在：{0}，资源：{1}", fullPath, filename);
                 return;
             }
 

@@ -22,11 +22,15 @@ namespace ST.Business.Login
                 return;
             }
 
+            STLogger.LogInfo("[Login] 开始打开登录界面");
             // 配表加载后已校正过选择，这里再兜底一次，支持直接从编辑器预览或异常恢复。
             EnsureSelectedServer();
             RegisterPanelUIData();
+            STLogger.LogInfo("[Login] 登录面板配置注册完成，开始加载背景与表单 Prefab");
             m_UIModule.OpenBottomPanel(LoginDefine.SHELL_UI_ID);
+            STLogger.LogInfo("[Login] 已发起登录背景 Prefab 加载");
             m_UIModule.OpenPanel(LoginDefine.LOGIN_UI_ID);
+            STLogger.LogInfo("[Login] 已发起登录表单 Prefab 加载");
         }
 
         /// <summary>通过 UIModule 关闭背景与登录表单。</summary>

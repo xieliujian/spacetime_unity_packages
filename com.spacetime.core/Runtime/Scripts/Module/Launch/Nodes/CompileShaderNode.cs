@@ -74,7 +74,13 @@ namespace ST.Core.Launch
                 "[ResourceHotUpdate] 微信小游戏跳过 Shader warmup，仅注册 UI Shader，耗时={0:F0}ms，Unity运行={1:F0}ms",
                 registerElapsedMs,
                 Time.realtimeSinceStartupAsDouble * 1000d);
+            STLogger.LogInfoF(
+                "[Launch] CompileShader 开始发布启动完成阶段，Unity运行={0:F0}ms",
+                Time.realtimeSinceStartupAsDouble * 1000d);
             m_LaunchModule.PublishResourceStartupPhase(ResourceHotUpdatePhase.Completed);
+            STLogger.LogInfoF(
+                "[Launch] CompileShader 已发布启动完成阶段，准备完成节点，Unity运行={0:F0}ms",
+                Time.realtimeSinceStartupAsDouble * 1000d);
             Complete();
             return;
 #endif
