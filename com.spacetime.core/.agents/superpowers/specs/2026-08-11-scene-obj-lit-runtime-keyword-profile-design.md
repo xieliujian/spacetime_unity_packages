@@ -106,6 +106,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - GPU Instancing（`INSTANCING_ON`）与 `instancing_options renderinglayer`。
 - DOTS Instancing（`DOTS_INSTANCING_ON`）。
 - `_ALPHAPREMULTIPLY_ON` 与 `_ALPHAMODULATE_ON` 透明混合关键字变体。
+- `_SURFACE_TYPE_TRANSPARENT` 透明表面关键字变体。
 - `LIGHTMAP_SHADOW_MIXING`、`SHADOWS_SHADOWMASK`、`DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON` 的运行时光照关键字组合。
 - 全部材质级雾变体（`FOG_LINEAR`、`FOG_EXP`、`FOG_EXP2`）。
 
@@ -127,7 +128,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - 运行时 Renderer 必须使用 Forward+。
 - 运行时使用 `SceneObjLit` 的场景对象必须具备方向光烘焙 Lightmap 与 Shadowmask 映射。
 - 雾效统一由全局雾链路处理，`SceneObjLit` 不参与材质级 `RenderSettings.fog` 混合。
-- 透明表面只保留常规 Alpha 混合与手动混合因子，不再提供 Alpha 预乘或 Alpha 调制关键字模式。
+- 透明表面由 `_Surface` 数值控制输出 Alpha，不再生成透明表面关键字变体；混合状态由手动混合因子和渲染队列配置，不提供 Alpha 预乘或 Alpha 调制模式。
 - `_SpecularSetup` 同时控制 `_SPECULAR_SETUP` 关键字与金属/高光面板显示，不再维护独立的 `_WorkflowMode` 状态。
 - 运行时不支持 Light Cookies、DOTS Instancing、SSAO、DBuffer Decal、Light Layers 和 Dynamic Lightmap。
 - Android/iOS 不支持附加光阴影。

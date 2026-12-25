@@ -5,7 +5,7 @@ Shader "SpaceTime/Scene/SceneObjLit"
         // 基础设置：统一控制工作流、透明裁剪、阴影与混合渲染状态。
         [Main(Base, _, off, off)] _FoldoutBase("基础设置", Float) = 0 // 基础设置分组开关。
         [SubToggle(Base, _SPECULAR_SETUP)] _SpecularSetup("使用高光工作流关键字", Float) = 0.0 // 写入 _SPECULAR_SETUP 关键字，切换 Metallic/Specular 工作流。
-        [SubToggle(Base, _SURFACE_TYPE_TRANSPARENT)] _Surface("透明表面", Float) = 0.0 // 写入 _SURFACE_TYPE_TRANSPARENT 关键字，切换透明表面。
+        [SubToggle(Base, _)] _Surface("透明表面", Float) = 0.0 // 切换透明表面数值，控制输出 Alpha 是否保留。
         [SubEnum(Base, UnityEngine.Rendering.CullMode)] _Cull("剔除模式", Float) = 2.0 // 背面剔除模式。
         [SubToggle(Base, _ALPHATEST_ON)] _AlphaClip("Alpha 裁剪", Float) = 0.0 // 写入 _ALPHATEST_ON 关键字并开启 Alpha 裁剪。
         [Sub(Base)] [ShowIf(_AlphaClip, Equal, 1)] _Cutoff("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5 // Alpha 裁剪阈值，仅在开启 Alpha 裁剪时显示。
@@ -134,7 +134,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             #pragma shader_feature_local _PARALLAXMAP
             #pragma shader_feature_local _RECEIVE_SHADOWS_OFF
             #pragma shader_feature_local _ _DETAIL_MULX2 _DETAIL_SCALED
-            #pragma shader_feature_local_fragment _SURFACE_TYPE_TRANSPARENT
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _EMISSION
             #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
