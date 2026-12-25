@@ -89,6 +89,21 @@ namespace ST.Core.Launch
             }
         }
 
+        /// <summary>
+        /// 安装包是否没有内置资源基线，必须在 Update 下载外部资源后才能初始化资源模块与配表。
+        /// 微信 Pkg 返回 true；Android、iOS、Editor 和普通 WebGL 返回 false。
+        /// </summary>
+        public bool requiresExternalResourceBootstrap
+        {
+            get
+            {
+                IResourceHotUpdateRuntimeProvider provider = m_ResourceHotUpdateRuntimeProvider;
+                bool hasProvider = provider != null;
+                bool requiresBootstrap = hasProvider && !provider.hasInternalResourceBaseline;
+                return requiresBootstrap;
+            }
+        }
+
         /// <summary>是否允许预热 ShaderBundle 中的 ShaderVariantCollection，默认关闭。</summary>
         internal bool enableShaderVariantCollectionWarmup
         {

@@ -12,6 +12,12 @@ namespace ST.Core
         /// <returns>加载到的全部子资源，失败时可能为 <c>null</c>。</returns>
         public object[] LoadAllResourceSync(string path, string filename, string suffix)
         {
+            bool isReady = m_IsInitialized;
+            if (!isReady)
+            {
+                return null;
+            }
+
             #region LR Modify xlj 支持按完整 AssetBundle 路径加载资源
             string realPath = path + filename;
             // 【新】同时支持目录加文件名与完整 Bundle 路径两种形式。
@@ -48,6 +54,12 @@ namespace ST.Core
         public object LoadResourceSync(string path, string filename, string suffix,
             ResourceType restype = ResourceType.Default)
         {
+            bool isReady = m_IsInitialized;
+            if (!isReady)
+            {
+                return null;
+            }
+
             #region LR Modify xlj 支持按完整 AssetBundle 路径加载资源
             string realPath = path + filename;
             // 【新】同时支持目录加文件名与完整 Bundle 路径两种形式。
@@ -89,6 +101,12 @@ namespace ST.Core
         public void LoadResourceAsync(string path, string filename, string suffix,
             ResourceLoadComplete callback, ResourceType restype = ResourceType.Default)
         {
+            bool isReady = m_IsInitialized;
+            if (!isReady)
+            {
+                return;
+            }
+
             #region LR Modify xlj 支持按完整 AssetBundle 路径加载资源
             string realPath = path + filename;
             // 【新】同时支持目录加文件名与完整 Bundle 路径两种形式。
@@ -134,6 +152,12 @@ namespace ST.Core
         public void LoadSceneAsync(string path, string filename, string suffix,
             ResourceLoadProgress progress = null, ResourceLoadComplete complete = null)
         {
+            bool isReady = m_IsInitialized;
+            if (!isReady)
+            {
+                return;
+            }
+
             string realPath = path + filename;
 
 #if UNITY_EDITOR

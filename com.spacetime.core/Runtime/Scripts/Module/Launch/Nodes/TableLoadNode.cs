@@ -22,6 +22,16 @@ namespace ST.Core.Launch
         /// <summary>启动数据表加载；没有登记表时直接完成。</summary>
         protected override void OnStart()
         {
+            ResourceModule resourceModule = ResourceModule.instance;
+            bool isAwaitingExternalBootstrap = resourceModule != null &&
+                resourceModule.isAwaitingExternalResourceBootstrap;
+            if (isAwaitingExternalBootstrap)
+            {
+                // 微信 Pkg 包内没有配表基线，由 Update 下载后的 ReloadResNode 首次加载。
+                Complete();
+                return;
+            }
+
             TableModule tableModule = TableModule.S;
             bool hasTableModule = tableModule != null;
             if (!hasTableModule)

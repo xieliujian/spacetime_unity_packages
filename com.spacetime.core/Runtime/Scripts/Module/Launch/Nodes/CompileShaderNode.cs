@@ -99,8 +99,11 @@ namespace ST.Core.Launch
                 {
                     // ResourceModule 重载会卸载旧 Bundle，UI 默认 Shader 必须重新绑定到新包。
                     ST.Core.UI.UIDefaultShader.Reset();
-                    ST.Core.UI.UIDefaultShader.Register(m_ResourceModule);
                 }
+
+                // 微信 Pkg 首启在 Update 后才初始化资源模块，UpToDate 时也要补注册 UI 默认 Shader；
+                // Android/iOS 已在 UIModule.DoInit 注册时由 Register 自行跳过。
+                ST.Core.UI.UIDefaultShader.Register(m_ResourceModule);
 
                 m_HasPreparedResources = true;
             }

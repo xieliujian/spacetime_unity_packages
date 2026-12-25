@@ -45,10 +45,32 @@ namespace ST.Core.Launch
             AddModules(modules);
             CollectLaunchModule();
             m_LaunchModule.PrepareResourceHotUpdateResolvePolicyBeforeModuleInit();
+            ConfigureDeferredResourceInitialization();
             InitModules();
 
             m_LaunchModule.Launch();
             m_IsInitialized = true;
+        }
+
+        /// <summary>
+        /// 仅对没有包内资源基线的启动（微信 Pkg）延迟初始化资源模块，
+        /// 避免 Update 下载完成前读取不存在的 AssetBundle 数据库与配表。
+        /// </summary>
+        void ConfigureDeferredResourceInitialization()
+        {
+            bool requiresExternalBootstrap = m_LaunchModule != null &&
+                m_LaunchModule.requiresExternalResourceBootstrap;
+            if (!requiresExternalBootstrap)
+            {
+                return;
+            }
+
+            ResourceModule resourceModule = GetModule<ResourceModule>();
+            bool hasResourceModule = resourceModule != null;
+            if (hasResourceModule)
+            {
+                resourceModule.DeferInitializationUntilExternalResourceBootstrap();
+            }
         }
 
         /// <summary>按注册顺序驱动全部模块的逐帧逻辑，启动流程结束后业务模块仍会继续更新。</summary>

@@ -65,6 +65,7 @@ namespace ST.Core.Tests
 
             Assert.IsTrue(provider.isEnabled);
             Assert.IsNotNull(provider.orchestrator);
+            Assert.IsTrue(provider.hasInternalResourceBaseline);
             Assert.AreEqual(2, provider.orchestrator.snapshot.packageVersion);
             Assert.IsFalse(provider.orchestrator.enableShaderVariantCollectionWarmup);
             Assert.IsEmpty(provider.error);
@@ -207,6 +208,7 @@ namespace ST.Core.Tests
 
             Assert.IsTrue(provider.isEnabled);
             Assert.IsNotNull(provider.orchestrator);
+            Assert.IsFalse(provider.hasInternalResourceBaseline);
             Assert.AreEqual(2, provider.orchestrator.snapshot.packageVersion);
             Assert.IsEmpty(provider.error);
         }

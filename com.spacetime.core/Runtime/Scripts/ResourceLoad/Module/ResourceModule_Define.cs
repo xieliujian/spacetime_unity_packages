@@ -33,6 +33,15 @@ namespace ST.Core
         /// <summary>最近一次资源模块初始化失败说明；成功时为空字符串。</summary>
         string m_InitError = string.Empty;
 
+        /// <summary>资源加载器是否已经完成一次实际初始化。</summary>
+        bool m_IsInitialized;
+
+        /// <summary>是否正在等待外部资源基线就绪后再执行首次初始化。</summary>
+        bool m_IsAwaitingExternalResourceBootstrap;
+
+        /// <summary>下一次 <see cref="DoInit"/> 是否跳过实际初始化，等待外部资源就绪。</summary>
+        bool m_DeferInitializationOnNextInit;
+
         /// <summary>最近一次资源模块初始化是否失败。</summary>
         public bool hasInitError
         {
@@ -43,6 +52,18 @@ namespace ST.Core
         public string initError
         {
             get { return m_InitError; }
+        }
+
+        /// <summary>资源加载器是否已经完成一次实际初始化。</summary>
+        public bool isInitialized
+        {
+            get { return m_IsInitialized; }
+        }
+
+        /// <summary>是否正在等待 Update 下载外部资源基线后再初始化资源加载器。</summary>
+        public bool isAwaitingExternalResourceBootstrap
+        {
+            get { return m_IsAwaitingExternalResourceBootstrap; }
         }
 
         /// <summary>

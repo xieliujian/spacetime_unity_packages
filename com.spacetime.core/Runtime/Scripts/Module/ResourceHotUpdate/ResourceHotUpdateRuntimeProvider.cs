@@ -8,6 +8,9 @@
         /// <summary>当前配置和编译平台是否启用资源热更。</summary>
         readonly bool m_IsEnabled;
 
+        /// <summary>安装包内是否带有可立即读取的资源基线。</summary>
+        readonly bool m_HasInternalResourceBaseline;
+
         /// <summary>成功组装后的资源更新编排器。</summary>
         readonly ResourceHotUpdateOrchestrator m_Orchestrator;
 
@@ -18,6 +21,12 @@
         public bool isEnabled
         {
             get { return m_IsEnabled; }
+        }
+
+        /// <summary>安装包内是否带有可立即读取的资源基线。</summary>
+        public bool hasInternalResourceBaseline
+        {
+            get { return m_HasInternalResourceBaseline; }
         }
 
         /// <summary>成功组装后的资源更新编排器。</summary>
@@ -35,14 +44,17 @@
         /// <summary>保存组装结果；调用方负责保证成功状态时编排器非空。</summary>
         /// <param name="isEnabled">是否启用资源热更。</param>
         /// <param name="orchestrator">资源更新编排器，可为空。</param>
+        /// <param name="hasInternalResourceBaseline">安装包内是否带有可立即读取的资源基线。</param>
         /// <param name="error">组装错误，可为空。</param>
         internal ResourceHotUpdateRuntimeProvider(
             bool isEnabled,
             ResourceHotUpdateOrchestrator orchestrator,
+            bool hasInternalResourceBaseline,
             string error)
         {
             m_IsEnabled = isEnabled;
             m_Orchestrator = orchestrator;
+            m_HasInternalResourceBaseline = hasInternalResourceBaseline;
             string safeError = error;
             if (safeError == null)
             {

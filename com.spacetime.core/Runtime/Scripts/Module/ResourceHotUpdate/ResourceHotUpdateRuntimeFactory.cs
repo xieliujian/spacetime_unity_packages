@@ -78,11 +78,12 @@ namespace ST.Core.ResourceHotUpdate
             ResourceHotUpdateRuntimeEnvironment environment,
             bool allowEmptyInternalFileList = false)
         {
+            bool hasInternalResourceBaseline = !allowEmptyInternalFileList;
             bool isDisabledPlatform = !isPlatformEnabled;
             if (isDisabledPlatform)
             {
                 ResourceHotUpdateRuntimeProvider disabledProvider =
-                    CreateDisabledProvider();
+                    CreateDisabledProvider(hasInternalResourceBaseline);
                 return disabledProvider;
             }
 
@@ -90,7 +91,7 @@ namespace ST.Core.ResourceHotUpdate
             if (!parsedConfig)
             {
                 ResourceHotUpdateRuntimeProvider decodeFailure =
-                    CreateFailureProvider(configError);
+                    CreateFailureProvider(configError, hasInternalResourceBaseline);
                 return decodeFailure;
             }
 
@@ -98,7 +99,7 @@ namespace ST.Core.ResourceHotUpdate
             if (isConfigDisabled)
             {
                 ResourceHotUpdateRuntimeProvider disabledProvider =
-                    CreateDisabledProvider();
+                    CreateDisabledProvider(hasInternalResourceBaseline);
                 return disabledProvider;
             }
 
@@ -107,7 +108,7 @@ namespace ST.Core.ResourceHotUpdate
             if (!isDebugTestAllowed)
             {
                 ResourceHotUpdateRuntimeProvider debugFailure =
-                    CreateFailureProvider("空逻辑基线仅允许在 Debug 包中启用");
+                    CreateFailureProvider("空逻辑基线仅允许在 Debug 包中启用", hasInternalResourceBaseline);
                 return debugFailure;
             }
 
@@ -120,7 +121,7 @@ namespace ST.Core.ResourceHotUpdate
                     ? "空逻辑基线测试启用时 packageVersion 必须为 0"
                     : "资源热更启用时 packageVersion 必须大于 0";
                 ResourceHotUpdateRuntimeProvider versionFailure =
-                    CreateFailureProvider(versionError);
+                    CreateFailureProvider(versionError, hasInternalResourceBaseline);
                 return versionFailure;
             }
 
@@ -133,7 +134,7 @@ namespace ST.Core.ResourceHotUpdate
             if (!parsedManifest)
             {
                 ResourceHotUpdateRuntimeProvider manifestFailure =
-                    CreateFailureProvider(manifestError);
+                    CreateFailureProvider(manifestError, hasInternalResourceBaseline);
                 return manifestFailure;
             }
 
@@ -145,7 +146,7 @@ namespace ST.Core.ResourceHotUpdate
             if (!createdOptions)
             {
                 ResourceHotUpdateRuntimeProvider optionsFailure =
-                    CreateFailureProvider(optionsError);
+                    CreateFailureProvider(optionsError, hasInternalResourceBaseline);
                 return optionsFailure;
             }
 
@@ -173,6 +174,7 @@ namespace ST.Core.ResourceHotUpdate
             ResourceHotUpdateRuntimeProvider provider = new ResourceHotUpdateRuntimeProvider(
                 true,
                 orchestrator,
+                hasInternalResourceBaseline,
                 string.Empty);
             return provider;
         }
@@ -319,24 +321,30 @@ namespace ST.Core.ResourceHotUpdate
 
         /// <summary>创建平台或配置明确禁用时的提供器。</summary>
         /// <returns>禁用状态提供器。</returns>
-        static ResourceHotUpdateRuntimeProvider CreateDisabledProvider()
+        /// <param name="hasInternalResourceBaseline">安装包内是否带有可立即读取的资源基线。</param>
+        static ResourceHotUpdateRuntimeProvider CreateDisabledProvider(bool hasInternalResourceBaseline)
         {
             ResourceHotUpdateRuntimeProvider provider = new ResourceHotUpdateRuntimeProvider(
                 false,
                 null,
+                hasInternalResourceBaseline,
                 string.Empty);
             return provider;
         }
 
         /// <summary>记录组装错误并返回启用但缺少编排器的提供器。</summary>
         /// <param name="message">明确错误说明。</param>
+        /// <param name="hasInternalResourceBaseline">安装包内是否带有可立即读取的资源基线。</param>
         /// <returns>会让 Update 节点失败的提供器。</returns>
-        static ResourceHotUpdateRuntimeProvider CreateFailureProvider(string message)
+        static ResourceHotUpdateRuntimeProvider CreateFailureProvider(
+            string message,
+            bool hasInternalResourceBaseline)
         {
             STLogger.LogErrorF("[ResourceHotUpdate] {0}", message);
             ResourceHotUpdateRuntimeProvider provider = new ResourceHotUpdateRuntimeProvider(
                 true,
                 null,
+                hasInternalResourceBaseline,
                 message);
             return provider;
         }

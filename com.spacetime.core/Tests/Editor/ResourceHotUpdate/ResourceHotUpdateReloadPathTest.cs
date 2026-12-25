@@ -162,9 +162,10 @@ namespace ST.Core.Tests
 
             Assert.AreEqual(LaunchNodeState.Succeeded, node.state, node.error);
             Assert.AreEqual("reloaded-value", parsedText);
-            Assert.AreEqual(2, snapshots.Count);
+            Assert.AreEqual(3, snapshots.Count);
             Assert.AreEqual(ResourceHotUpdatePhase.ReloadingResources, snapshots[0].phase);
-            Assert.AreEqual(ResourceHotUpdatePhase.Completed, snapshots[1].phase);
+            Assert.AreEqual(ResourceHotUpdatePhase.LoadingTables, snapshots[1].phase);
+            Assert.AreEqual(ResourceHotUpdatePhase.Completed, snapshots[2].phase);
             tableModule.DoClose();
         }
 
@@ -222,6 +223,203 @@ namespace ST.Core.Tests
             }
         }
 
+        /// <summary>微信等无包内基线平台必须先登记等待外部资源，再由 Update 后的显式初始化读取外存数据库。</summary>
+        [Test]
+        public void ResourceModuleDeferredInitializationWaitsForExplicitBootstrapCall()
+        {
+            ResourceModule previousModule = ResourceModule.instance;
+            bool previousUseAssetBundle = ResourceModule.useAssetBundle;
+            ResourceModule resourceModule = new ResourceModule();
+            resourceModule.SetConfig(new FakeResourceConfig(string.Empty));
+
+            try
+            {
+                ResourceModule.useAssetBundle = false;
+                resourceModule.DeferInitializationUntilExternalResourceBootstrap();
+                resourceModule.DoInit();
+
+                Assert.IsFalse(resourceModule.isInitialized);
+                Assert.IsTrue(resourceModule.isAwaitingExternalResourceBootstrap);
+                Assert.IsFalse(resourceModule.hasInitError);
+                Assert.IsEmpty(resourceModule.initError);
+                Assert.IsNull(resourceModule.LoadResourceSync(
+                    "depend/shader_ui.assetbundle",
+                    "ShaderContainer",
+                    string.Empty,
+                    ResourceType.GameObject));
+
+                resourceModule.DoInit();
+
+                Assert.IsTrue(resourceModule.isInitialized);
+                Assert.IsFalse(resourceModule.isAwaitingExternalResourceBootstrap);
+                Assert.IsFalse(resourceModule.hasInitError);
+            }
+            finally
+            {
+                ResourceModule.useAssetBundle = previousUseAssetBundle;
+                resourceModule.DoClose();
+                RestoreResourceModule(previousModule);
+            }
+        }
+
+        /// <summary>只有提供器声明没有包内资源基线时，GameWorld 才延迟资源模块初始化。</summary>
+        [Test]
+        public void GameWorldDefersResourceInitializationForExternalOnlyProvider()
+        {
+            ResourceModule previousModule = ResourceModule.instance;
+            ResourceModule resourceModule = new ResourceModule();
+            resourceModule.SetConfig(new FakeResourceConfig(string.Empty));
+            LaunchModule launchModule = new LaunchModule();
+            launchModule.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(false, null, false));
+            List<ILogicModule> modules = new List<ILogicModule>(2);
+            modules.Add(resourceModule);
+            modules.Add(launchModule);
+            GameWorld gameWorld = new GameWorld();
+
+            try
+            {
+                gameWorld.DoInit(modules);
+
+                Assert.IsTrue(resourceModule.isAwaitingExternalResourceBootstrap);
+                Assert.IsFalse(resourceModule.isInitialized);
+            }
+            finally
+            {
+                gameWorld.DoClose();
+                RestoreResourceModule(previousModule);
+            }
+        }
+
+        /// <summary>Android、iOS 等带包内基线的提供器必须保持 GameWorld 启动时立即初始化资源模块。</summary>
+        [Test]
+        public void GameWorldKeepsImmediateResourceInitializationForInternalBaselineProvider()
+        {
+            ResourceModule previousModule = ResourceModule.instance;
+            bool previousUseAssetBundle = ResourceModule.useAssetBundle;
+            ResourceModule resourceModule = new ResourceModule();
+            resourceModule.SetConfig(new FakeResourceConfig(string.Empty));
+            LaunchModule launchModule = new LaunchModule();
+            launchModule.SetResourceHotUpdateRuntimeProvider(
+                new FakeResourceHotUpdateRuntimeProvider(false, null, true));
+            List<ILogicModule> modules = new List<ILogicModule>(2);
+            modules.Add(resourceModule);
+            modules.Add(launchModule);
+            GameWorld gameWorld = new GameWorld();
+
+            try
+            {
+                ResourceModule.useAssetBundle = false;
+                gameWorld.DoInit(modules);
+
+                Assert.IsFalse(resourceModule.isAwaitingExternalResourceBootstrap);
+                Assert.IsTrue(resourceModule.isInitialized);
+            }
+            finally
+            {
+                ResourceModule.useAssetBundle = previousUseAssetBundle;
+                gameWorld.DoClose();
+                RestoreResourceModule(previousModule);
+            }
+        }
+
+        /// <summary>等待外部资源基线时初始 TableLoad 必须跳过，避免读取尚不存在的 StreamingAssets 配表。</summary>
+        [Test]
+        public void TableLoadSkipsWhenResourceAwaitsExternalBootstrap()
+        {
+            ResourceModule previousModule = ResourceModule.instance;
+            TableModule previousTableModule = TableModule.S;
+            bool previousUseAssetBundle = ResourceModule.useAssetBundle;
+            ResourceModule resourceModule = new ResourceModule();
+            resourceModule.SetConfig(new FakeResourceConfig(string.Empty));
+            TableModule tableModule = new TableModule();
+            const string missingTable = "deferred_bootstrap_missing_table";
+            tableModule.RegisterTable(missingTable, text => { }, null);
+            TableLoadNode node = new TableLoadNode();
+
+            try
+            {
+                ResourceModule.useAssetBundle = false;
+                resourceModule.DeferInitializationUntilExternalResourceBootstrap();
+                resourceModule.DoInit();
+
+                node.Start();
+
+                Assert.AreEqual(LaunchNodeState.Succeeded, node.state, node.error);
+                Assert.IsFalse(tableModule.isLoading);
+                Assert.IsFalse(tableModule.IsLoaded(missingTable));
+            }
+            finally
+            {
+                ResourceModule.useAssetBundle = previousUseAssetBundle;
+                tableModule.DoClose();
+                resourceModule.DoClose();
+                RestoreResourceModule(previousModule);
+                RestoreTableModule(previousTableModule);
+            }
+        }
+
+#if !USE_TABLE_BYTES && !FORCE_TABLE_BYTES_FILE
+        /// <summary>微信二次启动为 UpToDate 时仍须初始化延迟的资源模块并首次加载已登记配表。</summary>
+        [Test]
+        public void ReloadResInitializesDeferredResourcesAndLoadsTablesOnUpToDate()
+        {
+            string fileName = Path.GetFileNameWithoutExtension(m_RelativePath);
+            string directory = Path.GetDirectoryName(m_ExternalPath);
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(m_ExternalPath, "bootstrap-value");
+            FakeFileResolvePolicy policy = new FakeFileResolvePolicy();
+            policy.isAuthoritative = true;
+            policy.externalRelativePath = m_RelativePath;
+            FileMgr.SetResolvePolicy(policy);
+
+            ResourceModule previousModule = ResourceModule.instance;
+            TableModule previousTableModule = TableModule.S;
+            bool previousUseAssetBundle = ResourceModule.useAssetBundle;
+            ResourceModule resourceModule = new ResourceModule();
+            resourceModule.SetConfig(new FakeResourceConfig(string.Empty));
+            TableModule tableModule = new TableModule();
+            string parsedText = string.Empty;
+            tableModule.RegisterTable(fileName, text => parsedText = text, null);
+            LaunchModule launchModule = new LaunchModule();
+            SetResourceOutcome(launchModule, ResourceHotUpdateOutcome.UpToDate);
+            List<ResourceHotUpdateSnapshot> snapshots = new List<ResourceHotUpdateSnapshot>();
+            launchModule.resourceUpdateSnapshotChangedEvent.AddListener(snapshot => snapshots.Add(snapshot));
+            ReloadResNode node = new ReloadResNode();
+
+            try
+            {
+                ResourceModule.useAssetBundle = false;
+                resourceModule.DeferInitializationUntilExternalResourceBootstrap();
+                resourceModule.DoInit();
+
+                node.Start();
+
+                Assert.AreEqual(LaunchNodeState.Running, node.state, node.error);
+                Assert.IsTrue(resourceModule.isInitialized);
+                Assert.IsFalse(resourceModule.isAwaitingExternalResourceBootstrap);
+
+                tableModule.DoUpdate();
+                node.DoUpdate();
+
+                Assert.AreEqual(LaunchNodeState.Succeeded, node.state, node.error);
+                Assert.AreEqual("bootstrap-value", parsedText);
+                Assert.IsTrue(tableModule.IsLoaded(fileName));
+                Assert.GreaterOrEqual(snapshots.Count, 2);
+                Assert.AreEqual(ResourceHotUpdatePhase.ReloadingResources, snapshots[0].phase);
+                Assert.AreEqual(ResourceHotUpdatePhase.Completed, snapshots[snapshots.Count - 1].phase);
+            }
+            finally
+            {
+                ResourceModule.useAssetBundle = previousUseAssetBundle;
+                tableModule.DoClose();
+                resourceModule.DoClose();
+                RestoreResourceModule(previousModule);
+                RestoreTableModule(previousTableModule);
+            }
+        }
+#endif
+
         /// <summary>没有资源更新结论时 ReloadRes 应直接完成。</summary>
         [Test]
         public void ReloadResSkipsWhenNoUpdatedOutcomeExists()
@@ -257,11 +455,27 @@ namespace ST.Core.Tests
         /// <param name="previousModule">测试开始前的实例，可为空。</param>
         static void RestoreResourceModule(ResourceModule previousModule)
         {
-            FieldInfo field = typeof(ResourceModule).GetField(
-                "s_Instance",
+            RestoreStaticInstance(typeof(ResourceModule), "s_Instance", previousModule);
+        }
+
+        /// <summary>恢复测试开始前的数据表模块全局实例。</summary>
+        /// <param name="previousModule">测试开始前的实例，可为空。</param>
+        static void RestoreTableModule(TableModule previousModule)
+        {
+            RestoreStaticInstance(typeof(TableModule), "s_Instance", previousModule);
+        }
+
+        /// <summary>通过反射恢复指定类型的静态单例字段。</summary>
+        /// <param name="type">声明静态字段的类型。</param>
+        /// <param name="fieldName">字段名称。</param>
+        /// <param name="value">要恢复的实例，可为空。</param>
+        static void RestoreStaticInstance(Type type, string fieldName, object value)
+        {
+            FieldInfo field = type.GetField(
+                fieldName,
                 BindingFlags.Static | BindingFlags.NonPublic);
             Assert.IsNotNull(field);
-            field.SetValue(null, previousModule);
+            field.SetValue(null, value);
         }
     }
 }

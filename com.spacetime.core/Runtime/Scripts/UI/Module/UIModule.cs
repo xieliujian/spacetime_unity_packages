@@ -40,6 +40,13 @@
         /// <summary>资源模块就绪后一次性注册默认 UI Shader。</summary>
         public override void DoInit()
         {
+            bool isAwaitingExternalBootstrap = m_ResourceLoad != null &&
+                m_ResourceLoad.isAwaitingExternalResourceBootstrap;
+            if (isAwaitingExternalBootstrap)
+            {
+                return;
+            }
+
             UIDefaultShader.Register(m_ResourceLoad);
         }
 

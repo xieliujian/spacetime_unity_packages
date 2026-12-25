@@ -59,6 +59,17 @@ namespace ST.Core
         {
             m_HasInitError = false;
             m_InitError = string.Empty;
+            bool shouldDefer = m_DeferInitializationOnNextInit;
+            if (shouldDefer)
+            {
+                m_DeferInitializationOnNextInit = false;
+                m_IsInitialized = false;
+                m_IsAwaitingExternalResourceBootstrap = true;
+                STLogger.LogInfo("[Resource] 包内无资源基线，等待外部资源下载完成后初始化 AssetBundle 加载器");
+                return;
+            }
+
+            m_IsAwaitingExternalResourceBootstrap = false;
             m_EditorResLoad = new EditorResourceLoad(m_Config);
             m_AssetBundleLoad = new AssetBundleLoad(m_FilePathHelper, m_Config);
 
@@ -75,6 +86,23 @@ namespace ST.Core
 #endif
 
             InstallDecorator(m_LuaAssetDecorator);
+            m_IsInitialized = true;
+        }
+
+        /// <summary>
+        /// 标记下一次 <see cref="DoInit"/> 只登记等待外部资源，不读取包内 AssetBundle 数据库。
+        /// 仅用于微信 Pkg 等包内没有资源基线的构建，必须在首次 <see cref="DoInit"/> 前调用。
+        /// </summary>
+        public void DeferInitializationUntilExternalResourceBootstrap()
+        {
+            bool hasInitialized = m_IsInitialized;
+            if (hasInitialized)
+            {
+                STLogger.LogWarning("[Resource] 资源模块已初始化，忽略延迟初始化标记");
+                return;
+            }
+
+            m_DeferInitializationOnNextInit = true;
         }
 
         /// <summary>卸载所有已加载的 AssetBundle，释放资源以支持重新 <see cref="DoInit"/>。</summary>
@@ -85,6 +113,12 @@ namespace ST.Core
             {
                 m_AssetBundleLoad.DoClose(false);
             }
+
+            m_AssetBundleLoad = null;
+            m_EditorResLoad = null;
+            m_IsInitialized = false;
+            m_IsAwaitingExternalResourceBootstrap = false;
+            m_DeferInitializationOnNextInit = false;
         }
 
         /// <summary>初始化 AssetBundle 依赖数据库并把失败信息保存到资源模块。</summary>

@@ -19,7 +19,7 @@ namespace ST.Core.Launch
         {
         }
 
-        /// <summary>仅在确实更新资源时重建加载器并触发配表重载。</summary>
+        /// <summary>在资源更新或微信首次外部资源引导时重建加载器并触发配表加载。</summary>
         protected override void OnStart()
         {
             LaunchModule launchModule = LaunchModule.S;
@@ -27,6 +27,7 @@ namespace ST.Core.Launch
             m_IsReportingStatus = CanReportStartupStatus(launchModule);
             ResourceModule resourceModule = ResourceModule.instance;
             bool hasResourceModule = resourceModule != null;
+            bool needsExternalBootstrap = false;
             if (hasResourceModule)
             {
                 bool hasExistingError = resourceModule.hasInitError;
@@ -35,10 +36,13 @@ namespace ST.Core.Launch
                     FailWithStatus(resourceModule.initError);
                     return;
                 }
+
+                needsExternalBootstrap = resourceModule.isAwaitingExternalResourceBootstrap;
             }
 
             bool hasChanges = HasResourceChanges(launchModule);
-            if (!hasChanges)
+            bool shouldInitializeResources = hasChanges || needsExternalBootstrap;
+            if (!shouldInitializeResources)
             {
                 Complete();
                 return;
