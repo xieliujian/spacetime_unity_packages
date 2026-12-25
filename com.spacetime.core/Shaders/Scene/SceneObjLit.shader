@@ -221,6 +221,11 @@ Shader "SpaceTime/Scene/SceneObjLit"
                     #define _SHADOWS_SOFT 1
                     #define _SHADOWS_SOFT_MEDIUM 1
                 #endif
+
+                // 运行时场景对象固定使用方向光烘焙 Lightmap 与 Shadowmask，收掉 4 组二进制光照变体。
+                #define DIRLIGHTMAP_COMBINED 1
+                #define LIGHTMAP_ON 1
+                #define SHADOWS_SHADOWMASK 1
             #else
                 #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
                 #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -238,22 +243,15 @@ Shader "SpaceTime/Scene/SceneObjLit"
                 #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
                 #pragma multi_compile _ DYNAMICLIGHTMAP_ON
                 #pragma multi_compile_fragment _ DEBUG_DISPLAY
-            #endif
-
-
-            // -------------------------------------
-            // Unity defined keywords
-            #if defined(ST_SHADER_RUNTIME)
-                // 运行时场景对象固定使用方向光烘焙 Lightmap 与 Shadowmask，收掉 4 组二进制光照变体。
-                #define DIRLIGHTMAP_COMBINED 1
-                #define LIGHTMAP_ON 1
-                #define SHADOWS_SHADOWMASK 1
-            #else
                 #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
                 #pragma multi_compile _ SHADOWS_SHADOWMASK
                 #pragma multi_compile _ DIRLIGHTMAP_COMBINED
                 #pragma multi_compile _ LIGHTMAP_ON
             #endif
+
+
+            // -------------------------------------
+            // Unity defined keywords
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
             #pragma multi_compile_fog
             #if defined(ST_SHADER_RUNTIME)
