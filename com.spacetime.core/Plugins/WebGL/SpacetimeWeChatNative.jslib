@@ -94,6 +94,33 @@ var SpacetimeWeChatNativeLibrary = {
       return this.toBytes(wx.getFileSystemManager().readFileSync(realPath));
     },
 
+    readSafeAreaInsets: function () {
+      var info = null;
+      if (typeof wx.getWindowInfo === 'function') {
+        info = wx.getWindowInfo();
+      } else if (typeof wx.getSystemInfoSync === 'function') {
+        info = wx.getSystemInfoSync();
+      }
+      if (!info || !info.safeArea) {
+        return null;
+      }
+
+      var safeArea = info.safeArea;
+      var screenWidth = typeof info.screenWidth === 'number' ? info.screenWidth : 0;
+      var screenHeight = typeof info.screenHeight === 'number' ? info.screenHeight : 0;
+      var pixelRatio = typeof info.pixelRatio === 'number' && info.pixelRatio > 0 ? info.pixelRatio : 1;
+      if (screenWidth <= 0 || screenHeight <= 0) {
+        return null;
+      }
+
+      return {
+        left: Math.max(0, Math.round(safeArea.left * pixelRatio)),
+        top: Math.max(0, Math.round(safeArea.top * pixelRatio)),
+        right: Math.max(0, Math.round((screenWidth - safeArea.right) * pixelRatio)),
+        bottom: Math.max(0, Math.round((screenHeight - safeArea.bottom) * pixelRatio))
+      };
+    },
+
     allocateBytes: function (bytes) {
       var length = bytes ? bytes.byteLength : 0;
       var pointer = _malloc(length > 0 ? length : 1);
@@ -124,6 +151,32 @@ var SpacetimeWeChatNativeLibrary = {
     } catch (error) {
       console.error('[spacetime-wechat] SPWX_IsSupported failed: ' +
         (error && (error.stack || error.message || error)));
+      return 0;
+    }
+  },
+
+  SPWX_GetSafeAreaInsets: function (leftPointer, topPointer, rightPointer, bottomPointer) {
+    try {
+      SPWXBridge.clearError();
+      var insets = SPWXBridge.readSafeAreaInsets();
+      if (!insets) {
+        return 0;
+      }
+      if (leftPointer) {
+        HEAP32[leftPointer >> 2] = insets.left;
+      }
+      if (topPointer) {
+        HEAP32[topPointer >> 2] = insets.top;
+      }
+      if (rightPointer) {
+        HEAP32[rightPointer >> 2] = insets.right;
+      }
+      if (bottomPointer) {
+        HEAP32[bottomPointer >> 2] = insets.bottom;
+      }
+      return 1;
+    } catch (error) {
+      SPWXBridge.setError(error);
       return 0;
     }
   },

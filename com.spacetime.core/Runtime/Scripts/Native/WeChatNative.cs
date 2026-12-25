@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using UnityEngine;
 
 namespace ST.Core.Native
 {
@@ -42,6 +43,45 @@ namespace ST.Core.Native
                 string result = "WeChat";
                 return result;
             }
+        }
+
+        /// <summary>当前屏幕是否存在刘海或系统安全区。</summary>
+        /// <returns>存在任一非零内缩时返回 true。</returns>
+        public override bool HasNotchInScreen()
+        {
+            NativeScreenInsets insets = GetSafeAreaInsets();
+            bool result = insets.hasInset;
+            return result;
+        }
+
+        /// <summary>返回微信系统安全区的最大单边物理像素值。</summary>
+        /// <returns>最大单边内缩，四舍五入到整数像素。</returns>
+        public override int GetNotchSize()
+        {
+            NativeScreenInsets insets = GetSafeAreaInsets();
+            float maxInset = Mathf.Max(insets.horizontal, insets.vertical);
+            int result = Mathf.RoundToInt(maxInset);
+            return result;
+        }
+
+        /// <summary>
+        /// 从微信原生窗口信息读取系统安全区，并与 Android/iOS 使用同一套四边内缩模型。
+        /// jslib 已按 pixelRatio 将微信逻辑坐标换算为 Unity 屏幕物理像素。
+        /// </summary>
+        /// <returns>当前屏幕四边内缩；接口不可用时返回零值。</returns>
+        public override NativeScreenInsets GetSafeAreaInsets()
+        {
+            int result = SPWX_GetSafeAreaInsets(
+                out int left,
+                out int top,
+                out int right,
+                out int bottom);
+            if (result != 1)
+            {
+                return default(NativeScreenInsets);
+            }
+
+            return new NativeScreenInsets(left, top, right, bottom);
         }
 
         /// <summary>判断路径是否位于微信虚拟持久化根目录内。</summary>
@@ -380,6 +420,14 @@ namespace ST.Core.Native
         /// <summary>查询 jslib 是否检测到微信小游戏运行环境。</summary>
         [DllImport("__Internal")]
         static extern int SPWX_IsSupported();
+
+        /// <summary>读取微信窗口安全区四边内缩，单位为 Unity 屏幕物理像素。</summary>
+        [DllImport("__Internal")]
+        static extern int SPWX_GetSafeAreaInsets(
+            out int left,
+            out int top,
+            out int right,
+            out int bottom);
 
         /// <summary>取出桥接层最近一次错误文本并分配 UTF-8 内存。</summary>
         [DllImport("__Internal")]
