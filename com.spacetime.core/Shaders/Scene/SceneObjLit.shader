@@ -133,9 +133,10 @@ Shader "SpaceTime/Scene/SceneObjLit"
 
             // -------------------------------------
             // Universal Pipeline keywords
-            #if defined(ST_SHADER_RUNTIME)
-                #define _FORWARD_PLUS 1
+            // 编辑器与运行时统一使用 Forward+，由 Core.hlsl 自动启用 _ADDITIONAL_LIGHTS。
+            #define _FORWARD_PLUS 1
 
+            #if defined(ST_SHADER_RUNTIME)
                 #if defined(SHADER_API_MOBILE)
                     #define _MAIN_LIGHT_SHADOWS 1
                     #define _SHADOWS_SOFT 1
@@ -153,26 +154,15 @@ Shader "SpaceTime/Scene/SceneObjLit"
                 #define LIGHTMAP_ON 1
                 #define SHADOWS_SHADOWMASK 1
             #else
-                #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-                #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
-                #pragma multi_compile _ EVALUATE_SH_MIXED EVALUATE_SH_VERTEX
+                // 编辑器只保留运行时支持的平台与对象差异关键字，避免场景预览与真机能力不一致。
+                #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+                #pragma multi_compile _ EVALUATE_SH_VERTEX
                 #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
-                #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
-                #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
-                #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-                #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-                #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
-                #pragma multi_compile_fragment _ _LIGHT_COOKIES
-                #pragma multi_compile _ _LIGHT_LAYERS
-                #pragma multi_compile _ _FORWARD_PLUS
-                #include_with_pragmas "Packages/com.unity.render-pipelines.core/ShaderLibrary/FoveatedRenderingKeywords.hlsl"
-                #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
-                #pragma multi_compile _ DYNAMICLIGHTMAP_ON
-                #pragma multi_compile_fragment _ DEBUG_DISPLAY
-                #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
+                #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM
                 #pragma multi_compile _ SHADOWS_SHADOWMASK
                 #pragma multi_compile _ DIRLIGHTMAP_COMBINED
                 #pragma multi_compile _ LIGHTMAP_ON
+                #pragma multi_compile_fragment _ DEBUG_DISPLAY
             #endif
 
 

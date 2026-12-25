@@ -8,7 +8,7 @@
 
 ## 目标
 
-- 编辑器保持完整 URP 关键字，方便材质制作与功能调试。
+- 编辑器和运行时统一使用 Forward+ 与同一套能力集，避免场景预览与真机表现不一致。
 - 打包 Shader 时由外部打包逻辑启用 `ST_SHADER_RUNTIME`。
 - 运行时固定使用 Forward+，降低 ForwardLit 的管线变体数量。
 - 支持 Android、iOS 和 Windows，并为移动端与桌面端选择不同的阴影和 SH 配置。
@@ -84,9 +84,9 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 
 当前模板仍启用 URP 原生 LOD CrossFade，运行时继续保留 `multi_compile_fragment _ LOD_FADE_CROSSFADE`；只有在项目迁移到参考工程的自定义 CrossFade 链路后，才能移除该变体。
 
-## 运行时移除的变体
+## 编辑器与运行时移除的变体
 
-`ST_SHADER_RUNTIME` 分支不声明以下 ForwardLit 变体：
+`ST_SHADER_RUNTIME` 分支不声明以下 ForwardLit 变体；编辑器 `#else` 分支也不再声明其中运行时未支持的能力：
 
 - 主光阴影模式组合。
 - 附加光 Vertex/Pixel 组合。
@@ -122,7 +122,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 
 ## 编辑器分支
 
-`ST_SHADER_RUNTIME` 未定义时，保留 URP 14 ForwardLit 的其余管线 pragma 和 `include_with_pragmas`（不恢复 GPU/DOTS Instancing）。这样编辑器仍可验证未纳入运行时配置的功能，不改变现有材质制作流程。
+`ST_SHADER_RUNTIME` 未定义时同样固定 `_FORWARD_PLUS`，只保留平台与场景对象需要的差异关键字：主光阴影/级联、SH 顶点评估、附加光阴影、低/中软阴影、Shadowmask、方向光 Lightmap、Lightmap 和 Debug Display。SSAO、Decal、Light Cookie、Light Layers、反射探针混合/盒投影、屏幕空间主光阴影、动态 Lightmap、Foveated Rendering、Rendering Layers 与 GPU/DOTS Instancing 均不在编辑器中恢复。
 
 ## 限制
 
