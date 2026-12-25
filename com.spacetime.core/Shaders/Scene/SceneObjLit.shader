@@ -31,7 +31,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
         [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 0)] _Metallic("金属度", Range(0.0, 1.0)) = 0.0 // 金属度，仅在 Metallic 工作流显示。
         [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 1)] _SpecColor("高光颜色", Color) = (0.2, 0.2, 0.2) // 高光颜色，仅在 Specular 工作流显示。
         [Sub(MetallicSpecular)] _Smoothness("光滑度", Range(0.0, 1.0)) = 0.5 // 光滑度。
-        [SubToggle(MetallicSpecular, _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A)] _SmoothnessTextureChannel("光滑度取自基础贴图 Alpha", Float) = 0 // 从基础贴图 Alpha 通道读取光滑度。
 
         // 法线与高度：控制法线贴图、强度与视差高度。
         [Main(NormalHeight, _, off, off)] _FoldoutNormalHeight("法线与高度", Float) = 0 // 法线与高度分组开关。
@@ -125,7 +124,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _EMISSION
             #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
-            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
             #pragma shader_feature_local_fragment _OCCLUSIONMAP
             #pragma shader_feature_local_fragment _SPECULARHIGHLIGHTS_OFF
             #pragma shader_feature_local_fragment _ENVIRONMENTREFLECTIONS_OFF
@@ -213,7 +211,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             // -------------------------------------
             // Material Keywords
             #pragma shader_feature_local _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
 
             // -------------------------------------
             // Universal Pipeline keywords
@@ -257,7 +254,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             // -------------------------------------
             // Material Keywords
             #pragma shader_feature_local _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
 
             // -------------------------------------
             // Unity defined keywords
@@ -297,7 +293,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             #pragma shader_feature_local_fragment _EMISSION
             #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _ _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
             #pragma shader_feature_local _ _DETAIL_MULX2 _DETAIL_SCALED
             #pragma shader_feature_local_fragment _SPECGLOSSMAP
             #pragma shader_feature EDITOR_VISUALIZATION

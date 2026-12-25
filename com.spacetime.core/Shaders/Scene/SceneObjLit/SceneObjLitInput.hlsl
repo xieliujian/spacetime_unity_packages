@@ -120,17 +120,13 @@ TEXTURE2D(_SpecGlossMap);       SAMPLER(sampler_SpecGlossMap);
     #define SAMPLE_METALLICSPECULAR(uv) SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, uv)
 #endif
 
-half4 SampleMetallicSpecGloss(float2 uv, half albedoAlpha)
+half4 SampleMetallicSpecGloss(float2 uv)
 {
     half4 specGloss;
 
 #ifdef _METALLICSPECGLOSSMAP
     specGloss = half4(SAMPLE_METALLICSPECULAR(uv));
-    #ifdef _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
-        specGloss.a = albedoAlpha * _Smoothness;
-    #else
-        specGloss.a *= _Smoothness;
-    #endif
+    specGloss.a *= _Smoothness;
 #else // _METALLICSPECGLOSSMAP
     #if _SPECULAR_SETUP
         specGloss.rgb = _SpecColor.rgb;
@@ -138,11 +134,7 @@ half4 SampleMetallicSpecGloss(float2 uv, half albedoAlpha)
         specGloss.rgb = _Metallic.rrr;
     #endif
 
-    #ifdef _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
-        specGloss.a = albedoAlpha * _Smoothness;
-    #else
-        specGloss.a = _Smoothness;
-    #endif
+    specGloss.a = _Smoothness;
 #endif
 
     return specGloss;
@@ -222,7 +214,7 @@ inline void InitializeStandardLitSurfaceData(float2 uv, out SurfaceData outSurfa
     half4 albedoAlpha = SampleAlbedoAlpha(uv, TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap));
     outSurfaceData.alpha = Alpha(albedoAlpha.a, _BaseColor, _Cutoff);
 
-    half4 specGloss = SampleMetallicSpecGloss(uv, albedoAlpha.a);
+    half4 specGloss = SampleMetallicSpecGloss(uv);
     outSurfaceData.albedo = albedoAlpha.rgb * _BaseColor.rgb;
     outSurfaceData.albedo = AlphaModulate(outSurfaceData.albedo, outSurfaceData.alpha);
 
