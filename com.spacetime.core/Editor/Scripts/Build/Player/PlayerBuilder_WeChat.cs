@@ -2,6 +2,7 @@
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using ST.Core.Launch;
 using ST.Core.Logging;
 using UnityEditor;
 using UnityEngine;
@@ -111,7 +112,7 @@ namespace ST.Core
                 }
 
                 PlayerSettings.bundleVersion = resolvedBundleVersion;
-                // 小游戏由微信启动页和游戏内 LaunchShell 承担启动展示，不显示 Unity 内置 Splash。
+                // 小游戏由自定义启动封面和游戏内闪屏/LaunchShell 承担启动展示，不显示 Unity 内置 Splash。
                 PlayerSettings.SplashScreen.show = false;
                 PlayerSettings.SplashScreen.showUnityLogo = false;
                 ConfigureWeChatSdk(sdkConfig, outputRoot, appId.Trim(), isDebugEnabled);
@@ -131,6 +132,7 @@ namespace ST.Core
                     throw new InvalidOperationException(errorMessage);
                 }
 
+                CopyWeChatSplashImages(outputRoot);
                 ConfigureWeChatLoadingPage(outputRoot);
                 ValidateWeChatOutput(outputRoot);
                 STLogger.LogInfoF("[PlayerBuilder] 微信小游戏导出成功：{0}", outputRoot);
@@ -153,6 +155,37 @@ namespace ST.Core
             string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string result = Path.Combine(projectRoot, WECHAT_OUTPUT_RELATIVE_PATH);
             return result;
+        }
+
+        /// <summary>把两张闪屏源图写入微信小游戏包内图片目录，供默认启动封面与游戏内 SplashPanel 同步读取。</summary>
+        /// <param name="outputRoot">微信小游戏转换输出根目录。</param>
+        static void CopyWeChatSplashImages(string outputRoot)
+        {
+            string sourceDir = ResolveSplashSourceDir();
+            bool isSourceMissing = string.IsNullOrEmpty(sourceDir);
+            if (isSourceMissing)
+            {
+                throw new DirectoryNotFoundException("找不到闪屏源图目录，无法写入微信小游戏包。");
+            }
+
+            string targetDir = Path.Combine(outputRoot, "minigame", "wx-game-kit", "images");
+            Directory.CreateDirectory(targetDir);
+            string[] textureFiles = SplashDefine.s_TextureFiles;
+            for (int i = 0; i < textureFiles.Length; ++i)
+            {
+                string fileName = textureFiles[i];
+                string sourceFile = Path.Combine(sourceDir, fileName);
+                bool isSourceExists = File.Exists(sourceFile);
+                if (!isSourceExists)
+                {
+                    throw new FileNotFoundException("找不到闪屏源图，无法写入微信小游戏包。", sourceFile);
+                }
+
+                string targetFile = Path.Combine(targetDir, fileName);
+                File.Copy(sourceFile, targetFile, true);
+            }
+
+            STLogger.LogInfoF("[PlayerBuilder] 微信小游戏包已写入闪屏贴图：{0} 张", textureFiles.Length);
         }
 
         /// <summary>把正式项目配置写入微信转换 SDK 的内存配置对象。</summary>

@@ -103,10 +103,10 @@
 2026-12-25 微信开发者工具联调确认并修复以下启动问题，后续排查按这些边界检查：
 
 - 微信环境识别：`SpacetimeWeChatNative.jslib` 中 `$SPWXBridge` 只用于 Emscripten 库符号声明，生成物会变为 `var SPWXBridge`，函数体必须引用 `SPWXBridge`。误写为 `$SPWXBridge` 会抛 `ReferenceError`，`WeChatNative.isSupported` 返回 `false`，导致 `InstallWeChat` 未安装提供器，并连锁出现 `assetbundledb`、UI Shader 和配表缺失错误。
-- 微信默认启动封面：橙色背景、Unity Logo、绿色进度条和“编译中”来自转换 SDK 的 `wx-game-kit/config.json` 的 `loadingPage`，不是 `PlayerSettings.SplashScreen`。`PlayerBuilder_WeChat` 现在把 `loadingPage.materialConfig.backgroundImage` 指向游戏第一张闪屏图，清空提示文本、隐藏 `iconConfig` 并把进度条设为透明；保持 `loadingPage.using=true`，不能改成 `using=false`（插件初始化不完整会报 `i is not a function`），也不能只设 `loadingPage.visible=false`（引擎加载阶段会露出黑屏）。
-- 游戏内两段闪屏：微信小游戏代码包不包含运行时可同步读取的 `StreamingAssets`，`SplashPanel` 在 WebGL 下优先使用预制体中 `m_LogoAssets` 直接引用的两张源图；Android/iOS/Windows 继续按原逻辑读取 `StreamingAssets`。预制体由 `SplashPanelPrefabBuilder` 重建时自动写入这些贴图引用。
+- 微信默认启动封面：橙色背景、Unity Logo、绿色进度条和“编译中”来自转换 SDK 的 `wx-game-kit/config.json` 的 `loadingPage`，不是 `PlayerSettings.SplashScreen`。为避免引擎加载到首帧之间黑屏，`PlayerBuilder_WeChat` 把 `loadingPage.materialConfig.backgroundImage` 指向游戏第一张闪屏图（健康游戏忠告，白底），清空提示文本、隐藏 `iconConfig` 并把进度条设为透明；保持 `loadingPage.using=true`，不能改成 `using=false`（插件初始化不完整会报 `i is not a function`），也不能只设 `loadingPage.visible=false`（引擎加载阶段会露出黑屏）。
+- 游戏内两段闪屏：微信小游戏包不包含可通过 `System.IO` 同步读取的 `StreamingAssets`。`PlayerBuilder_WeChat` 构建完成后把两张源图写入 `minigame/wx-game-kit/images/`；WebGL 下 `SplashPanel` 通过 `WeChatNative.ReadPackageFile` → jslib `SPWX_ReadPackageFile` 同步读取包内 PNG 字节并解码。该方式不修改通用 `SplashPanel.prefab`、不向 `Resources` 注入临时资源，Android/iOS/Windows 继续按原逻辑读取 `StreamingAssets`，不影响其预制体和包体。
 - UI 默认 Shader：`SpaceTime/UI/Default` 的 `#pragma target 4.5` 在 WebGL 目标下会生成 `#version 310 es`，而 WebGL2 仅支持 GLSL ES 3.00，运行时会报该 Shader 不受支持并导致界面变成洋红色。已改为 `#pragma target 3.0`；微信 Shader 包需要重新发布并上传新的资源版本。
-- 定位日志：微信环境检测会输出 `Supported`/`LaunchModule`，提供器输出组装状态、配置与空清单字节数，`ResourceModule` 输出延迟/完成状态，`ReloadResNode` 输出 Updated 与首次外部引导标记，`UpdateNode` 输出最终版本、文件与字节统计，`UIDefaultShader` 输出 Shader 是否找到及 `isSupported`，`SplashPanel` 输出内嵌/外部贴图载入数量和播放状态，`PlayerBuilder` 输出默认启动封面替换结果。
+- 定位日志：微信环境检测会输出 `Supported`/`LaunchModule`，提供器输出组装状态、配置与空清单字节数，`ResourceModule` 输出延迟/完成状态，`ReloadResNode` 输出 Updated 与首次外部引导标记，`UpdateNode` 输出最终版本、文件与字节统计，`UIDefaultShader` 输出 Shader 是否找到及 `isSupported`，`SplashPanel` 输出微信包内/外部贴图载入数量和播放状态，`PlayerBuilder` 输出闪屏包内写入与默认启动封面替换结果。
 - 微信官方“预下载/资源预热”只缓存 UnityLoader 网络层请求（建议约 3–5 MB、10 个文件内），不会写入热更外存清单或 `/spacetime-wechat/Res`，不能替代“Update 下载完成后再初始化资源模块、配表和 Shader”的启动顺序修复。
 
 ## `Shader.WarmupAllShaders()` 首次启动阻塞说明

@@ -182,6 +182,28 @@ var SpacetimeWeChatNativeLibrary = {
     }
   },
 
+  SPWX_ReadPackageFile: function (packagePathPointer, outLengthPointer) {
+    try {
+      SPWXBridge.clearError();
+      var packagePath = UTF8ToString(packagePathPointer);
+      if (!packagePath || packagePath.charAt(0) === '/' || packagePath.indexOf('..') >= 0) {
+        throw new Error('invalid WeChat package path: ' + packagePath);
+      }
+      var bytes = SPWXBridge.readBytes(packagePath);
+      var allocation = SPWXBridge.allocateBytes(bytes);
+      if (outLengthPointer) {
+        HEAP32[outLengthPointer >> 2] = allocation.length;
+      }
+      return allocation.pointer;
+    } catch (error) {
+      SPWXBridge.setError(error);
+      if (outLengthPointer) {
+        HEAP32[outLengthPointer >> 2] = -1;
+      }
+      return 0;
+    }
+  },
+
   SPWX_WriteAllBytes: function (pathPointer, dataPointer, length) {
     try {
       SPWXBridge.clearError();

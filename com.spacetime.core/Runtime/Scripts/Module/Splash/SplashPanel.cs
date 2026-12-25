@@ -11,7 +11,7 @@ namespace ST.Core.Launch
     /// <summary>
     /// 闪屏面板，首张贴图启动时直接显示，随后按预制体上的顺序逐张切换，最后一张停在屏幕上等待整体淡出。
     /// <para>
-    /// 贴图不进入图集；WebGL 使用预制体直接引用的内嵌贴图，其它平台从 StreamingAssets 读取 PNG 解码。
+    /// 贴图不进入图集；WebGL 同步读取微信代码包内的 PNG 解码，其它平台从 StreamingAssets 读取。
     /// </para>
     /// </summary>
     public class SplashPanel : MonoBehaviour
@@ -28,10 +28,6 @@ namespace ST.Core.Launch
         [SerializeField]
         string[] m_LogoPaths = new string[0];
 
-        /// <summary>预制体直接引用的闪屏贴图；WebGL 等无法同步读取 StreamingAssets 的平台优先使用。</summary>
-        [SerializeField]
-        Texture2D[] m_LogoAssets = new Texture2D[0];
-
         /// <summary>每张贴图的停留时长，索引与贴图一一对应。</summary>
         [SerializeField]
         float[] m_LogoTimes = new float[0];
@@ -39,8 +35,11 @@ namespace ST.Core.Launch
         /// <summary>运行时解码出来的贴图，索引与贴图配置保持一致，缺失位置为 null。</summary>
         readonly List<Texture2D> m_LogoTextures = new List<Texture2D>(4);
 
-        /// <summary>运行时从外部 PNG 解码并需要销毁的贴图；内嵌资源引用不归本类销毁。</summary>
+        /// <summary>运行时从 PNG 字节解码并需要销毁的贴图。</summary>
         readonly List<Texture2D> m_OwnedTextures = new List<Texture2D>(4);
+
+        /// <summary>微信小游戏代码包内闪屏贴图目录。</summary>
+        const string WECHAT_SPLASH_PACKAGE_DIR = "wx-game-kit/images/";
 
         /// <summary>播放协程句柄。</summary>
         Coroutine m_PlayRoutine;
@@ -313,13 +312,23 @@ namespace ST.Core.Launch
                 string fileName = m_LogoPaths[i];
                 Texture2D texture = null;
 #if UNITY_WEBGL && !UNITY_EDITOR
-                bool hasEmbeddedSlot = m_LogoAssets != null && i < m_LogoAssets.Length;
-                bool hasEmbeddedTexture = hasEmbeddedSlot && m_LogoAssets[i] != null;
-                if (hasEmbeddedTexture)
+                try
                 {
-                    texture = m_LogoAssets[i];
-                    embeddedCount++;
-                    STLogger.LogInfoF("[Splash] 使用内嵌闪屏贴图：{0}", fileName);
+                    byte[] packageContent = WeChatNative.ReadPackageFile(WECHAT_SPLASH_PACKAGE_DIR + fileName);
+                    texture = DecodeTexture(packageContent);
+                    bool hasPackageTexture = texture != null;
+                    if (hasPackageTexture)
+                    {
+                        embeddedCount++;
+                        m_OwnedTextures.Add(texture);
+                        STLogger.LogInfoF("[Splash] 使用微信包内闪屏贴图：{0}（{1} 字节）",
+                            fileName, packageContent.Length);
+                    }
+                }
+                catch (IOException exception)
+                {
+                    STLogger.LogInfoF("[Splash] 读取微信包内闪屏贴图失败：{0}，{1}",
+                        fileName, exception.Message);
                 }
 #endif
                 if (texture == null)
@@ -342,7 +351,7 @@ namespace ST.Core.Launch
                 m_LogoTextures.Add(texture);
             }
 
-            STLogger.LogInfoF("[Splash] 闪屏贴图载入完成：内嵌 {0}，外部 {1}，配置总数 {2}",
+            STLogger.LogInfoF("[Splash] 闪屏贴图载入完成：微信包内 {0}，外部 {1}，配置总数 {2}",
                 embeddedCount, runtimeCount, m_LogoPaths.Length);
 
             bool hasTexture = m_LogoTextures.Count > 0;
@@ -356,6 +365,12 @@ namespace ST.Core.Launch
         static Texture2D LoadTexture(string fileName)
         {
             byte[] content = LoadTextureContent(fileName);
+            return DecodeTexture(content);
+        }
+
+        /// <summary>把 PNG 字节解码为运行时贴图，内容为空或解码失败时返回 null。</summary>
+        static Texture2D DecodeTexture(byte[] content)
+        {
             bool isContentEmpty = content == null;
             if (isContentEmpty)
             {

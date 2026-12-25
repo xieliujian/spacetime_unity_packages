@@ -122,6 +122,46 @@ namespace ST.Core.Native
             }
         }
 
+        /// <summary>同步读取微信小游戏代码包内文件，用于启动阶段读取随包发布的闪屏贴图。</summary>
+        /// <param name="packagePath">代码包内相对路径，例如 <c>wx-game-kit/images/splash.png</c>。</param>
+        /// <returns>文件完整字节。</returns>
+        public static byte[] ReadPackageFile(string packagePath)
+        {
+            bool isPathEmpty = string.IsNullOrEmpty(packagePath);
+            if (isPathEmpty)
+            {
+                throw new ArgumentException("微信包内文件路径不能为空", nameof(packagePath));
+            }
+
+            IntPtr pointer = SPWX_ReadPackageFile(packagePath, out int length);
+            if (pointer == IntPtr.Zero || length < 0)
+            {
+                string detail = TakeLastError();
+                string message = "读取微信包内文件失败: " + packagePath;
+                if (!string.IsNullOrEmpty(detail))
+                {
+                    message = message + "，" + detail;
+                }
+
+                throw new IOException(message);
+            }
+
+            try
+            {
+                byte[] data = new byte[length];
+                if (length > 0)
+                {
+                    Marshal.Copy(pointer, data, 0, length);
+                }
+
+                return data;
+            }
+            finally
+            {
+                SPWX_Free(pointer);
+            }
+        }
+
         /// <summary>覆盖写入微信用户文件。</summary>
         /// <param name="virtualPath">微信虚拟根下的文件路径。</param>
         /// <param name="data">待写入字节。</param>
@@ -357,6 +397,12 @@ namespace ST.Core.Native
         [DllImport("__Internal")]
         static extern IntPtr SPWX_ReadAllBytes(
             [MarshalAs(UnmanagedType.LPUTF8Str)] string virtualPath,
+            out int length);
+
+        /// <summary>读取微信代码包内文件并返回 jslib 分配的字节缓冲区。</summary>
+        [DllImport("__Internal")]
+        static extern IntPtr SPWX_ReadPackageFile(
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string packagePath,
             out int length);
 
         /// <summary>覆盖写入微信用户文件。</summary>
