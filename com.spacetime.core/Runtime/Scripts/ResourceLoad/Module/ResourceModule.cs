@@ -57,6 +57,7 @@ namespace ST.Core
         /// </summary>
         public override void DoInit()
         {
+            double initStartMs = UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d;
             m_HasInitError = false;
             m_InitError = string.Empty;
             bool shouldDefer = m_DeferInitializationOnNextInit;
@@ -65,7 +66,9 @@ namespace ST.Core
                 m_DeferInitializationOnNextInit = false;
                 m_IsInitialized = false;
                 m_IsAwaitingExternalResourceBootstrap = true;
-                STLogger.LogInfo("[Resource] 包内无资源基线，等待外部资源下载完成后初始化 AssetBundle 加载器");
+                STLogger.LogInfoF(
+                    "[Resource] 包内无资源基线，等待外部资源下载完成后初始化 AssetBundle 加载器，Unity运行={0:F0}ms",
+                    UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d);
                 return;
             }
 
@@ -87,8 +90,14 @@ namespace ST.Core
 
             InstallDecorator(m_LuaAssetDecorator);
             m_IsInitialized = true;
-            STLogger.LogInfoF("[Resource] 资源模块初始化完成 Initialized={0}，HasError={1}，Error={2}",
-                m_IsInitialized, m_HasInitError, m_InitError);
+            double initElapsedMs = UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d - initStartMs;
+            STLogger.LogInfoF(
+                "[Resource] 资源模块初始化完成 Initialized={0}，HasError={1}，Error={2}，耗时={3:F0}ms，Unity运行={4:F0}ms",
+                m_IsInitialized,
+                m_HasInitError,
+                m_InitError,
+                initElapsedMs,
+                UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d);
         }
 
         /// <summary>

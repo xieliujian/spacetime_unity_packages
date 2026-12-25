@@ -19,8 +19,8 @@ namespace ST.Core
         /// <summary>正式小游戏工程名。</summary>
         const string WECHAT_PROJECT_NAME = "spacetime_game_template";
 
-        /// <summary>生成的微信运行配置中对应的封面图相对路径。</summary>
-        const string WECHAT_LOADING_BACKGROUND_IMAGE_PATH = "wx-game-kit/images/lingren_sdk_logo_cg2.png";
+        /// <summary>微信原生启动页结束后用于遮挡引擎加载阶段的纯白过渡图相对路径。</summary>
+        const string WECHAT_LOADING_BACKGROUND_IMAGE_PATH = "wx-game-kit/images/splash_white.png";
 
         /// <summary>微信小游戏 AppID 命令行参数名。</summary>
         const string ARG_WECHAT_APP_ID = "-WECHAT_APPID";
@@ -154,7 +154,7 @@ namespace ST.Core
             return result;
         }
 
-        /// <summary>把两张闪屏源图写入微信小游戏包内图片目录，供默认启动封面与游戏内 SplashPanel 同步读取。</summary>
+        /// <summary>把两张闪屏源图写入微信小游戏包内图片目录供 SplashPanel 同步读取，并生成 SDK 过渡用的纯白图。</summary>
         /// <param name="outputRoot">微信小游戏转换输出根目录。</param>
         static void CopyWeChatSplashImages(string outputRoot)
         {
@@ -182,7 +182,24 @@ namespace ST.Core
                 File.Copy(sourceFile, targetFile, true);
             }
 
-            STLogger.LogInfoF("[PlayerBuilder] 微信小游戏包已写入闪屏贴图：{0} 张", textureFiles.Length);
+            WriteWhiteTransitionImage(Path.Combine(targetDir, "splash_white.png"));
+
+            STLogger.LogInfoF(
+                "[PlayerBuilder] 微信小游戏包已写入闪屏贴图：{0} 张，并生成纯白过渡图",
+                textureFiles.Length);
+        }
+
+        /// <summary>生成纯白 PNG，用于微信原生启动页与 Unity 首帧闪屏之间的无黑屏过渡。</summary>
+        /// <param name="targetFile">输出的 PNG 绝对路径。</param>
+        static void WriteWhiteTransitionImage(string targetFile)
+        {
+            Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Color32 white = new Color32(255, 255, 255, 255);
+            texture.SetPixels32(new Color32[] { white, white, white, white });
+            texture.Apply();
+            byte[] pngBytes = ImageConversion.EncodeToPNG(texture);
+            UnityEngine.Object.DestroyImmediate(texture);
+            File.WriteAllBytes(targetFile, pngBytes);
         }
 
         /// <summary>把正式项目配置写入微信转换 SDK 的内存配置对象。</summary>
@@ -226,7 +243,7 @@ namespace ST.Core
         }
 
         /// <summary>
-        /// 把微信转换 SDK 注入的默认启动封面改为游戏自己的闪屏画面，
+        /// 把微信转换 SDK 注入的默认启动封面改为纯白过渡，
         /// 隐藏 Unity Logo、进度条与“编译中”文字，避免引擎加载阶段黑屏或出现 Unity 默认界面。
         /// 保留 loadingPage 启用状态，确保插件内部资源初始化完整。
         /// </summary>
@@ -280,7 +297,7 @@ namespace ST.Core
 
             File.WriteAllText(configPath, prefix + loadingPage, new UTF8Encoding(false));
             STLogger.LogInfo(
-                "[PlayerBuilder] 微信默认启动封面已替换为游戏闪屏图，并隐藏 Unity Logo、文字与进度条");
+                "[PlayerBuilder] 微信默认启动封面已改为纯白过渡，并隐藏 Unity Logo、文字与进度条");
         }
 
         /// <summary>按固定正则替换微信运行配置字段，未匹配时直接让构建失败。</summary>

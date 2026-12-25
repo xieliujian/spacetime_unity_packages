@@ -3,10 +3,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using ST.Core.Launch;
 using ST.Core.ResourceHotUpdate;
 using ST.Core.Table;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace ST.Core.Tests
 {
@@ -182,6 +185,7 @@ namespace ST.Core.Tests
             launchModule.resourceUpdateSnapshotChangedEvent.AddListener(snapshot => snapshots.Add(snapshot));
             ReloadResNode node = new ReloadResNode();
 
+            LogAssert.Expect(LogType.Error, new Regex("ReloadRes 失败：数据表仍在加载"));
             node.Start();
             tableModule.DoClose();
 

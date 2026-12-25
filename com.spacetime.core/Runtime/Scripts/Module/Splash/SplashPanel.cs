@@ -53,6 +53,9 @@ namespace ST.Core.Launch
         /// <summary>是否已经整体淡出完成。</summary>
         bool m_IsClosed;
 
+        /// <summary>本次闪屏开始播放时的 Unity 运行时间（毫秒），用于统计真实闪屏耗时。</summary>
+        double m_ShowStartTimeMs;
+
         /// <summary>最后一张是否已经播放完毕。</summary>
         public bool isPlayFinished
         {
@@ -122,6 +125,7 @@ namespace ST.Core.Launch
         {
             m_IsPlayFinished = false;
             m_IsClosed = false;
+            m_ShowStartTimeMs = Time.realtimeSinceStartupAsDouble * 1000d;
 
             bool hasBackground = m_RawImageBg != null;
             if (hasBackground)
@@ -138,7 +142,8 @@ namespace ST.Core.Launch
             bool hasTexture = m_LogoTextures.Count > 0;
             if (!hasTexture)
             {
-                STLogger.LogInfo("[Splash] 没有可用闪屏贴图，跳过游戏内闪屏");
+                STLogger.LogInfoF("[Splash] 没有可用闪屏贴图，跳过游戏内闪屏，Unity运行={0:F0}ms",
+                    Time.realtimeSinceStartupAsDouble * 1000d);
                 m_IsPlayFinished = true;
                 m_IsClosed = true;
                 StartCoroutine(NotifyNativeSplashReadyAfterFrame());
@@ -196,7 +201,8 @@ namespace ST.Core.Launch
             bool hasVisibleTexture = firstIndex >= 0;
             if (!hasVisibleTexture)
             {
-                STLogger.LogInfo("[Splash] 闪屏贴图均不可用，跳过游戏内闪屏");
+                STLogger.LogInfoF("[Splash] 闪屏贴图均不可用，跳过游戏内闪屏，Unity运行={0:F0}ms",
+                    Time.realtimeSinceStartupAsDouble * 1000d);
                 m_PlayRoutine = null;
                 m_IsPlayFinished = true;
                 yield break;
@@ -240,6 +246,11 @@ namespace ST.Core.Launch
 
             m_PlayRoutine = null;
             m_IsPlayFinished = true;
+            double revealElapsedMs = Time.realtimeSinceStartupAsDouble * 1000d - m_ShowStartTimeMs;
+            STLogger.LogInfoF(
+                "[Splash] 两段闪屏播放完成，耗时={0:F0}ms，Unity运行={1:F0}ms",
+                revealElapsedMs,
+                Time.realtimeSinceStartupAsDouble * 1000d);
         }
 
         /// <summary>等当前帧完成渲染后再通知原生层移除启动遮罩。</summary>
@@ -268,6 +279,8 @@ namespace ST.Core.Launch
 
             m_CloseRoutine = null;
             m_IsClosed = true;
+            STLogger.LogInfoF("[Splash] 闪屏整体淡出完成，Unity运行={0:F0}ms",
+                Time.realtimeSinceStartupAsDouble * 1000d);
 
             gameObject.SetActive(false);
         }

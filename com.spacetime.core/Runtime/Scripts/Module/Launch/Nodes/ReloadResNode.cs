@@ -15,6 +15,9 @@ namespace ST.Core.Launch
         /// <summary>本节点是否正在向热更面板报告重载阶段。</summary>
         bool m_IsReportingStatus;
 
+        /// <summary>本节点开始处理时的 Unity 运行时间（毫秒）。</summary>
+        double m_StartRuntimeMs;
+
         /// <summary>创建资源重载节点。</summary>
         public ReloadResNode() : base(LaunchDefine.k_ReloadRes)
         {
@@ -23,6 +26,7 @@ namespace ST.Core.Launch
         /// <summary>在资源更新或微信首次外部资源引导时重建加载器并触发配表加载。</summary>
         protected override void OnStart()
         {
+            m_StartRuntimeMs = UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d;
             LaunchModule launchModule = LaunchModule.S;
             m_LaunchModule = launchModule;
             m_IsReportingStatus = CanReportStartupStatus(launchModule);
@@ -49,8 +53,9 @@ namespace ST.Core.Launch
                 return;
             }
 
-            STLogger.LogInfoF("[Launch] ReloadRes 开始处理资源：Updated={0}，ExternalBootstrap={1}",
-                hasChanges, needsExternalBootstrap);
+            STLogger.LogInfoF(
+                "[Launch] ReloadRes 开始处理资源：Updated={0}，ExternalBootstrap={1}，Unity运行={2:F0}ms",
+                hasChanges, needsExternalBootstrap, m_StartRuntimeMs);
 
             if (m_IsReportingStatus)
             {
@@ -190,6 +195,9 @@ namespace ST.Core.Launch
         /// <summary>结束重载状态，恢复成功阶段并完成启动节点。</summary>
         void CompleteWithStatus()
         {
+            double elapsedMs = UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d - m_StartRuntimeMs;
+            STLogger.LogInfoF("[Launch] ReloadRes 完成，耗时={0:F0}ms，Unity运行={1:F0}ms",
+                elapsedMs, UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d);
             bool hasReport = m_IsReportingStatus && m_LaunchModule != null;
             if (hasReport)
             {
@@ -204,6 +212,9 @@ namespace ST.Core.Launch
         /// <param name="errorMessage">重载失败说明。</param>
         void FailWithStatus(string errorMessage)
         {
+            double elapsedMs = UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d - m_StartRuntimeMs;
+            STLogger.LogErrorF("[Launch] ReloadRes 失败：{0}，耗时={1:F0}ms，Unity运行={2:F0}ms",
+                errorMessage, elapsedMs, UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d);
             bool hasLaunchModule = m_LaunchModule != null;
             bool shouldReport = m_IsReportingStatus && hasLaunchModule;
             if (shouldReport)

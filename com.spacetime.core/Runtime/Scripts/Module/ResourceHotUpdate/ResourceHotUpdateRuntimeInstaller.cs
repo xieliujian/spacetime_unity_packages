@@ -66,8 +66,9 @@ namespace ST.Core.ResourceHotUpdate
 #if UNITY_WEBGL && !UNITY_EDITOR
             bool isWeChatEnabled = WeChatNative.isSupported;
             bool hasLaunchModule = launchModule != null;
-            STLogger.LogInfoF("[ResourceHotUpdate] 微信环境检测 Supported={0}，LaunchModule={1}",
-                isWeChatEnabled, hasLaunchModule);
+            double detectRuntimeMs = UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d;
+            STLogger.LogInfoF("[ResourceHotUpdate] 微信环境检测 Supported={0}，LaunchModule={1}，Unity运行={2:F0}ms",
+                isWeChatEnabled, hasLaunchModule, detectRuntimeMs);
             bool canInstall = isWeChatEnabled && hasLaunchModule;
             if (canInstall)
             {
@@ -80,8 +81,8 @@ namespace ST.Core.ResourceHotUpdate
                 int configLength = configBytes != null ? configBytes.Length : -1;
                 int internalListLength = internalFileListBytes != null ? internalFileListBytes.Length : -1;
                 STLogger.LogInfoF(
-                    "[ResourceHotUpdate] 微信启动配置读取 ConfigBytes={0}，InternalListBytes={1}",
-                    configLength, internalListLength);
+                    "[ResourceHotUpdate] 微信启动配置读取 ConfigBytes={0}，InternalListBytes={1}，Unity运行={2:F0}ms",
+                    configLength, internalListLength, UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d);
                 ResourceHotUpdateRuntimeEnvironment environment = new ResourceHotUpdateRuntimeEnvironment();
                 environment.resourceRootDirectory = FilePath.persistentDataPath4Res;
                 environment.tempRootDirectory = FilePath.persistentDataPath4Temp +
@@ -98,9 +99,10 @@ namespace ST.Core.ResourceHotUpdate
                     true);
                 launchModule.SetResourceHotUpdateRuntimeProvider(provider);
                 STLogger.LogInfoF(
-                    "[ResourceHotUpdate] 微信小游戏提供器组装完成 Enabled={0}，Error={1}",
+                    "[ResourceHotUpdate] 微信小游戏提供器组装完成 Enabled={0}，Error={1}，Unity运行={2:F0}ms",
                     provider.isEnabled,
-                    provider.error);
+                    provider.error,
+                    UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d);
                 return;
             }
 

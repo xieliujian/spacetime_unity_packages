@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ST.Core.Launch
 {
-    /// <summary>热更资源包启动时加载 ShaderBundle 并执行 Shader 预热。</summary>
+    /// <summary>热更资源包启动时加载 ShaderBundle 并执行 Shader 预热；WebGL 仅注册 UI 默认 Shader。</summary>
     public sealed class CompileShaderNode : LaunchNode
     {
 
@@ -57,6 +57,27 @@ namespace ST.Core.Launch
                 FailWithStatus("Shader 预热失败：ResourceModule 未初始化");
                 return;
             }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // WebGL/微信小游戏执行 Shader.WarmupAllShaders 会同步阻塞 10~50 秒，远高于移动端；
+            // 保持与 Android/iOS 的启动体验一致，跳过全量 Shader 预热与其余 Bundle 预加载，
+            // 仅在 Update 完成后注册登录/UI 首屏必需的默认 Shader 与 ImageEffect Shader。
+            double registerStartMs = Time.realtimeSinceStartupAsDouble * 1000d;
+            if (HasUpdatedOutcome(launchModule))
+            {
+                ST.Core.UI.UIDefaultShader.Reset();
+            }
+
+            ST.Core.UI.UIDefaultShader.Register(resourceModule);
+            double registerElapsedMs = Time.realtimeSinceStartupAsDouble * 1000d - registerStartMs;
+            STLogger.LogInfoF(
+                "[ResourceHotUpdate] 微信小游戏跳过 Shader warmup，仅注册 UI Shader，耗时={0:F0}ms，Unity运行={1:F0}ms",
+                registerElapsedMs,
+                Time.realtimeSinceStartupAsDouble * 1000d);
+            m_LaunchModule.PublishResourceStartupPhase(ResourceHotUpdatePhase.Completed);
+            Complete();
+            return;
+#endif
 
             m_ResourceModule = resourceModule;
             m_StepIndex = 0;

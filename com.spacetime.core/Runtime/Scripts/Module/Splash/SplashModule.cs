@@ -159,7 +159,9 @@ namespace ST.Core.Launch
             bool hasLoadingShell = hasBackgroundPanel || hasResourceUpdatePanel;
             if (hasLoadingShell)
             {
-                STLogger.LogInfo("[Splash] 两段闪屏播放完成，切换到启动加载背景");
+                STLogger.LogInfoF(
+                    "[Splash] 两段闪屏播放完成，切换到启动加载背景，Unity运行={0:F0}ms",
+                    Time.realtimeSinceStartupAsDouble * 1000d);
             }
         }
 
@@ -239,7 +241,8 @@ namespace ST.Core.Launch
             m_IsOpen = true;
             m_IsClosed = false;
             m_Panel.StartShow();
-            STLogger.LogInfo("[Splash] 开始播放两段闪屏");
+            STLogger.LogInfoF("[Splash] 开始播放两段闪屏，Unity运行={0:F0}ms",
+                Time.realtimeSinceStartupAsDouble * 1000d);
         }
 
         /// <summary>关闭启动壳层；热更背景立即关闭，普通闪屏继续执行整体淡出。</summary>

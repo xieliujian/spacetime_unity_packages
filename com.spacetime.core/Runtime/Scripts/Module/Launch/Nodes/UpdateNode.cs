@@ -293,14 +293,16 @@ namespace ST.Core.Launch
                 UnsubscribeSnapshot();
                 ResourceHotUpdateSnapshot completedSnapshot = m_Snapshot;
                 STLogger.LogInfoF(
-                    "[ResourceHotUpdate] 更新完成 Outcome={0}，版本={1}->{2}，文件={3}/{4}，字节={5}/{6}",
+                    "[ResourceHotUpdate] 更新完成 Outcome={0}，版本={1}->{2}，文件={3}/{4}，字节={5}/{6}，Update耗时={7:F0}ms，Unity运行={8:F0}ms",
                     completedSnapshot.outcome,
                     completedSnapshot.activeVersion,
                     completedSnapshot.targetVersion,
                     completedSnapshot.completedFiles,
                     completedSnapshot.totalFiles,
                     completedSnapshot.completedBytes,
-                    completedSnapshot.totalBytes);
+                    completedSnapshot.totalBytes,
+                    completedSnapshot.elapsedSeconds * 1000d,
+                    UnityEngine.Time.realtimeSinceStartupAsDouble * 1000d);
                 Complete();
                 return;
             }
