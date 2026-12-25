@@ -90,9 +90,18 @@ namespace ST.Core
             string originalBundleVersion = PlayerSettings.bundleVersion;
             bool originalSplashShow = PlayerSettings.SplashScreen.show;
             bool originalSplashShowUnityLogo = PlayerSettings.SplashScreen.showUnityLogo;
+            string originalWebGlDefines = PlayerSettings.GetScriptingDefineSymbolsForGroup(
+                BuildTargetGroup.WebGL);
+            string[] webGlDefines = MergeDefines(originalWebGlDefines);
+            string webGlDefineText = string.Join(";", webGlDefines);
             string outputRoot = GetWeChatOutputRootPath();
             try
             {
+                // 转换 SDK 内部使用不接收 extraScriptingDefines 的 BuildPlayer 重载，
+                // 导出期间临时补上运行时必需宏，完成后在 finally 中恢复工程原设置。
+                PlayerSettings.SetScriptingDefineSymbolsForGroup(
+                    BuildTargetGroup.WebGL,
+                    webGlDefineText);
                 EnsureWebGlBuildTarget();
                 bool isOutputExists = Directory.Exists(outputRoot);
                 if (isOutputExists)
@@ -114,12 +123,13 @@ namespace ST.Core
                 PlayerSettings.SplashScreen.showUnityLogo = false;
                 ConfigureWeChatSdk(sdkConfig, outputRoot, appId.Trim(), isDebugEnabled);
                 STLogger.LogInfoF(
-                    "[PlayerBuilder] 微信小游戏开始导出 AppID={0}，Debug={1}，Version={2}，Output={3}，UnitySplash={4}",
+                    "[PlayerBuilder] 微信小游戏开始导出 AppID={0}，Debug={1}，Version={2}，Output={3}，UnitySplash={4}，Defines={5}",
                     appId.Trim(),
                     isDebugEnabled,
                     PlayerSettings.bundleVersion,
                     outputRoot,
-                    PlayerSettings.SplashScreen.show);
+                    PlayerSettings.SplashScreen.show,
+                    webGlDefineText);
 
                 WXConvertCore.WXExportError result = WXConvertCore.DoExport(true);
                 bool isExportSucceeded = result == WXConvertCore.WXExportError.SUCCEED;
@@ -136,6 +146,9 @@ namespace ST.Core
             }
             finally
             {
+                PlayerSettings.SetScriptingDefineSymbolsForGroup(
+                    BuildTargetGroup.WebGL,
+                    originalWebGlDefines);
                 PlayerSettings.productName = originalProductName;
                 PlayerSettings.bundleVersion = originalBundleVersion;
                 PlayerSettings.SplashScreen.show = originalSplashShow;
