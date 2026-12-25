@@ -16,7 +16,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
         [SubEnum(Base, UnityEngine.Rendering.BlendMode)] _SrcBlendAlpha("Alpha 源混合", Float) = 1.0 // Alpha 通道源混合因子。
         [SubEnum(Base, UnityEngine.Rendering.BlendMode)] _DstBlendAlpha("Alpha 目标混合", Float) = 0.0 // Alpha 通道目标混合因子。
         [SubToggle(Base, _)] _ZWrite("写入深度", Float) = 1.0 // 是否写入深度。
-        [SubToggle(Base, _)] _BlendModePreserveSpecular("透明保留高光", Float) = 1.0 // 透明混合时是否保留高光。
         [Sub(Base)] _QueueOffset("渲染队列偏移", Float) = 0.0 // 渲染队列偏移值。
 
         // 主颜色：控制基础贴图与基础颜色。
