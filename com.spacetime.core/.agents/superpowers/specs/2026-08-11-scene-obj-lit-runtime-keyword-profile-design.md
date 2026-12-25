@@ -105,6 +105,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - Foveated Rendering Keywords。
 - GPU Instancing（`INSTANCING_ON`）与 `instancing_options renderinglayer`。
 - DOTS Instancing（`DOTS_INSTANCING_ON`）。
+- `_ALPHAPREMULTIPLY_ON` 与 `_ALPHAMODULATE_ON` 透明混合关键字变体。
 - `LIGHTMAP_SHADOW_MIXING`、`SHADOWS_SHADOWMASK`、`DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON` 的运行时光照关键字组合。
 - 全部材质级雾变体（`FOG_LINEAR`、`FOG_EXP`、`FOG_EXP2`）。
 
@@ -112,7 +113,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 
 以下功能按材质、Renderer 或场景变化，运行时仍保留：
 
-- 所有 `shader_feature_local` 材质关键字。
+- 除 `_ALPHAPREMULTIPLY_ON`、`_ALPHAMODULATE_ON` 外的 `shader_feature_local` 材质关键字。
 - `LOD_FADE_CROSSFADE`。
 
 项目统一依赖 SRP Batcher，`SceneObjLit` 的 ForwardLit、ShadowCaster 和 DepthOnly Pass 均不声明 `multi_compile_instancing`、`instancing_options renderinglayer`，也不再引入 `DOTS.hlsl` 的 `DOTS_INSTANCING_ON` pragma。HLSL 中保留的实例宏在未启用相关关键字时编译为空操作。
@@ -126,6 +127,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - 运行时 Renderer 必须使用 Forward+。
 - 运行时使用 `SceneObjLit` 的场景对象必须具备方向光烘焙 Lightmap 与 Shadowmask 映射。
 - 雾效统一由全局雾链路处理，`SceneObjLit` 不参与材质级 `RenderSettings.fog` 混合。
+- 透明表面只保留常规 Alpha 混合与手动混合因子，不再提供 Alpha 预乘或 Alpha 调制关键字模式。
 - 运行时不支持 Light Cookies、DOTS Instancing、SSAO、DBuffer Decal、Light Layers 和 Dynamic Lightmap。
 - Android/iOS 不支持附加光阴影。
 - 修改上述能力时，必须同步更新 `ST_SHADER_RUNTIME` 分支并重新构建 Shader。

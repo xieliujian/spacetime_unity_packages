@@ -10,12 +10,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
         _SpecularSetup("使用高光工作流关键字", Float) = 0.0 // 写入 _SPECULAR_SETUP 关键字，启用独立高光工作流。
         [SubToggle(Base, _SURFACE_TYPE_TRANSPARENT)]
         _Surface("透明表面", Float) = 0.0 // 写入 _SURFACE_TYPE_TRANSPARENT 关键字，切换透明表面。
-        [SubEnum(Base, Alpha, 0, Premultiply, 1, Additive, 2, Multiply, 3)]
-        _Blend("透明混合方式", Float) = 0.0 // 透明混合预设：Alpha、Premultiply、Additive 或 Multiply。
-        [SubToggle(Base, _ALPHAPREMULTIPLY_ON)]
-        _AlphaPremultiply("Alpha 预乘关键字", Float) = 0.0 // 写入 _ALPHAPREMULTIPLY_ON 关键字。
-        [SubToggle(Base, _ALPHAMODULATE_ON)]
-        _AlphaModulate("Alpha 调制关键字", Float) = 0.0 // 写入 _ALPHAMODULATE_ON 关键字。
         [SubEnum(Base, UnityEngine.Rendering.CullMode)]
         _Cull("剔除模式", Float) = 2.0 // 背面剔除模式。
         [SubToggle(Base, _ALPHATEST_ON)]
@@ -191,7 +185,6 @@ Shader "SpaceTime/Scene/SceneObjLit"
             #pragma shader_feature_local _ _DETAIL_MULX2 _DETAIL_SCALED
             #pragma shader_feature_local_fragment _SURFACE_TYPE_TRANSPARENT
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _ _ALPHAPREMULTIPLY_ON _ALPHAMODULATE_ON
             #pragma shader_feature_local_fragment _EMISSION
             #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
             #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
