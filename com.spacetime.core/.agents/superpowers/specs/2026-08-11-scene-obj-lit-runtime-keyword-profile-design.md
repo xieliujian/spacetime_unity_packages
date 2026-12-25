@@ -12,7 +12,7 @@
 - 打包 Shader 时由外部打包逻辑启用 `ST_SHADER_RUNTIME`。
 - 运行时固定使用 Forward+，降低 ForwardLit 的管线变体数量。
 - 支持 Android、iOS 和 Windows，并为移动端与桌面端选择不同的阴影和 SH 配置。
-- 保留材质级功能差异和普通 GPU Instancing。
+- 保留材质级功能差异，并使用 SRP Batcher，不保留 GPU Instancing 或 DOTS Instancing 变体。
 
 ## 非目标
 
@@ -103,7 +103,8 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 - Debug Display。
 - Rendering Layers 输出。
 - Foveated Rendering Keywords。
-- DOTS Instancing。
+- GPU Instancing（`INSTANCING_ON`）与 `instancing_options renderinglayer`。
+- DOTS Instancing（`DOTS_INSTANCING_ON`）。
 - `LIGHTMAP_SHADOW_MIXING`、`SHADOWS_SHADOWMASK`、`DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON` 的运行时光照关键字组合。
 - 全部材质级雾变体（`FOG_LINEAR`、`FOG_EXP`、`FOG_EXP2`）。
 
@@ -113,13 +114,12 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 
 - 所有 `shader_feature_local` 材质关键字。
 - `LOD_FADE_CROSSFADE`。
-- `multi_compile_instancing` 和 `instancing_options renderinglayer`。
 
-普通 GameObject GPU Instancing 与 DOTS Instancing 是两条不同路径。删除 `DOTS.hlsl` 的运行时 pragma 不影响普通 GPU Instancing。
+项目统一依赖 SRP Batcher，`SceneObjLit` 的 ForwardLit、ShadowCaster 和 DepthOnly Pass 均不声明 `multi_compile_instancing`、`instancing_options renderinglayer`，也不再引入 `DOTS.hlsl` 的 `DOTS_INSTANCING_ON` pragma。HLSL 中保留的实例宏在未启用相关关键字时编译为空操作。
 
 ## 编辑器分支
 
-`ST_SHADER_RUNTIME` 未定义时，保留当前 URP 14 ForwardLit 的全部管线 pragma 和 `include_with_pragmas`。这样编辑器仍可验证未纳入运行时配置的功能，不改变现有材质制作流程。
+`ST_SHADER_RUNTIME` 未定义时，保留 URP 14 ForwardLit 的其余管线 pragma 和 `include_with_pragmas`（不恢复 GPU/DOTS Instancing）。这样编辑器仍可验证未纳入运行时配置的功能，不改变现有材质制作流程。
 
 ## 限制
 
@@ -135,7 +135,7 @@ URP 14 的 `Shadows.hlsl` 会根据 `_ADDITIONAL_LIGHT_SHADOWS` 自动定义 `AD
 1. 宏关闭时导入 Shader，确认编辑器分支无编译错误。
 2. 临时启用 `ST_SHADER_RUNTIME` 后重新导入，确认运行时分支无编译错误。
 3. 检查 ForwardLit 运行时分支不再包含已移除的 `multi_compile`。
-4. 确认运行时分支固定定义 `DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON`、`SHADOWS_SHADOWMASK`，并保留 LOD CrossFade 和普通 GPU Instancing pragma。
+4. 确认运行时分支固定定义 `DIRLIGHTMAP_COMBINED`、`LIGHTMAP_ON`、`SHADOWS_SHADOWMASK`，并保留 LOD CrossFade；全部 Pass 不再包含 GPU/DOTS Instancing pragma。
 5. 确认 ForwardLit 不再包含 `multi_compile_fog`、`FOG_EXP`、`FOG_EXP2` 或 `FOG_LINEAR` 材质雾变体。
 6. 恢复注释形式的宏入口，确保提交状态默认使用编辑器分支。
 
