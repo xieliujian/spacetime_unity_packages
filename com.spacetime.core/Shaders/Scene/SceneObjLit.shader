@@ -4,10 +4,8 @@ Shader "SpaceTime/Scene/SceneObjLit"
     {
         // 基础设置：统一控制工作流、透明裁剪、阴影与混合渲染状态。
         [Main(Base, _, off, off)] _FoldoutBase("基础设置", Float) = 0 // 基础设置分组开关。
-        [SubEnum(Base, Specular, 0, Metallic, 1)]
-        _WorkflowMode("工作流", Float) = 1.0 // 0 为 Specular，1 为 Metallic；关键字与渲染状态独立控制。
         [SubToggle(Base, _SPECULAR_SETUP)]
-        _SpecularSetup("使用高光工作流关键字", Float) = 0.0 // 写入 _SPECULAR_SETUP 关键字，启用独立高光工作流。
+        _SpecularSetup("使用高光工作流关键字", Float) = 0.0 // 写入 _SPECULAR_SETUP 关键字，切换 Metallic/Specular 工作流。
         [SubToggle(Base, _SURFACE_TYPE_TRANSPARENT)]
         _Surface("透明表面", Float) = 0.0 // 写入 _SURFACE_TYPE_TRANSPARENT 关键字，切换透明表面。
         [SubEnum(Base, UnityEngine.Rendering.CullMode)]
@@ -46,15 +44,15 @@ Shader "SpaceTime/Scene/SceneObjLit"
         [Main(MetallicSpecular, _, off, off)] _FoldoutMetallicSpecular("金属与光滑", Float) = 0 // 金属与光滑分组开关。
         [SubToggle(MetallicSpecular, _METALLICSPECGLOSSMAP)]
         _UseMetallicSpecGlossMap("使用金属/高光贴图", Float) = 0.0 // 写入 _METALLICSPECGLOSSMAP 关键字并启用金属/高光贴图。
-        [Tex(MetallicSpecular)] [ShowIf(_WorkflowMode, Equal, 1)]
+        [Tex(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 0)]
         [ShowIf(_UseMetallicSpecGlossMap, Equal, 1)]
         _MetallicGlossMap("金属贴图", 2D) = "white" {} // 金属工作流贴图，仅在 Metallic 工作流并启用贴图时显示。
-        [Tex(MetallicSpecular)] [ShowIf(_WorkflowMode, Equal, 0)]
+        [Tex(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 1)]
         [ShowIf(_UseMetallicSpecGlossMap, Equal, 1)]
         _SpecGlossMap("高光贴图", 2D) = "white" {} // 高光工作流贴图，仅在 Specular 工作流并启用贴图时显示。
-        [Sub(MetallicSpecular)] [ShowIf(_WorkflowMode, Equal, 1)]
+        [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 0)]
         _Metallic("金属度", Range(0.0, 1.0)) = 0.0 // 金属度，仅在 Metallic 工作流显示。
-        [Sub(MetallicSpecular)] [ShowIf(_WorkflowMode, Equal, 0)]
+        [Sub(MetallicSpecular)] [ShowIf(_SpecularSetup, Equal, 1)]
         _SpecColor("高光颜色", Color) = (0.2, 0.2, 0.2) // 高光颜色，仅在 Specular 工作流显示。
         [Sub(MetallicSpecular)]
         _Smoothness("光滑度", Range(0.0, 1.0)) = 0.5 // 光滑度。
