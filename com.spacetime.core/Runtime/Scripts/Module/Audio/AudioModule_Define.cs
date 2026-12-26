@@ -11,6 +11,9 @@ namespace ST.Core
         /// <summary>由项目接入层注入的底层音频播放后端。</summary>
         readonly IAudioBackend m_Backend;
 
+        /// <summary>是否使用微信 WebGL 的异步内存加载链路；本地平台保持原有同步链路。</summary>
+        readonly bool m_UseAsyncBankLoading;
+
         /// <summary>UI 银行是否加载成功。</summary>
         bool m_IsBankLoaded;
 

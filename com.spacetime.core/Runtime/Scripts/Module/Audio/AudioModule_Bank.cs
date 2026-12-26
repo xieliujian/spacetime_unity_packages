@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using ST.Core.Logging;
 using UnityEngine;
 
@@ -7,29 +8,107 @@ namespace ST.Core
     /// <summary>音频模块的银行路径解析、加载、监听器创建与后端释放部分。</summary>
     public sealed partial class AudioModule
     {
-        /// <summary>外部资源就绪后重新加载 UI 银行。</summary>
-        /// <remarks>
-        /// 微信 Pkg 没有包内银行，首次启动必须在 Update 下载完成后调用；移动端发生资源更新时也通过
-        /// 本方法释放旧银行并切换到新版本。加载在后台进行，期间播放请求会被忽略，不阻塞启动界面。
-        /// </remarks>
+        /// <summary>微信 WebGL 外部资源就绪后重新加载 UI 银行。</summary>
+        /// <remarks>Android、iOS 等平台保持原启动时序，本方法直接返回，不改变原有同步加载行为。</remarks>
         public void ReloadUIBanks()
         {
+            bool isAsyncPlatform = m_UseAsyncBankLoading;
+            if (!isAsyncPlatform)
+            {
+                return;
+            }
+
             m_IsBankLoadDeferred = false;
             m_BankLoadGeneration++;
             m_IsBankLoaded = false;
             STLogger.LogInfoF("[Audio] 资源已重载，开始重新加载 UI 银行，当前批次={0}。", m_BankLoadGeneration);
             ReleaseUIInstances();
-            LoadUIBanks();
+            LoadUIBanksAsync();
         }
 
-        /// <summary>外部资源阶段暂不加载 Bank，等待资源更新完成后显式重载。</summary>
+        /// <summary>微信 WebGL 外部资源阶段暂不加载 Bank，本地平台调用不改变原行为。</summary>
         public void DeferBankLoadUntilExternalResourceBootstrap()
         {
-            m_IsBankLoadDeferred = true;
+            bool isAsyncPlatform = m_UseAsyncBankLoading;
+            if (isAsyncPlatform)
+            {
+                m_IsBankLoadDeferred = true;
+            }
         }
 
-        /// <summary>依次请求主银行与字符串银行，全部成功后启用音效播放。</summary>
+        /// <summary>Android、iOS、Editor 与 Windows 原有的同步银行加载链路。</summary>
         void LoadUIBanks()
+        {
+            IAudioBackend backend = m_Backend;
+            bool hasBackend = backend != null;
+            if (!hasBackend)
+            {
+                STLogger.LogWarning("[Audio] 未注入底层音频后端，跳过 UI 银行加载。");
+                return;
+            }
+
+            string bankRoot = FilePath.streamingAssetsPath;
+            string bankDir = Path.Combine(bankRoot, AudioDefine.k_BankDir);
+            string uiBankPath = Path.Combine(bankDir, AudioDefine.k_UIBank);
+            string stringsBankPath = Path.Combine(bankDir, AudioDefine.k_UIStringsBank);
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // 与参考工程一致：首包银行在 APK 内，用 android_asset 地址交给底层播放器。
+            string androidBankDir = FileDefine.k_AndroidAssetUriPrefix + AudioDefine.k_BankDir;
+            uiBankPath = androidBankDir + "/" + AudioDefine.k_UIBank;
+            stringsBankPath = androidBankDir + "/" + AudioDefine.k_UIStringsBank;
+#else
+            bool isUIBankExists = File.Exists(uiBankPath);
+            if (!isUIBankExists)
+            {
+                STLogger.LogWarningF("[Audio] UI 银行不存在：{0}", uiBankPath);
+                return;
+            }
+#endif
+
+            try
+            {
+                bool uiBankLoaded = backend.LoadBank(uiBankPath, true);
+                bool isStringsBankExists = ShouldLoadStringsBank(stringsBankPath);
+                bool canUseBank = uiBankLoaded;
+                if (canUseBank && isStringsBankExists)
+                {
+                    canUseBank = backend.LoadBank(stringsBankPath, true);
+                }
+
+                m_IsBankLoaded = canUseBank;
+                if (canUseBank)
+                {
+                    STLogger.LogInfoF("[Audio] UI 银行已加载：{0}", uiBankPath);
+                }
+                else
+                {
+                    STLogger.LogWarningF("[Audio] UI 银行加载失败：{0}", uiBankPath);
+                }
+            }
+            catch (Exception exception)
+            {
+                m_IsBankLoaded = false;
+                STLogger.LogException(exception);
+            }
+        }
+
+        /// <summary>判断本地平台是否加载字符串银行，保持原有 Android 特判。</summary>
+        /// <param name="stringsBankPath">字符串银行路径。</param>
+        /// <returns>需要加载时返回 true。</returns>
+        static bool ShouldLoadStringsBank(string stringsBankPath)
+        {
+            bool result = false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            result = true;
+#else
+            result = File.Exists(stringsBankPath);
+#endif
+            return result;
+        }
+
+        /// <summary>仅在微信 WebGL 链路中依次异步请求主银行与字符串银行。</summary>
+        void LoadUIBanksAsync()
         {
             IAudioBackend backend = m_Backend;
             bool hasBackend = backend != null;
@@ -49,7 +128,7 @@ namespace ST.Core
             RequestBankLoad(GetBankResourcePath(AudioDefine.k_UIBank), true, generation, OnUIBankLoaded);
         }
 
-        /// <summary>把银行文件名拼成稳定的逻辑资源路径。</summary>
+        /// <summary>把银行文件名拼成微信资源仓库中的逻辑路径。</summary>
         static string GetBankResourcePath(string bankName)
         {
             return AudioDefine.k_BankDir + "/" + bankName;
@@ -100,7 +179,7 @@ namespace ST.Core
                 GetBankResourcePath(AudioDefine.k_UIStringsBank));
         }
 
-        /// <summary>向后端发起一笔可取消的银行加载，并捕获同步异常。</summary>
+        /// <summary>向后端发起一笔可取消的异步银行加载，并捕获同步异常。</summary>
         void RequestBankLoad(
             string resourcePath,
             bool loadSamples,
@@ -114,7 +193,7 @@ namespace ST.Core
                     resourcePath,
                     loadSamples,
                     generation);
-                m_Backend.LoadBank(
+                m_Backend.LoadBankAsync(
                     resourcePath,
                     loadSamples,
                     succeeded => onCompleted(generation, succeeded));
@@ -145,7 +224,7 @@ namespace ST.Core
                 generation);
         }
 
-        /// <summary>让底层后端取消待处理加载，并释放全部缓存的 UI 实例与银行。</summary>
+        /// <summary>让底层后端释放缓存的 UI 实例；WebGL 后端同时取消待处理加载并卸载银行。</summary>
         void ReleaseUIInstances()
         {
             IAudioBackend backend = m_Backend;

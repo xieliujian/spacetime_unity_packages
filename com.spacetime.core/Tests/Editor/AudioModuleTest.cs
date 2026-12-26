@@ -13,7 +13,7 @@ namespace ST.Core.Tests
         /// <summary>创建音频模块并在测试结束后关闭，避免全局事件订阅残留。</summary>
         AudioModule CreateModule(FakeAudioBackend backend)
         {
-            AudioModule module = new AudioModule(backend);
+            AudioModule module = new AudioModule(backend, true);
             module.DoInit();
             return module;
         }
@@ -75,7 +75,7 @@ namespace ST.Core.Tests
         public void DeferredReloadIgnoresLateCallbacksFromPreviousBatch()
         {
             FakeAudioBackend backend = new FakeAudioBackend();
-            AudioModule module = new AudioModule(backend);
+            AudioModule module = new AudioModule(backend, true);
             module.DeferBankLoadUntilExternalResourceBootstrap();
             module.DoInit();
             try
@@ -128,7 +128,7 @@ namespace ST.Core.Tests
         public void GameWorldDefersAudioForExternalOnlyProvider()
         {
             FakeAudioBackend backend = new FakeAudioBackend();
-            AudioModule audioModule = new AudioModule(backend);
+            AudioModule audioModule = new AudioModule(backend, true);
             LaunchModule launchModule = new LaunchModule();
             launchModule.SetResourceHotUpdateRuntimeProvider(
                 new FakeResourceHotUpdateRuntimeProvider(false, null, false));
@@ -155,6 +155,30 @@ namespace ST.Core.Tests
             }
         }
 
+        /// <summary>非 WebGL 默认构造继续走原同步路径加载，不进入微信异步状态机。</summary>
+        [Test]
+        public void LocalPlatformKeepsSynchronousBankLoading()
+        {
+            FakeAudioBackend backend = new FakeAudioBackend();
+            AudioModule module = new AudioModule(backend);
+            module.DoInit();
+            try
+            {
+                Assert.AreEqual(0, backend.requests.Count);
+                Assert.AreEqual(2, backend.syncPaths.Count);
+                StringAssert.EndsWith("/audio/UI_01.bank", backend.syncPaths[0].Replace('\\', '/'));
+                Assert.IsTrue(backend.syncPaths[1].EndsWith("UI_01.strings.bank"));
+
+                module.PlayUI(AudioID.CommonOperate);
+
+                Assert.AreEqual(1, backend.playCount);
+            }
+            finally
+            {
+                module.DoClose();
+            }
+        }
+
         /// <summary>异步测试后端记录每次请求，并由测试精确控制回调完成时机。</summary>
         sealed class FakeAudioBackend : IAudioBackend
         {
@@ -164,11 +188,21 @@ namespace ST.Core.Tests
             /// <summary>成功播放 UI 音效的次数。</summary>
             public int playCount;
 
+            /// <summary>按调用顺序保存的本地同步加载路径。</summary>
+            public readonly List<string> syncPaths = new List<string>();
+
             /// <summary>释放后端状态的次数。</summary>
             public int releaseCount;
 
             /// <summary>记录请求但不立即完成。</summary>
-            public void LoadBank(string resourcePath, bool loadSamples, Action<bool> onCompleted)
+            public bool LoadBank(string bankPath, bool loadSamples)
+            {
+                syncPaths.Add(bankPath);
+                return true;
+            }
+
+            /// <summary>记录微信异步加载请求但不立即完成。</summary>
+            public void LoadBankAsync(string resourcePath, bool loadSamples, Action<bool> onCompleted)
             {
                 requests.Add(new FakeBankRequest(resourcePath, loadSamples, onCompleted));
             }

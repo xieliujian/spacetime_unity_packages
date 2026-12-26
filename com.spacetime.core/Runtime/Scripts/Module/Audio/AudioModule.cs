@@ -15,8 +15,27 @@ namespace ST.Core
         /// <summary>创建音频模块并注入项目侧底层播放后端。</summary>
         /// <param name="backend">底层音频后端，允许为空以便无音频环境运行。</param>
         public AudioModule(IAudioBackend backend)
+            : this(backend, ShouldUseAsyncBankLoading())
+        {
+        }
+
+        /// <summary>创建音频模块并显式指定银行加载链路，供 WebGL 编译分支与自动化测试使用。</summary>
+        /// <param name="backend">底层音频后端，允许为空以便无音频环境运行。</param>
+        /// <param name="useAsyncBankLoading">为 true 时使用微信 WebGL 异步内存加载链路。</param>
+        public AudioModule(IAudioBackend backend, bool useAsyncBankLoading)
         {
             m_Backend = backend;
+            m_UseAsyncBankLoading = useAsyncBankLoading;
+        }
+
+        /// <summary>仅在 WebGL 非编辑器构建启用异步内存加载，Android、iOS 等平台继续使用原同步链路。</summary>
+        static bool ShouldUseAsyncBankLoading()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return true;
+#else
+            return false;
+#endif
         }
 
         /// <summary>音频模块的全局实例，未初始化时为 null。</summary>
@@ -65,14 +84,17 @@ namespace ST.Core
             m_IsMissingEventLogged = false;
             LoadVolumes();
             NativeModule.PrepareAudioPlayback();
-            bool shouldDeferBankLoad = m_IsBankLoadDeferred;
-            if (shouldDeferBankLoad)
+            if (!m_UseAsyncBankLoading)
+            {
+                LoadUIBanks();
+            }
+            else if (m_IsBankLoadDeferred)
             {
                 STLogger.LogInfo("[Audio] 外部资源尚未就绪，已延迟 UI 银行加载。");
             }
             else
             {
-                LoadUIBanks();
+                LoadUIBanksAsync();
             }
 
             CreateListener();
@@ -88,11 +110,15 @@ namespace ST.Core
             Button.onClickGlobal -= OnButtonClick;
             Toggle.onValueChangedGlobal -= OnToggleChanged;
             UISoundEvent.onScrollDrag.RemoveListener(OnScrollDrag);
-            STLogger.LogInfoF(
-                "[Audio] 关闭音频模块：作废银行加载批次 {0}，已加载={1}",
-                m_BankLoadGeneration,
-                m_IsBankLoaded);
-            m_BankLoadGeneration++;
+            if (m_UseAsyncBankLoading)
+            {
+                STLogger.LogInfoF(
+                    "[Audio] 关闭音频模块：作废银行加载批次 {0}，已加载={1}",
+                    m_BankLoadGeneration,
+                    m_IsBankLoaded);
+                m_BankLoadGeneration++;
+            }
+
             m_IsBankLoaded = false;
 
             bool hasListener = m_ListenerObject != null;

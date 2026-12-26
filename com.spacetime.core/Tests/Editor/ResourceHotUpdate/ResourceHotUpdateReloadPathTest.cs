@@ -232,7 +232,7 @@ namespace ST.Core.Tests
         public void ReloadResReloadsAudioBanksAfterResourceUpdate()
         {
             RecordingAudioBackend backend = new RecordingAudioBackend();
-            AudioModule audioModule = new AudioModule(backend);
+            AudioModule audioModule = new AudioModule(backend, true);
             audioModule.DeferBankLoadUntilExternalResourceBootstrap();
             audioModule.DoInit();
             LaunchModule launchModule = new LaunchModule();
@@ -469,7 +469,13 @@ namespace ST.Core.Tests
             public readonly List<string> loadedPaths = new List<string>();
 
             /// <summary>记录请求但不完成，便于只验证重载入口是否发起首笔加载。</summary>
-            public void LoadBank(string resourcePath, bool loadSamples, Action<bool> onCompleted)
+            public bool LoadBank(string bankPath, bool loadSamples)
+            {
+                return false;
+            }
+
+            /// <summary>记录微信异步加载请求但不完成。</summary>
+            public void LoadBankAsync(string resourcePath, bool loadSamples, Action<bool> onCompleted)
             {
                 loadedPaths.Add(resourcePath);
             }

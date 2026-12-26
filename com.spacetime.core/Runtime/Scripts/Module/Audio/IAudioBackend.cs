@@ -6,11 +6,17 @@ namespace ST.Core
     /// <summary>音频模块使用的底层播放后端，用于隔离具体音频 SDK 与 Core 的编译依赖。</summary>
     public interface IAudioBackend
     {
-        /// <summary>异步加载指定逻辑音频银行，成功或失败时只回调一次。</summary>
+        /// <summary>同步加载指定路径的音频银行，供 Android、iOS、Editor 与 Windows 原有链路使用。</summary>
+        /// <param name="bankPath">平台可直接访问的银行文件路径。</param>
+        /// <param name="loadSamples">是否同时加载采样数据。</param>
+        /// <returns>银行加载成功时返回 true。</returns>
+        bool LoadBank(string bankPath, bool loadSamples);
+
+        /// <summary>异步加载指定逻辑音频银行，供微信 WebGL 内存加载链路使用。</summary>
         /// <param name="resourcePath">相对资源根目录的逻辑路径，例如 audio/UI_01.bank。</param>
         /// <param name="loadSamples">是否同时加载采样数据。</param>
-        /// <param name="onCompleted">加载完成回调；后端允许在方法返回前同步回调本地平台结果。</param>
-        void LoadBank(string resourcePath, bool loadSamples, Action<bool> onCompleted);
+        /// <param name="onCompleted">加载成功或失败时回调一次；取消后的旧批次由 Core 忽略。</param>
+        void LoadBankAsync(string resourcePath, bool loadSamples, Action<bool> onCompleted);
 
         /// <summary>播放或复用指定 UI 音效实例。</summary>
         /// <param name="audioID">音效编号，用于区分复用实例。</param>
