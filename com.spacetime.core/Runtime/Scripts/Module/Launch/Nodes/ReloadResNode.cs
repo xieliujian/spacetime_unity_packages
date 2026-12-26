@@ -74,6 +74,14 @@ namespace ST.Core.Launch
                 }
             }
 
+            AudioModule audioModule = AudioModule.S;
+            bool hasAudioModule = audioModule != null;
+            if (hasAudioModule)
+            {
+                STLogger.LogInfo("[Launch] ReloadRes 通知音频模块加载更新后的 UI 银行。");
+                audioModule.ReloadUIBanks();
+            }
+
             TableModule tableModule = TableModule.S;
             bool hasTables = tableModule != null && tableModule.registeredTableCount > 0;
             if (!hasTables)

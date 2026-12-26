@@ -71,6 +71,13 @@ namespace ST.Core.Launch
             {
                 resourceModule.DeferInitializationUntilExternalResourceBootstrap();
             }
+
+            AudioModule audioModule = GetModule<AudioModule>();
+            bool hasAudioModule = audioModule != null;
+            if (hasAudioModule)
+            {
+                audioModule.DeferBankLoadUntilExternalResourceBootstrap();
+            }
         }
 
         /// <summary>按注册顺序驱动全部模块的逐帧逻辑，启动流程结束后业务模块仍会继续更新。</summary>

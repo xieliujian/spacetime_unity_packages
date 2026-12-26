@@ -227,6 +227,32 @@ namespace ST.Core.Tests
             }
         }
 
+        /// <summary>外部资源阶段完成重载后，音频模块才请求加载热更后的银行。</summary>
+        [Test]
+        public void ReloadResReloadsAudioBanksAfterResourceUpdate()
+        {
+            RecordingAudioBackend backend = new RecordingAudioBackend();
+            AudioModule audioModule = new AudioModule(backend);
+            audioModule.DeferBankLoadUntilExternalResourceBootstrap();
+            audioModule.DoInit();
+            LaunchModule launchModule = new LaunchModule();
+            SetResourceOutcome(launchModule, ResourceHotUpdateOutcome.Updated);
+            ReloadResNode node = new ReloadResNode();
+
+            try
+            {
+                Assert.AreEqual(0, backend.loadedPaths.Count);
+                node.Start();
+                Assert.AreEqual(LaunchNodeState.Succeeded, node.state, node.error);
+                Assert.AreEqual(1, backend.loadedPaths.Count);
+                Assert.AreEqual("audio/UI_01.bank", backend.loadedPaths[0]);
+            }
+            finally
+            {
+                audioModule.DoClose();
+            }
+        }
+
         /// <summary>微信等无包内基线平台必须先登记等待外部资源，再由 Update 后的显式初始化读取外存数据库。</summary>
         [Test]
         public void ResourceModuleDeferredInitializationWaitsForExplicitBootstrapCall()
@@ -434,6 +460,42 @@ namespace ST.Core.Tests
             node.Start();
 
             Assert.AreEqual(LaunchNodeState.Succeeded, node.state, node.error);
+        }
+
+        /// <summary>记录银行加载请求，用于确认热更重载节点的调用来源。</summary>
+        sealed class RecordingAudioBackend : IAudioBackend
+        {
+            /// <summary>按请求顺序记录银行逻辑路径。</summary>
+            public readonly List<string> loadedPaths = new List<string>();
+
+            /// <summary>记录请求但不完成，便于只验证重载入口是否发起首笔加载。</summary>
+            public void LoadBank(string resourcePath, bool loadSamples, Action<bool> onCompleted)
+            {
+                loadedPaths.Add(resourcePath);
+            }
+
+            /// <summary>播放接口在路径加载测试中不产生副作用。</summary>
+            public bool PlayUISound(AudioID audioID, string eventPath, float volume)
+            {
+                return false;
+            }
+
+            /// <summary>播放接口在路径加载测试中不产生副作用。</summary>
+            public bool PlayEffectSound(string eventPath, float volume)
+            {
+                return false;
+            }
+
+            /// <summary>返回空的监听对象以免测试加载场景资源。</summary>
+            public GameObject CreateListener()
+            {
+                return null;
+            }
+
+            /// <summary>银行请求由测试对象持有，无需释放外部资源。</summary>
+            public void Release()
+            {
+            }
         }
 
         /// <summary>通过反射设置启动模块的资源更新结论。</summary>

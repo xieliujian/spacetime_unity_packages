@@ -65,7 +65,16 @@ namespace ST.Core
             m_IsMissingEventLogged = false;
             LoadVolumes();
             NativeModule.PrepareAudioPlayback();
-            LoadUIBanks();
+            bool shouldDeferBankLoad = m_IsBankLoadDeferred;
+            if (shouldDeferBankLoad)
+            {
+                STLogger.LogInfo("[Audio] 外部资源尚未就绪，已延迟 UI 银行加载。");
+            }
+            else
+            {
+                LoadUIBanks();
+            }
+
             CreateListener();
 
             Button.onClickGlobal += OnButtonClick;
@@ -79,6 +88,11 @@ namespace ST.Core
             Button.onClickGlobal -= OnButtonClick;
             Toggle.onValueChangedGlobal -= OnToggleChanged;
             UISoundEvent.onScrollDrag.RemoveListener(OnScrollDrag);
+            STLogger.LogInfoF(
+                "[Audio] 关闭音频模块：作废银行加载批次 {0}，已加载={1}",
+                m_BankLoadGeneration,
+                m_IsBankLoaded);
+            m_BankLoadGeneration++;
             m_IsBankLoaded = false;
 
             bool hasListener = m_ListenerObject != null;

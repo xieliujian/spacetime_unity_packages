@@ -14,6 +14,12 @@ namespace ST.Core
         /// <summary>UI 银行是否加载成功。</summary>
         bool m_IsBankLoaded;
 
+        /// <summary>外部资源尚未下载时是否跳过初始化阶段的银行加载。</summary>
+        bool m_IsBankLoadDeferred;
+
+        /// <summary>银行加载批次号，用于忽略重载或关闭后的迟到回调。</summary>
+        int m_BankLoadGeneration;
+
         /// <summary>总音量，范围 0 到 1。</summary>
         float m_MasterVolume = 1f;
 
