@@ -135,6 +135,15 @@ namespace ST.Business.GM
                 return;
             }
 
+            // 微信 Pkg 首次启动在资源热更完成后才初始化 ResourceModule。
+            // 未就绪时 UIPanelActive 的异步加载请求会被直接忽略，因此不能提前登记为已打开。
+            ST.Core.ResourceModule resourceModule = ST.Core.ResourceModule.instance;
+            bool isResourceReady = resourceModule != null && resourceModule.isInitialized;
+            if (!isResourceReady)
+            {
+                return;
+            }
+
             UIModule uiModule = UIModule.S;
             bool hasUIModule = uiModule != null;
             if (!hasUIModule)

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using ST.Core.Logging;
+using UnityEngine;
 
 namespace ST.Business.GM
 {
@@ -22,6 +23,7 @@ namespace ST.Business.GM
         protected override void OnOpen(object[] args)
         {
             RefreshContent();
+            STLogger.LogInfo("[GM] 调试信息面板已打开");
         }
 
         /// <summary>面板销毁时移除隐藏按钮监听。</summary>
