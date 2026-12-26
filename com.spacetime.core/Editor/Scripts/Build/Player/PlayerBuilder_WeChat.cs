@@ -19,8 +19,12 @@ namespace ST.Core
         /// <summary>正式小游戏工程名。</summary>
         const string WECHAT_PROJECT_NAME = "spacetime_game_template";
 
-        /// <summary>微信原生启动页结束后用于遮挡引擎加载阶段的纯白过渡图相对路径。</summary>
-        const string WECHAT_LOADING_BACKGROUND_IMAGE_PATH = "wx-game-kit/images/splash_white.png";
+        /// <summary>微信启动封面专用的 1920×886 源图，位于不参与 UI 打包的闪屏源图目录。</summary>
+        const string WECHAT_LOADING_BACKGROUND_SOURCE_FILE = "wechat_loading_background.jpg";
+
+        /// <summary>转换完成后复制到小游戏主包内的微信启动封面路径。</summary>
+        const string WECHAT_LOADING_BACKGROUND_IMAGE_PATH =
+            "wx-game-kit/images/loading_background.jpg";
 
         /// <summary>微信小游戏 AppID 命令行参数名。</summary>
         const string ARG_WECHAT_APP_ID = "-WECHAT_APPID";
@@ -167,7 +171,7 @@ namespace ST.Core
             return result;
         }
 
-        /// <summary>把两张闪屏源图写入微信小游戏包内图片目录供 SplashPanel 同步读取，并生成 SDK 过渡用的纯白图。</summary>
+        /// <summary>把两张闪屏源图写入微信包内，并复制微信启动封面专用的背景图。</summary>
         /// <param name="outputRoot">微信小游戏转换输出根目录。</param>
         static void CopyWeChatSplashImages(string outputRoot)
         {
@@ -195,24 +199,27 @@ namespace ST.Core
                 File.Copy(sourceFile, targetFile, true);
             }
 
-            WriteWhiteTransitionImage(Path.Combine(targetDir, "splash_white.png"));
+            string loadingBackgroundSource = Path.Combine(
+                sourceDir,
+                WECHAT_LOADING_BACKGROUND_SOURCE_FILE);
+            bool isLoadingBackgroundExists = File.Exists(loadingBackgroundSource);
+            if (!isLoadingBackgroundExists)
+            {
+                throw new FileNotFoundException(
+                    "找不到微信启动封面背景图，无法复制到小游戏包。",
+                    loadingBackgroundSource);
+            }
+
+            string loadingBackgroundTarget = Path.Combine(
+                outputRoot,
+                "minigame",
+                WECHAT_LOADING_BACKGROUND_IMAGE_PATH);
+            File.Copy(loadingBackgroundSource, loadingBackgroundTarget, true);
 
             STLogger.LogInfoF(
-                "[PlayerBuilder] 微信小游戏包已写入闪屏贴图：{0} 张，并生成纯白过渡图",
-                textureFiles.Length);
-        }
-
-        /// <summary>生成纯白 PNG，用于微信原生启动页与 Unity 首帧闪屏之间的无黑屏过渡。</summary>
-        /// <param name="targetFile">输出的 PNG 绝对路径。</param>
-        static void WriteWhiteTransitionImage(string targetFile)
-        {
-            Texture2D texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            Color32 white = new Color32(255, 255, 255, 255);
-            texture.SetPixels32(new Color32[] { white, white, white, white });
-            texture.Apply();
-            byte[] pngBytes = ImageConversion.EncodeToPNG(texture);
-            UnityEngine.Object.DestroyImmediate(texture);
-            File.WriteAllBytes(targetFile, pngBytes);
+                "[PlayerBuilder] 微信小游戏包已写入闪屏贴图：{0} 张，并复制启动封面背景图：{1}",
+                textureFiles.Length,
+                WECHAT_LOADING_BACKGROUND_IMAGE_PATH);
         }
 
         /// <summary>把正式项目配置写入微信转换 SDK 的内存配置对象。</summary>
@@ -256,8 +263,8 @@ namespace ST.Core
         }
 
         /// <summary>
-        /// 把微信转换 SDK 注入的默认启动封面改为纯白过渡，
-        /// 隐藏 Unity Logo、进度条与“编译中”文字，避免引擎加载阶段黑屏或出现 Unity 默认界面。
+        /// 把微信转换 SDK 默认启动封面的背景换成本项目的微信专用背景，
+        /// 保留默认阶段文案与进度条动画，仅隐藏 Unity Logo。
         /// 保留 loadingPage 启用状态，确保插件内部资源初始化完整。
         /// </summary>
         /// <param name="outputRoot">微信小游戏转换输出根目录。</param>
@@ -267,7 +274,7 @@ namespace ST.Core
             bool isConfigExists = File.Exists(configPath);
             if (!isConfigExists)
             {
-                throw new FileNotFoundException("找不到微信小游戏运行配置，无法隐藏默认启动封面。", configPath);
+                throw new FileNotFoundException("找不到微信小游戏运行配置，无法配置默认启动封面。", configPath);
             }
 
             string configText = File.ReadAllText(configPath, Encoding.UTF8);
@@ -292,25 +299,12 @@ namespace ST.Core
             }
 
             loadingPage = ReplaceWeChatConfigField(loadingPage,
-                "(\"firstStartText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "firstStartText");
-            loadingPage = ReplaceWeChatConfigField(loadingPage,
-                "(\"downloadingText\"\\s*:\\s*)\\[[^\\]]*\\]", "$1[]", "downloadingText");
-            loadingPage = ReplaceWeChatConfigField(loadingPage,
-                "(\"compilingText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "compilingText");
-            loadingPage = ReplaceWeChatConfigField(loadingPage,
-                "(\"initText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "initText");
-            loadingPage = ReplaceWeChatConfigField(loadingPage,
-                "(\"completeText\"\\s*:\\s*)\"[^\"]*\"", "$1\"\"", "completeText");
-            loadingPage = ReplaceWeChatConfigField(loadingPage,
-                "(\"barConfig\"\\s*:\\s*\\{[\\s\\S]*?\"backgroundColor\"\\s*:\\s*)\"[^\"]*\"",
-                "$1\"#00000000\"", "barConfig.style.backgroundColor");
-            loadingPage = ReplaceWeChatConfigField(loadingPage,
                 "(\"iconConfig\"\\s*:\\s*\\{\\s*\"visible\"\\s*:\\s*)true",
                 "$1false", "iconConfig.visible");
 
             File.WriteAllText(configPath, prefix + loadingPage, new UTF8Encoding(false));
             STLogger.LogInfo(
-                "[PlayerBuilder] 微信默认启动封面已改为纯白过渡，并隐藏 Unity Logo、文字与进度条");
+                "[PlayerBuilder] 微信启动封面已改用微信专用背景，保留默认文案与进度条并隐藏 Unity Logo");
         }
 
         /// <summary>按固定正则替换微信运行配置字段，未匹配时直接让构建失败。</summary>
@@ -356,6 +350,7 @@ namespace ST.Core
                 Path.Combine(miniGameRoot, "game.json"),
                 Path.Combine(miniGameRoot, "project.config.json"),
                 Path.Combine(miniGameRoot, "wx-game-kit", "config.json"),
+                Path.Combine(miniGameRoot, WECHAT_LOADING_BACKGROUND_IMAGE_PATH),
             };
 
             for (int index = 0; index < requiredFiles.Length; ++index)
