@@ -40,8 +40,14 @@ namespace ST.Core
 
                 string clipName = Path.GetFileNameWithoutExtension(fbxPath);
                 string clipPath = animOutputDir + "/" + clipName + CharacterZoutDefine.EXT_ANIM;
-                AnimationClip clipCopy = UnityEngine.Object.Instantiate(sourceClip);
-                clipCopy.name = clipName;
+                AnimationClip clipCopy = CreateAnimationClipCopy(sourceClip, clipName);
+
+                // 旧版导出用 Instantiate 生成的是 PreviewAnimationClip（类 1108），无法进包，这里删除重建
+                bool isLegacyPreviewClip = IsLegacyPreviewAnimationClip(clipPath);
+                if (isLegacyPreviewClip)
+                {
+                    AssetDatabase.DeleteAsset(clipPath);
+                }
 
                 // 已存在时原地覆盖内容，保留原 GUID 与 Bundle 名，避免重跑导出改 meta
                 AnimationClip existingClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
@@ -61,6 +67,39 @@ namespace ST.Core
             }
 
             return clipNames;
+        }
+
+        /// <summary>把动画 FBX 里的片段复制成可独立保存为资产的 AnimationClip。</summary>
+        /// <param name="sourceClip">动画 FBX 里的源片段。</param>
+        /// <param name="clipName">输出片段名。</param>
+        /// <returns>可写入 .anim 资产的动画片段副本。</returns>
+        static AnimationClip CreateAnimationClipCopy(AnimationClip sourceClip, string clipName)
+        {
+            // 不能用 Object.Instantiate：对导入片段 Instantiate 得到的是编辑器预览类 PreviewAnimationClip，打包时会被丢弃
+            AnimationClip clipCopy = new AnimationClip();
+            EditorUtility.CopySerialized(sourceClip, clipCopy);
+            clipCopy.name = clipName;
+            return clipCopy;
+        }
+
+        /// <summary>判断 .anim 资产是否为旧版导出留下的 PreviewAnimationClip（无法进包，需要删除重建）。</summary>
+        /// <param name="clipPath">.anim 资产路径。</param>
+        /// <returns>是旧版预览片段时返回 true。</returns>
+        static bool IsLegacyPreviewAnimationClip(string clipPath)
+        {
+            string metaPath = clipPath + ".meta";
+            bool hasMeta = File.Exists(metaPath);
+            if (!hasMeta)
+            {
+                return false;
+            }
+
+            string metaContent = File.ReadAllText(metaPath);
+            bool isRealClip = metaContent.IndexOf(
+                CharacterZoutDefine.ANIMATION_CLIP_ID_MARK,
+                StringComparison.Ordinal) >= 0;
+            bool isLegacy = !isRealClip;
+            return isLegacy;
         }
 
         /// <summary>在 FBX 子资产中查找第一个 AnimationClip。</summary>
