@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -54,7 +54,7 @@ public class CCTextureImporterInspector : Editor {
         TextureImporter importer = (TextureImporter)target;
         EditorFileUtils.GetTextureOriginalSize(importer, out int width, out int height);
 
-        if (importer.assetPath.StartsWith("Assets/LingRen/Script/ResTools/EditorConfig/"))
+        if (importer.assetPath.StartsWith(ResRuleDefine.RULE_TOOL_DIR))
         {
             return;
         }
