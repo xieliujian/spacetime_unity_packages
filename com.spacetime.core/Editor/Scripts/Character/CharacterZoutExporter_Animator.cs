@@ -75,10 +75,41 @@ namespace ST.Core
         /// <returns>可写入 .anim 资产的动画片段副本。</returns>
         static AnimationClip CreateAnimationClipCopy(AnimationClip sourceClip, string clipName)
         {
-            // 不能用 Object.Instantiate：对导入片段 Instantiate 得到的是编辑器预览类 PreviewAnimationClip，打包时会被丢弃
+            // 不能用 Object.Instantiate 或 CopySerialized：导入片段两者都拿不到曲线数据，
+            // Instantiate 得到的是编辑器预览类 PreviewAnimationClip（打包时被丢弃），CopySerialized 得到空片段
             AnimationClip clipCopy = new AnimationClip();
-            EditorUtility.CopySerialized(sourceClip, clipCopy);
             clipCopy.name = clipName;
+            clipCopy.frameRate = sourceClip.frameRate;
+            clipCopy.wrapMode = sourceClip.wrapMode;
+            clipCopy.legacy = sourceClip.legacy;
+
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(sourceClip);
+            AnimationUtility.SetAnimationClipSettings(clipCopy, settings);
+
+            // 逐条搬运曲线绑定（位移 / 旋转 / 缩放 / 浮点）与对象引用曲线
+            EditorCurveBinding[] curveBindings = AnimationUtility.GetCurveBindings(sourceClip);
+            for (int i = 0; i < curveBindings.Length; ++i)
+            {
+                EditorCurveBinding binding = curveBindings[i];
+                AnimationCurve curve = AnimationUtility.GetEditorCurve(sourceClip, binding);
+                AnimationUtility.SetEditorCurve(clipCopy, binding, curve);
+            }
+
+            EditorCurveBinding[] referenceBindings = AnimationUtility.GetObjectReferenceCurveBindings(sourceClip);
+            for (int i = 0; i < referenceBindings.Length; ++i)
+            {
+                EditorCurveBinding binding = referenceBindings[i];
+                ObjectReferenceKeyframe[] keyframes = AnimationUtility.GetObjectReferenceCurve(sourceClip, binding);
+                AnimationUtility.SetObjectReferenceCurve(clipCopy, binding, keyframes);
+            }
+
+            AnimationEvent[] events = AnimationUtility.GetAnimationEvents(sourceClip);
+            bool hasEvents = events.Length > 0;
+            if (hasEvents)
+            {
+                AnimationUtility.SetAnimationEvents(clipCopy, events);
+            }
+
             return clipCopy;
         }
 
