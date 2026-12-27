@@ -21,24 +21,91 @@
             bool isUnderRoot = normalizedPath.StartsWith(rootPrefix, StringComparison.Ordinal);
             if (isUnderRoot)
             {
-                string relativePath = normalizedPath.Substring(rootPrefix.Length);
-                string[] parts = relativePath.Split('/');
-                bool isModuleValid = parts.Length >= 2 && !string.IsNullOrEmpty(parts[0]);
-                if (isModuleValid)
+                string zoutPrefix = BuildDefine.CHARACTER_ZOUT_ROOT + "/";
+                bool isZoutPath = normalizedPath.StartsWith(zoutPrefix, StringComparison.Ordinal);
+                if (isZoutPath)
                 {
-                    string moduleName = parts[0].ToLowerInvariant();
-                    string extension = Path.GetExtension(normalizedPath).ToLowerInvariant();
-                    string segment = ResolveBundleSegment(normalizedPath, extension);
-                    bool isSegmentValid = !string.IsNullOrEmpty(segment);
-                    if (isSegmentValid)
+                    bundleName = ResolveZoutBundleName(normalizedPath, zoutPrefix);
+                }
+                else
+                {
+                    string relativePath = normalizedPath.Substring(rootPrefix.Length);
+                    string[] parts = relativePath.Split('/');
+                    bool isModuleValid = parts.Length >= 2 && !string.IsNullOrEmpty(parts[0]);
+                    if (isModuleValid)
                     {
-                        bundleName = string.Format("{0}{1}/{2}", BuildDefine.PREFIX_CHARACTER, moduleName, segment);
+                        string moduleName = parts[0].ToLowerInvariant();
+                        string extension = Path.GetExtension(normalizedPath).ToLowerInvariant();
+                        string segment = ResolveBundleSegment(normalizedPath, extension);
+                        bool isSegmentValid = !string.IsNullOrEmpty(segment);
+                        if (isSegmentValid)
+                        {
+                            bundleName = string.Format("{0}{1}/{2}", BuildDefine.PREFIX_CHARACTER, moduleName, segment);
+                        }
                     }
                 }
             }
 
             bool isResolved = !string.IsNullOrEmpty(bundleName);
             return isResolved;
+        }
+
+        /// <summary>把 zout 程序资源路径换算成 Bundle 名：character/&lt;角色&gt;/mesh|bone|prefab|animation|data。</summary>
+        /// <param name="normalizedPath">归一为正斜杠后的资源路径。</param>
+        /// <param name="zoutPrefix">zout 根目录前缀（以 / 结尾）。</param>
+        /// <returns>Bundle 名；不属于可识别 zout 子目录时返回空串。</returns>
+        static string ResolveZoutBundleName(string normalizedPath, string zoutPrefix)
+        {
+            string bundleName = string.Empty;
+            string relativePath = normalizedPath.Substring(zoutPrefix.Length);
+            string[] parts = relativePath.Split('/');
+            bool isZoutValid = parts.Length >= 3 && !string.IsNullOrEmpty(parts[0]);
+            if (isZoutValid)
+            {
+                string moduleName = parts[0].ToLowerInvariant();
+                string segment = ResolveZoutBundleSegment(parts[1]);
+                bool isSegmentValid = !string.IsNullOrEmpty(segment);
+                if (isSegmentValid)
+                {
+                    bundleName = string.Format("{0}{1}/{2}", BuildDefine.PREFIX_CHARACTER, moduleName, segment);
+                }
+            }
+
+            return bundleName;
+        }
+
+        /// <summary>按 zout 子目录名（c001_mesh、c001_bone、animation、data 等）返回 Bundle 尾段。</summary>
+        /// <param name="directoryName">zout 角色目录下的一级子目录名。</param>
+        /// <returns>Bundle 尾段；无法识别时返回空串。</returns>
+        static string ResolveZoutBundleSegment(string directoryName)
+        {
+            string segment = string.Empty;
+            string normalizedDirectory = directoryName.ToLowerInvariant();
+            bool isMesh = normalizedDirectory == "mesh" || normalizedDirectory.EndsWith("_mesh", StringComparison.Ordinal);
+            bool isBone = normalizedDirectory == "bone" || normalizedDirectory.EndsWith("_bone", StringComparison.Ordinal);
+            bool isPrefab = normalizedDirectory == "prefab" || normalizedDirectory.EndsWith("_prefab", StringComparison.Ordinal);
+            if (isMesh)
+            {
+                segment = BuildDefine.CHARACTER_MESH_SEGMENT;
+            }
+            else if (isBone)
+            {
+                segment = BuildDefine.CHARACTER_BONE_SEGMENT;
+            }
+            else if (isPrefab)
+            {
+                segment = BuildDefine.CHARACTER_PREFAB_SEGMENT;
+            }
+            else if (normalizedDirectory == BuildDefine.CHARACTER_ANIMATION_SEGMENT)
+            {
+                segment = BuildDefine.CHARACTER_ANIMATION_SEGMENT;
+            }
+            else if (normalizedDirectory == BuildDefine.CHARACTER_DATA_SEGMENT)
+            {
+                segment = BuildDefine.CHARACTER_DATA_SEGMENT;
+            }
+
+            return segment;
         }
 
         /// <summary>按扩展名与路径段判断资源属于哪一种角色 Bundle。</summary>

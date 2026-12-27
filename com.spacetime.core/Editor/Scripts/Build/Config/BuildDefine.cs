@@ -117,6 +117,10 @@
         {
             ".tga", ".png", ".jpg", ".jpeg", ".psd", ".tif", ".tiff", ".exr", ".bmp",
         };
+        public const string CHARACTER_ZOUT_ROOT = "Assets/character/zout"; // 角色 zout 程序资源根目录
+        public const string CHARACTER_MESH_SEGMENT = "mesh"; // 网格（.mesh）Bundle 尾段
+        public const string CHARACTER_BONE_SEGMENT = "bone"; // 骨架 prefab Bundle 尾段
+        public const string CHARACTER_DATA_SEGMENT = "data"; // 依赖数据（json）Bundle 尾段
 
         // 日志模板
         public const string LOG_OPTIONS_NULL = "资源打包：选项为空。"; // 选项为空
