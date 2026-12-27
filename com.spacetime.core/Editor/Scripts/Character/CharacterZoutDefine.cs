@@ -56,6 +56,7 @@
         // 依赖数据
         public const string LIST_SPLIT_CHAR = "|"; // 依赖数据中网格与材质清单的分隔符
         public const string ANIMATION_CLIP_ID_MARK = "mainObjectFileID: 7400000"; // 真 AnimationClip 的主对象标记
+        public const string ANIMATION_PREVIEW_CLIP_PREFIX = "__preview__"; // FBX 导入器附带的预览片段名前缀
 
         // 包围盒阈值
         public const float BOUNDS_EXTENT_LIMIT = 1000f; // 超过该半径的包围盒视为异常

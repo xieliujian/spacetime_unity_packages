@@ -133,25 +133,49 @@ namespace ST.Core
             return isLegacy;
         }
 
-        /// <summary>在 FBX 子资产中查找第一个 AnimationClip。</summary>
+        /// <summary>
+        /// 在 FBX 子资产中查找正式 AnimationClip：跳过导入器附带的 __preview__ 预览片段，
+        /// 优先取与 FBX 同名的片段，找不到同名片段时退回第一个非预览片段。
+        /// </summary>
         /// <param name="fbxPath">动画 FBX 的资源路径。</param>
-        /// <returns>第一个动画片段；没有时返回 null。</returns>
+        /// <returns>正式动画片段；没有时返回 null。</returns>
         static AnimationClip FindFirstAnimationClip(string fbxPath)
         {
-            AnimationClip foundClip = null;
+            string expectedName = Path.GetFileNameWithoutExtension(fbxPath);
+            AnimationClip selectedClip = null;
             UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath(fbxPath);
             for (int i = 0; i < assets.Length; ++i)
             {
                 AnimationClip clip = assets[i] as AnimationClip;
                 bool isClip = clip != null;
-                if (isClip)
+                if (!isClip)
                 {
-                    foundClip = clip;
+                    continue;
+                }
+
+                bool isPreviewClip = clip.name.StartsWith(
+                    CharacterZoutDefine.ANIMATION_PREVIEW_CLIP_PREFIX,
+                    StringComparison.Ordinal);
+                if (isPreviewClip)
+                {
+                    continue;
+                }
+
+                bool isExpectedName = clip.name == expectedName;
+                if (isExpectedName)
+                {
+                    selectedClip = clip;
                     break;
+                }
+
+                bool hasSelected = selectedClip != null;
+                if (!hasSelected)
+                {
+                    selectedClip = clip;
                 }
             }
 
-            return foundClip;
+            return selectedClip;
         }
 
         /// <summary>
