@@ -6,6 +6,16 @@ Shader "SpaceTime/Character/Character"
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         // Base color tint multiplied with the sampled texture.
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+        // Blend factor for the source color, driven per material for opaque and transparent parts.
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend("Src Blend", Float) = 1
+        // Blend factor for the destination color; Transparent materials use OneMinusSrcAlpha.
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend("Dst Blend", Float) = 0
+        // Depth write toggle; Transparent parts such as eyes disable it.
+        [Enum(Off, 0, On, 1)] _ZWrite("ZWrite", Float) = 1
+        // Cull mode kept configurable so parts can override back-face culling if needed.
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
+        // Depth comparison mode used by the opaque and transparent passes.
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest("ZTest", Float) = 4
     }
 
     SubShader
@@ -22,10 +32,11 @@ Shader "SpaceTime/Character/Character"
             Name "Unlit"
             Tags { "LightMode" = "UniversalForward" }
 
-            Cull Back
-            ZWrite On
-            ZTest LEqual
-            Blend One Zero
+            // Blend and depth states come from material properties so eyes can use alpha blending.
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
+            ZTest [_ZTest]
+            Cull [_Cull]
 
             HLSLPROGRAM
             #pragma vertex vert
