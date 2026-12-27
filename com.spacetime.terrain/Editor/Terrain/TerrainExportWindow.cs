@@ -8,7 +8,7 @@ namespace ST.Terrain
     {
         bool m_NeedCollider = false;
 
-        [MenuItem("SpaceTime/Terrain/Export Terrain To Mesh")]
+        //[MenuItem("SpaceTime/Terrain/Export Terrain To Mesh")]
         public static void ShowWindow()
         {
             var win = GetWindow<TerrainExportWindow>("Terrain Export");

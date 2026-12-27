@@ -295,7 +295,7 @@ namespace ST.GPUSkin
         /// <summary>
         /// 
         /// </summary>
-        [MenuItem("Assets/SpaceTime/GPUSkin/CreateGPUSkinBoneBake")]
+        //[MenuItem("Assets/SpaceTime/GPUSkin/CreateGPUSkinBoneBake")]
         static void ToolsGPUSkinBoneBake()
         {
             string dirAssetPath = AssetDatabase.GetAssetPath(Selection.activeObject);

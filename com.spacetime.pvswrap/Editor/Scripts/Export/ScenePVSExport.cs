@@ -1,4 +1,4 @@
-
+﻿
 using ST.PVS;
 using UnityEditor;
 using UnityEngine;
@@ -51,7 +51,7 @@ namespace ST.PVS
         }
 
 #if false
-        [MenuItem("MHT/测试烘培数据有效性")]
+        //[MenuItem("MHT/测试烘培数据有效性")]
         public static void TestBakeDataValidation()
         {
             PVSBakeDataValidation.S.Validation();

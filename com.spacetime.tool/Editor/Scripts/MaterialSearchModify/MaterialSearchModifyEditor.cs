@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
@@ -14,7 +14,7 @@ namespace ST.Tool
         /// <summary>
         /// 打开材质编辑器窗口，菜单位于 <c>SpaceTime/Tool/材质编辑器</c>。
         /// </summary>
-        [MenuItem("SpaceTime/Tool/材质编辑器", false, 300)]
+        //[MenuItem("SpaceTime/Tool/材质编辑器", false, 300)]
         static void OnOpen()
         {
             MaterialSearchModifyEditor window = ScriptableObject.CreateInstance<MaterialSearchModifyEditor>();

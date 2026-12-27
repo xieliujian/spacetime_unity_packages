@@ -322,7 +322,7 @@ namespace ST.Core.Editor.UI
         }
 
         /// <summary>移除选中材质资源中保存的全部渐变纹理子资源。</summary>
-        [MenuItem("Assets/UIImageEffect Gradients/Remove All Gradient Textures")]
+        //[MenuItem("Assets/UIImageEffect Gradients/Remove All Gradient Textures")]
         static void RemoveAllSubassets()
         {
             Object[] selectedAssets = Selection.GetFiltered<Object>(SelectionMode.Assets);

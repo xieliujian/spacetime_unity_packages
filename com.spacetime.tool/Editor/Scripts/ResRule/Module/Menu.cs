@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
@@ -7,7 +7,7 @@ namespace ST.Tool
 {
     public class Menu
     {
-        [MenuItem("SpaceTime/ResTools/ResCheckPanel")]
+        //[MenuItem("SpaceTime/ResTools/ResCheckPanel")]
         internal static ResCheckPanel OpenResCheckPanel()
         {
             return ResCheckPanel.GetWindow();
@@ -19,7 +19,7 @@ namespace ST.Tool
             return ResRulePanel.GetWindow();
         }
 
-        [MenuItem("SpaceTime/ResTools/ClearViewDataCache")]
+        //[MenuItem("SpaceTime/ResTools/ClearViewDataCache")]
         internal static void OnClearViewDataCache()
         {
             ViewItemModule.S.Clear();

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
@@ -13,7 +13,7 @@ namespace ST.Tool
         /// <summary>
         /// 打开"复制场景"编辑器窗口，菜单位于 <c>SpaceTime/Tool/复制场景</c>。
         /// </summary>
-        [MenuItem("SpaceTime/Tool/复制场景", false, 300)]
+        //[MenuItem("SpaceTime/Tool/复制场景", false, 300)]
         public static void OnOpen()
         {
             CopySceneEditor window = ScriptableObject.CreateInstance<CopySceneEditor>();

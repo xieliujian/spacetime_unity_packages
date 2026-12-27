@@ -16,7 +16,7 @@ namespace ST.Core
         const string CONTAINER_FILE_NAME = "ShaderContainer.prefab"; // 大类容器文件名
 
         /// <summary>刷新全部大类的 ShaderContainer 预制体。</summary>
-        [MenuItem("Tools/Spacetime/Refresh Shader Containers")]
+        //[MenuItem("Tools/Spacetime/Refresh Shader Containers")]
         public static void RefreshAll()
         {
             #region LR Modify xlj ShaderContainer归属project

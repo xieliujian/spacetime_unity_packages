@@ -32,7 +32,7 @@ namespace ST.Core
         const string COMMAND_LINE_ATLAS_ARGUMENT = "-SPRITES_DATA_ATLAS";
 
         /// <summary>编辑器菜单入口，手工重建所有 AtlasResources 源清单。</summary>
-        [MenuItem("Tools/UI/重建 AtlasResources 的 SpritesData")]
+        //[MenuItem("Tools/UI/重建 AtlasResources 的 SpritesData")]
         public static void BuildSourceDataFromMenu()
         {
             int builtCount = BuildAllSourceData();

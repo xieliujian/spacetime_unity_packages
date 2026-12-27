@@ -222,7 +222,7 @@ namespace ST.GPUSkin
         /// <summary>
         /// 
         /// </summary>
-        [MenuItem("Assets/SpaceTime/GPUSkin/CreateGPUSkinVertexBake")]
+        //[MenuItem("Assets/SpaceTime/GPUSkin/CreateGPUSkinVertexBake")]
         static void ToolsGPUSkinVertexBake()
         {
             string dirAssetPath = AssetDatabase.GetAssetPath(Selection.activeObject);

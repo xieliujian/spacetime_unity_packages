@@ -20,6 +20,12 @@
 - 组内每个参数默认将属性标签与参数声明合并在同一行，并在行尾写 `//` 注释；仅当单行过长影响阅读时才拆行，注释仍放在最终参数声明行尾。
 - 同组参数连续排列，不在参数之间留空行；不同组之间保留一行空行。
 
+## Unity 编辑器菜单规范
+
+- spacetime 代码新增的 Unity 顶部菜单项只能挂在 `SpaceTime/` 顶级菜单下，禁止新增 `ST`、`ST.Core`、`Tools`、`MHT` 等其他顶级菜单，也不得挂到 `Assets/...`、`GameObject/...` 等非 `SpaceTime` 菜单路径。
+- 当前项目只保留一个顶部菜单入口：`SpaceTime/ResTools/ResRulePanel`（规则工具）；其余项目自定义顶部菜单保持注释状态，不删除原处理方法。
+- 编辑器面板内部使用的 `CONTEXT/...` 上下文菜单不属于顶部菜单，不受此限。
+
 ## 独立仓库提交
 
 - 本目录即 `spacetime_unity_packages` 独立仓库，对应模板仓库的 `client/spacetime_unity_packages` 子模块。

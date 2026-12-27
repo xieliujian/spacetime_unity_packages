@@ -15,7 +15,7 @@ namespace ST.Tool.Test
         /// <summary>
         /// 启动编辑器协程测试，菜单位于 <c>SpaceTime/Test/Tool/EditorCoroutineTest</c>。
         /// </summary>
-        [MenuItem("SpaceTime/Test/Tool/EditorCoroutineTest")]
+        //[MenuItem("SpaceTime/Test/Tool/EditorCoroutineTest")]
         static void Test()
         {
             EditorCoroutine.StartEditorCoroutine(CountToTenCoroutine());

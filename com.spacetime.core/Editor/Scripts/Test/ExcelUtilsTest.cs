@@ -37,7 +37,7 @@ namespace ST.Core.Editor.Test
         // ─── 菜单入口 ────────────────────────────────────────────────────
 
         /// <summary>打开 ExcelUtils 测试窗口。</summary>
-        [MenuItem("ST.Core/Test/Excel Utils Test")]
+        //[MenuItem("ST.Core/Test/Excel Utils Test")]
         static void Open()
         {
             GetWindow<ExcelUtilsTest>("Excel Utils Test").Show();

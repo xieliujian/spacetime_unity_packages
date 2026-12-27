@@ -35,7 +35,7 @@ namespace ST.Core.Editor.Test
         // ─── 菜单入口 ────────────────────────────────────────────────────
 
         /// <summary>一键生成全部三个测试 Prefab。</summary>
-        [MenuItem("ST.Core/Test/Create All Test Prefabs")]
+        //[MenuItem("ST.Core/Test/Create All Test Prefabs")]
         static void CreateAllPrefabs()
         {
             EnsureDir();
@@ -55,23 +55,23 @@ namespace ST.Core.Editor.Test
         }
 
         /// <summary>单独生成 <c>ui_panel_gm_box.prefab</c>。</summary>
-        [MenuItem("ST.Core/Test/Create ui_panel_gm_box Prefab")]
+        //[MenuItem("ST.Core/Test/Create ui_panel_gm_box Prefab")]
         static void CreateGMBox()    => CreateSingle("ui_panel_gm_box",       BuildGMBoxPrefab());
 
         /// <summary>单独生成 <c>ui_panel_test.prefab</c>。</summary>
-        [MenuItem("ST.Core/Test/Create ui_panel_test Prefab")]
+        //[MenuItem("ST.Core/Test/Create ui_panel_test Prefab")]
         static void CreateTest()     => CreateSingle("ui_panel_test",          BuildTestPrefab());
 
         /// <summary>单独生成 <c>ui_panel_test_modal.prefab</c>。</summary>
-        [MenuItem("ST.Core/Test/Create ui_panel_test_modal Prefab")]
+        //[MenuItem("ST.Core/Test/Create ui_panel_test_modal Prefab")]
         static void CreateModal()    => CreateSingle("ui_panel_test_modal",    BuildTestModalPrefab());
 
         /// <summary>单独生成 <c>ui_page_test_a.prefab</c>。</summary>
-        [MenuItem("ST.Core/Test/Create ui_page_test_a Prefab")]
+        //[MenuItem("ST.Core/Test/Create ui_page_test_a Prefab")]
         static void CreatePageA()    => CreateSingle("ui_page_test_a",         BuildPageAPrefab());
 
         /// <summary>单独生成 <c>ui_panel_test_bag.prefab</c>。</summary>
-        [MenuItem("ST.Core/Test/Create ui_panel_test_bag Prefab")]
+        //[MenuItem("ST.Core/Test/Create ui_panel_test_bag Prefab")]
         static void CreateBag()      => CreateSingle("ui_panel_test_bag",      BuildBagPrefab());
 
         // ═══════════════════════════════════════════

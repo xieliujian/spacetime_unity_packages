@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
@@ -19,7 +19,7 @@ namespace ST.Effect
         /// <summary>
         /// 
         /// </summary>
-        [MenuItem("GameObject/BoxProjectedCubemapDirection_Copy", false, 20)]
+        //[MenuItem("GameObject/BoxProjectedCubemapDirection_Copy", false, 20)]
         static void Copy()
         {
             s_CopiedComponents = Selection.activeGameObject.GetComponents<Component>();
@@ -28,7 +28,7 @@ namespace ST.Effect
         /// <summary>
         /// 
         /// </summary>
-        [MenuItem("GameObject/BoxProjectedCubemapDirection_Paste", false, 21)]
+        //[MenuItem("GameObject/BoxProjectedCubemapDirection_Paste", false, 21)]
         static void Paste()
         {
             if (s_CopiedComponents == null)

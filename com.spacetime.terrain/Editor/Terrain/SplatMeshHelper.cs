@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,7 +14,7 @@ namespace ST.Terrain
     /// </summary>
     public static class SplatMeshHelper
     {
-        [MenuItem("Assets/ST/Terrain/SplitMeshVT")]
+        //[MenuItem("Assets/ST/Terrain/SplitMeshVT")]
         static void SplitMeshVTMenu()
         {
             if (Selection.activeObject == null) return;

@@ -24,7 +24,7 @@ namespace ST.Core
         static readonly float[] s_LogoTimes = new float[] { 3.5f, 2.5f };
 
         /// <summary>菜单入口，重建预制体会覆盖已有文件。</summary>
-        [MenuItem("ST/工具/重建闪屏预制体")]
+        //[MenuItem("ST/工具/重建闪屏预制体")]
         static void BuildFromMenu()
         {
             Create();
