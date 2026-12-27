@@ -77,6 +77,9 @@ namespace ST.Core.Launch
         /// <summary>上次显示的整数百分比，避免重复格式化文本。</summary>
         int m_LastPercent = -1;
 
+        /// <summary>上次显示的包内资源基线版本。</summary>
+        int m_LastVersionPackage = -1;
+
         /// <summary>上次显示的服务端目标资源版本。</summary>
         int m_LastVersionTarget = -1;
 

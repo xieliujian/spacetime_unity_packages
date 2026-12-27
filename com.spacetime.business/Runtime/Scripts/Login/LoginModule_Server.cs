@@ -42,55 +42,29 @@ namespace ST.Business.Login
         }
 
         /// <summary>读取只包含客户端版本的版本文本，资源版本在最终展示时统一追加。</summary>
-        /// <returns>例如 v0.0.55。</returns>
+        /// <returns>例如 v0.0.1。</returns>
         static string BuildClientVersionText()
         {
-            string version = Application.version;
-            bool isVersionEmpty = string.IsNullOrEmpty(version);
-            string versionText = "v0.0.0";
-            if (!isVersionEmpty)
-            {
-                versionText = string.Format("v{0}", version);
-            }
-
+            string appVersion = Application.version;
+            string versionText = ResourceHotUpdateVersionText.FormatClientVersion(appVersion);
             return versionText;
         }
 
-        /// <summary>在调用方提供的客户端版本号后追加当前与目标资源版本。</summary>
+        /// <summary>在客户端版本号后追加包内版本、当前生效版本与可选的服务器目标版本。</summary>
         /// <param name="clientVersionText">登录模块维护的客户端版本文本。</param>
-        /// <returns>统一格式的完整版本文本。</returns>
+        /// <returns>统一格式的完整版本文本；未启用热更时只返回客户端版本。</returns>
         internal static string AppendResourceVersion(string clientVersionText)
         {
-            string versionText = clientVersionText;
-            if (versionText == null)
-            {
-                versionText = "v0.0.0";
-            }
-
-            int activeVersion = 0;
-            int targetVersion = 0;
             LaunchModule launchModule = LaunchModule.S;
             bool hasLaunchModule = launchModule != null;
             bool isHotUpdateEnabled = hasLaunchModule && launchModule.isResourceHotUpdateEnabled;
-            if (isHotUpdateEnabled)
+            ResourceHotUpdateSnapshot snapshot = default;
+            if (hasLaunchModule)
             {
-                ResourceHotUpdateSnapshot snapshot = launchModule.resourceUpdateSnapshot;
-                activeVersion = snapshot.activeVersion;
-                targetVersion = snapshot.targetVersion;
+                snapshot = launchModule.resourceUpdateSnapshot;
             }
 
-            bool hasResourceVersion = activeVersion > 0;
-            bool hasTargetVersion = targetVersion > 0;
-            bool hasVersionRange = hasTargetVersion && hasResourceVersion;
-            if (hasVersionRange)
-            {
-                versionText = string.Format("{0}  r{1}-{2}", versionText, activeVersion, targetVersion);
-            }
-            else if (hasResourceVersion)
-            {
-                versionText = string.Format("{0}  r{1}", versionText, activeVersion);
-            }
-
+            string versionText = ResourceHotUpdateVersionText.Format(clientVersionText, isHotUpdateEnabled, snapshot);
             return versionText;
         }
 

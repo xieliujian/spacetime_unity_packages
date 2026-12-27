@@ -63,18 +63,23 @@ namespace ST.Core.Launch
             ClearErrorText();
         }
 
-        /// <summary>显示客户端版本与整数资源版本，不使用参考工程的配置小数后缀。</summary>
+        /// <summary>按快照刷新左下角客户端版本与资源版本，格式与登录面板保持一致。</summary>
         /// <param name="snapshot">最新资源更新快照。</param>
         void RefreshVersionText(ResourceHotUpdateSnapshot snapshot)
         {
+            int packageVersion = snapshot.packageVersion;
             int targetVersion = snapshot.targetVersion;
             int activeVersion = snapshot.activeVersion;
-            bool isVersionChanged = targetVersion != m_LastVersionTarget || activeVersion != m_LastVersionActive;
+            bool isPackageChanged = packageVersion != m_LastVersionPackage;
+            bool isTargetChanged = targetVersion != m_LastVersionTarget;
+            bool isActiveChanged = activeVersion != m_LastVersionActive;
+            bool isVersionChanged = isPackageChanged || isTargetChanged || isActiveChanged;
             if (!isVersionChanged)
             {
                 return;
             }
 
+            m_LastVersionPackage = packageVersion;
             m_LastVersionTarget = targetVersion;
             m_LastVersionActive = activeVersion;
             TMP_Text versionText = m_VersionText;
@@ -85,29 +90,10 @@ namespace ST.Core.Launch
             }
 
             string appVersion = Application.version;
-            bool isAppVersionEmpty = string.IsNullOrEmpty(appVersion);
-            string versionLabel = "v0.0.0";
-            if (!isAppVersionEmpty)
-            {
-                versionLabel = string.Format("v{0}", appVersion);
-            }
-
-            bool hasActiveVersion = activeVersion > 0;
-            bool hasTargetVersion = targetVersion > 0;
-            bool hasVersionRange = hasTargetVersion && hasActiveVersion;
-            if (hasVersionRange)
-            {
-                versionText.text = string.Format("{0}  r{1}-{2}", versionLabel, activeVersion, targetVersion);
-                return;
-            }
-
-            if (hasActiveVersion)
-            {
-                versionText.text = string.Format("{0}  r{1}", versionLabel, activeVersion);
-                return;
-            }
-
-            versionText.text = versionLabel;
+            string versionLabel = ResourceHotUpdateVersionText.FormatClientVersion(appVersion);
+            // 热更面板只在启用热更的启动链路创建，这里固定按启用状态拼接资源版本。
+            string fullVersionText = ResourceHotUpdateVersionText.Format(versionLabel, true, snapshot);
+            versionText.text = fullVersionText;
         }
 
         /// <summary>显示失败摘要并按快照能力启用重试按钮。</summary>
