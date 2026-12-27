@@ -50,12 +50,11 @@
         public const string EXT_FBX = ".fbx"; // FBX 扩展名
         public const string EXT_PREFAB = ".prefab"; // prefab 扩展名
         public const string EXT_MESH = ".mesh"; // 网格资产扩展名
-        public const string EXT_ANIM = ".anim"; // 动画片段扩展名
+        public const string EXT_ANIM = ".anim"; // 旧版独立动画片段扩展名（导出时清理）
         public const string EXT_JSON = ".json"; // 依赖数据扩展名
 
         // 依赖数据
         public const string LIST_SPLIT_CHAR = "|"; // 依赖数据中网格与材质清单的分隔符
-        public const string ANIMATION_CLIP_ID_MARK = "mainObjectFileID: 7400000"; // 真 AnimationClip 的主对象标记
         public const string ANIMATION_PREVIEW_CLIP_PREFIX = "__preview__"; // FBX 导入器附带的预览片段名前缀
 
         // 包围盒阈值
@@ -68,6 +67,7 @@
         public const string LOG_CHARACTER_SUMMARY = "[CharacterZoutExporter] {0}: parts={1}, animations={2}"; // 角色导出摘要
         public const string LOG_ACCESSORY_SUMMARY = "[CharacterZoutExporter] {0}: accessory meshes={1}"; // 配件导出摘要
         public const string LOG_CONTROLLER_SUMMARY = "[CharacterZoutExporter] {0}: states={1}"; // 控制器导出摘要
+        public const string LOG_ANIMATION_CLEANUP = "[CharacterZoutExporter] 已清理旧版独立动画资产：{0}"; // 旧版 anim 清理摘要
         public const string LOG_PREFAB_SUMMARY = "[CharacterZoutExporter] {0}: prefab assets done"; // 组合资源导出摘要
         public const string LOG_LOOK_RELINK_SUMMARY = "[CharacterZoutExporter] {0}: looks={1}, relinked={2}"; // 造型重绑摘要
         public const string LOG_ANIMATION_CLIP_MISSING = "[CharacterZoutExporter] 动画 FBX 无 AnimationClip："; // 动画缺片段

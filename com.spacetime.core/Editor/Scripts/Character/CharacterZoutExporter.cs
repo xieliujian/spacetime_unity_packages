@@ -91,13 +91,22 @@ namespace ST.Core
                     materialSummary);
             }
 
-            List<string> animationNames = ExportAnimations(animDir, animOutputDir);
+            List<string> animationNames = CollectAnimationClipNames(animDir);
             string dataPath = dataDir + "/" + characterName + CharacterZoutDefine.DEPEND_FILE_SUFFIX;
             WriteDependData(dataPath, characterName, partNames, meshSummary, materialSummary, animationNames);
             AssetDatabase.ImportAsset(dataPath);
 
             ExportCharacterPrefabs(partFbxPaths, boneDir, prefabDir, characterName);
-            ExportAnimatorController(animOutputDir, animationNames);
+            ExportAnimatorController(animDir, animOutputDir, animationNames);
+            int removedAnimationAssetCount = RemoveGeneratedAnimationClipAssets(animOutputDir);
+            bool hasRemovedAnimationAssets = removedAnimationAssetCount > 0;
+            if (hasRemovedAnimationAssets)
+            {
+                string cleanupMessage = string.Format(
+                    CharacterZoutDefine.LOG_ANIMATION_CLEANUP,
+                    removedAnimationAssetCount);
+                Debug.Log(cleanupMessage);
+            }
 
             int partCount = partNames.Count;
             int animationCount = animationNames.Count;
