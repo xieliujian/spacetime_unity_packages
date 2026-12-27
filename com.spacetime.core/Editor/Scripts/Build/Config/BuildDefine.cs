@@ -105,6 +105,19 @@
         public const string PLATFORM_VALUE_WINDOWS = "windows"; // Windows 平台文本
         public const string PLATFORM_VALUE_WEBGL = "webgl"; // WebGL 平台文本
 
+        // 角色构建器（CharacterBuilder）
+        public const string CHARACTER_ROOT = "Assets/character"; // 角色资源根目录（角色美术工程）
+        public const string CHARACTER_MODEL_SEGMENT = "model"; // 模型 Bundle 尾段：角色主体与饰品的 FBX
+        public const string CHARACTER_MATERIAL_SEGMENT = "mat"; // 材质 Bundle 尾段
+        public const string CHARACTER_TEXTURE_SEGMENT = "texture"; // 贴图 Bundle 尾段
+        public const string CHARACTER_ANIMATION_SEGMENT = "animation"; // 动画 Bundle 尾段
+        public const string CHARACTER_PREFAB_SEGMENT = "prefab"; // 造型预制体 Bundle 尾段
+        public const string CHARACTER_ANIMATION_DIRECTORY_MARK = "/animation/"; // 动画目录标记：路径含该段时 FBX 归入动画 Bundle
+        public static readonly string[] CHARACTER_TEXTURE_EXTENSIONS = // 受支持的贴图扩展名（小写，含点）
+        {
+            ".tga", ".png", ".jpg", ".jpeg", ".psd", ".tif", ".tiff", ".exr", ".bmp",
+        };
+
         // 日志模板
         public const string LOG_OPTIONS_NULL = "资源打包：选项为空。"; // 选项为空
         public const string LOG_OUTPUT_MISSING = "资源打包：输出根目录为空。"; // 缺输出目录

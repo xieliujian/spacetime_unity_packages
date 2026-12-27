@@ -26,6 +26,11 @@
 - 当前项目只保留一个顶部菜单入口：`SpaceTime/ResTools/ResRulePanel`（规则工具）；其余项目自定义顶部菜单保持注释状态，不删除原处理方法。
 - 编辑器面板内部使用的 `CONTEXT/...` 上下文菜单不属于顶部菜单，不受此限。
 
+## 资源构建器规范
+
+- 资源构建器类（`ResourceBuilderBase` 的子类，如 `CharacterBuilder`）必须使用 `partial` 类声明（`public partial class XxxBuilder : ResourceBuilderBase`），便于按职责拆分文件。
+- 构建器使用的常量、路径前缀、目录名、Bundle 名尾段、扩展名集合、命令行参数与日志模板等统一在 Define 类（`BuildDefine`）中定义，构建器类内不得重复声明同类常量。
+
 ## 独立仓库提交
 
 - 本目录即 `spacetime_unity_packages` 独立仓库，对应模板仓库的 `client/spacetime_unity_packages` 子模块。

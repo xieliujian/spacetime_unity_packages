@@ -7,39 +7,12 @@
     /// <summary>
     /// 角色构建器：构建前按目录约定给角色工程资源设置 Bundle 名，再收集 character/ 下的 AssetBundle。
     /// </summary>
-    public class CharacterBuilder : ResourceBuilderBase
+    public partial class CharacterBuilder : ResourceBuilderBase
     {
         /// <summary>接受的前缀。</summary>
         static readonly string[] s_Prefixes =
         {
             BuildDefine.PREFIX_CHARACTER,
-        };
-
-        /// <summary>角色资源根目录（角色美术工程 Assets/character）。</summary>
-        const string CHARACTER_ROOT = "Assets/character";
-
-        /// <summary>模型 Bundle 尾段：角色主体与饰品的 FBX。</summary>
-        const string MODEL_SEGMENT = "model";
-
-        /// <summary>材质 Bundle 尾段。</summary>
-        const string MATERIAL_SEGMENT = "mat";
-
-        /// <summary>贴图 Bundle 尾段。</summary>
-        const string TEXTURE_SEGMENT = "texture";
-
-        /// <summary>动画 Bundle 尾段。</summary>
-        const string ANIMATION_SEGMENT = "animation";
-
-        /// <summary>造型预制体 Bundle 尾段。</summary>
-        const string PREFAB_SEGMENT = "prefab";
-
-        /// <summary>动画目录标记：路径中含该段时 FBX 归入动画 Bundle。</summary>
-        const string ANIMATION_DIRECTORY_MARK = "/animation/";
-
-        /// <summary>受支持的贴图扩展名（小写，含点）。</summary>
-        static readonly string[] s_TextureExtensions =
-        {
-            ".tga", ".png", ".jpg", ".jpeg", ".psd", ".tif", ".tiff", ".exr", ".bmp",
         };
 
         /// <summary>构造角色构建器。</summary>
@@ -61,10 +34,10 @@
                 return;
             }
 
-            bool isRootMissing = !AssetDatabase.IsValidFolder(CHARACTER_ROOT);
+            bool isRootMissing = !AssetDatabase.IsValidFolder(BuildDefine.CHARACTER_ROOT);
             if (isRootMissing)
             {
-                context.AddWarning(string.Format("角色构建器跳过命名：缺少目录 {0}。", CHARACTER_ROOT));
+                context.AddWarning(string.Format("角色构建器跳过命名：缺少目录 {0}。", BuildDefine.CHARACTER_ROOT));
                 return;
             }
 
@@ -77,7 +50,7 @@
         /// <returns>实际发生 Bundle 名变更的资源数量。</returns>
         static int AssignBundleNames()
         {
-            string[] guids = AssetDatabase.FindAssets(string.Empty, new[] { CHARACTER_ROOT });
+            string[] guids = AssetDatabase.FindAssets(string.Empty, new[] { BuildDefine.CHARACTER_ROOT });
             int changedCount = 0;
             for (int i = 0; i < guids.Length; ++i)
             {
@@ -119,7 +92,7 @@
         {
             bundleName = string.Empty;
             string normalizedPath = assetPath.Replace('\\', '/');
-            string rootPrefix = CHARACTER_ROOT + "/";
+            string rootPrefix = BuildDefine.CHARACTER_ROOT + "/";
             bool isUnderRoot = normalizedPath.StartsWith(rootPrefix, StringComparison.Ordinal);
             if (isUnderRoot)
             {
@@ -156,27 +129,27 @@
             bool isTexture = IsTextureExtension(extension);
             if (isPrefab)
             {
-                segment = PREFAB_SEGMENT;
+                segment = BuildDefine.CHARACTER_PREFAB_SEGMENT;
             }
             else if (isMaterial)
             {
-                segment = MATERIAL_SEGMENT;
+                segment = BuildDefine.CHARACTER_MATERIAL_SEGMENT;
             }
             else if (isModelFile)
             {
-                bool isAnimation = normalizedPath.IndexOf(ANIMATION_DIRECTORY_MARK, StringComparison.Ordinal) >= 0;
+                bool isAnimation = normalizedPath.IndexOf(BuildDefine.CHARACTER_ANIMATION_DIRECTORY_MARK, StringComparison.Ordinal) >= 0;
                 if (isAnimation)
                 {
-                    segment = ANIMATION_SEGMENT;
+                    segment = BuildDefine.CHARACTER_ANIMATION_SEGMENT;
                 }
                 else
                 {
-                    segment = MODEL_SEGMENT;
+                    segment = BuildDefine.CHARACTER_MODEL_SEGMENT;
                 }
             }
             else if (isTexture)
             {
-                segment = TEXTURE_SEGMENT;
+                segment = BuildDefine.CHARACTER_TEXTURE_SEGMENT;
             }
 
             return segment;
@@ -188,9 +161,9 @@
         static bool IsTextureExtension(string extension)
         {
             bool isKnown = false;
-            for (int i = 0; i < s_TextureExtensions.Length; ++i)
+            for (int i = 0; i < BuildDefine.CHARACTER_TEXTURE_EXTENSIONS.Length; ++i)
             {
-                bool isMatch = extension == s_TextureExtensions[i];
+                bool isMatch = extension == BuildDefine.CHARACTER_TEXTURE_EXTENSIONS[i];
                 if (isMatch)
                 {
                     isKnown = true;
