@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor.IMGUI.Controls;
 using UnityEngine;
 
@@ -58,6 +58,8 @@ namespace ST.Tool
                     return tvd1.IOSFormat.CompareTo(tvd2.IOSFormat);
                 case TextureProps.AndroidFormat:
                     return tvd1.AndroidFormat.CompareTo(tvd2.AndroidFormat);
+                case TextureProps.WebGLFormat:
+                    return tvd1.WebGLFormat.CompareTo(tvd2.WebGLFormat);
                 case TextureProps.TextureType:
                     return tvd1.TextureType.CompareTo(tvd2.TextureType);
                 case TextureProps.AlphaSource:

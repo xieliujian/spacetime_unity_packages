@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
 using UnityEngine;
@@ -62,6 +62,12 @@ namespace ST.Tool
                 {
                     headerContent = EditorGUIUtility.TrTextContent("A Format", "Android Format"),
                     width = 80, autoResize = false,
+                },
+
+                new MultiColumnHeaderState.Column
+                {
+                    headerContent = EditorGUIUtility.TrTextContent("WebGL Format", "WebGL Format"),
+                    width = 100, autoResize = false,
                 },
 
                 new MultiColumnHeaderState.Column

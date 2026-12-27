@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -15,6 +15,8 @@ namespace ST.Tool
         public TextureImporterFormat WindeowFormat;
         public TextureImporterFormat IOSFormat;
         public TextureImporterFormat AndroidFormat;
+        /// <summary>WebGL 平台贴图格式，规则中与 iOS 保持一致。</summary>
+        public TextureImporterFormat WebGLFormat;
         public TextureImporterType TextureType;
         public TextureImporterAlphaSource AlphaSource;
         public bool sRGB;
@@ -46,6 +48,7 @@ namespace ST.Tool
             tvd.WindeowFormat = importer.GetPlatformTextureSettings("Standalone").format;
             tvd.IOSFormat = importer.GetPlatformTextureSettings("iPhone").format;
             tvd.AndroidFormat = importer.GetPlatformTextureSettings("Android").format;
+            tvd.WebGLFormat = importer.GetPlatformTextureSettings("WebGL").format;
             tvd.TextureType = importer.textureType;
             tvd.AlphaSource = importer.alphaSource;
             tvd.sRGB = importer.sRGBTexture;

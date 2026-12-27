@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace ST.Tool
@@ -61,6 +61,10 @@ namespace ST.Tool
 
                 case TextureProps.AndroidFormat:
                     value = viewData.AndroidFormat.ToString();
+                    break;
+
+                case TextureProps.WebGLFormat:
+                    value = viewData.WebGLFormat.ToString();
                     break;
 
                 case TextureProps.TextureType:

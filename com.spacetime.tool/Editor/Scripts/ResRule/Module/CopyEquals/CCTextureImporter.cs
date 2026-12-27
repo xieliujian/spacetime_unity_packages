@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -134,6 +134,7 @@ namespace ST.Tool
             SetPlatformSettings(source, dest, "Standalone", overrideType);
             SetPlatformSettings(source, dest, "iPhone", overrideType);
             SetPlatformSettings(source, dest, "Android", overrideType);
+            SetPlatformSettings(source, dest, "WebGL", overrideType);
             
             dstDefaultSetting = dest.GetPlatformTextureSettings("DefaultTexturePlatform");
             dstDefaultSetting.textureCompression = dstTextureCompression;
@@ -255,6 +256,7 @@ namespace ST.Tool
             value = value && EqualsPlatformSettings(data2, data1, "Standalone", overrideType);
             value = value && EqualsPlatformSettings(data2, data1, "iPhone", overrideType);
             value = value && EqualsPlatformSettings(data2, data1, "Android", overrideType);
+            value = value && EqualsPlatformSettings(data2, data1, "WebGL", overrideType);
 
             return value;
         }
@@ -269,7 +271,7 @@ namespace ST.Tool
 
             if ((overrideType & TextureImporterOverrideType.platformSettings_MaxTextureSize) != 0)
             {
-                bool isMobile = platformName == "iPhone" || platformName == "Android";
+                bool isMobile = platformName == "iPhone" || platformName == "Android" || platformName == "WebGL";
                 int mobileMaxSize = CCTextureImporterUserData.GetPropInt(dest, CCTextureImporterUserData.PROP_MOBILE_MAX_SIZE);
 
                 if (isMobile && mobileMaxSize > 0)
@@ -322,7 +324,7 @@ namespace ST.Tool
             
             if ((overrideType & TextureImporterOverrideType.platformSettings_MaxTextureSize) != 0)
             {
-                bool isMobile = platformName == "iPhone" || platformName == "Android";
+                bool isMobile = platformName == "iPhone" || platformName == "Android" || platformName == "WebGL";
                 int mobileMaxSize = CCTextureImporterUserData.GetPropInt(x, CCTextureImporterUserData.PROP_MOBILE_MAX_SIZE);
 
                 if (isMobile && mobileMaxSize > 0)

@@ -1,4 +1,4 @@
-namespace ST.Tool
+﻿namespace ST.Tool
 {
     internal enum TextureProps
     {
@@ -9,6 +9,7 @@ namespace ST.Tool
         WindeowFormat,
         IOSFormat,
         AndroidFormat,
+        WebGLFormat, // WebGL 平台贴图格式列
         TextureType,
         AlphaSource,
         sRGB,
