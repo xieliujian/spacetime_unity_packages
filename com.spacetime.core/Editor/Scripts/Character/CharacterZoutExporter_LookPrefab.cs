@@ -67,10 +67,25 @@ namespace ST.Core
                 }
             }
 
+            ClearAnimatorAssetReferences(root);
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             PrefabUtility.UnloadPrefabContents(root);
 
             return relinkedCount;
+        }
+
+        /// <summary>清空造型 prefab 上 Animator 的控制器与 Avatar 引用，避免继续依赖源 FBX 子资产。</summary>
+        /// <param name="root">造型 prefab 的根节点。</param>
+        static void ClearAnimatorAssetReferences(GameObject root)
+        {
+            List<Animator> animators = new List<Animator>();
+            root.GetComponentsInChildren(true, animators);
+            for (int i = 0; i < animators.Count; ++i)
+            {
+                Animator animator = animators[i];
+                animator.runtimeAnimatorController = null;
+                animator.avatar = null;
+            }
         }
 
         /// <summary>
