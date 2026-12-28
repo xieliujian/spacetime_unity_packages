@@ -19,6 +19,7 @@
         public const string BONE_PREFAB_EXP = "exp"; // 眼、嘴、眉毛共用的骨架 prefab 名
         public const string STATE_IDLE = "com_idle01"; // 通用待机动作状态名
         public const string TYPE_KEY_BONE_NAMES = "PartBoneNamesHolder"; // 无对象名骨骼清单资产的 Bundle 类型键
+        public const string BIND_NODE_HEAD = "Dummy_Head001"; // 外部挂件默认头部挂点节点名
 
         // 资源后缀
         public const string SUFFIX_PREFAB = ".prefab"; // prefab 资源后缀
@@ -51,6 +52,7 @@
         public const string LOG_EXTERNAL_PARSE_FAILED = "[AvatarStringParser] 外部挂件 avatar 串解析失败：{0}"; // 挂件串解析失败日志
         public const string LOG_EXTERNAL_TEMPLATE_MISSING = "[CharacterAssembler] 外部挂件模板缺失：{0}"; // 挂件模板缺失日志
         public const string LOG_EXTERNAL_EMPTY = "[CharacterAssembler] 外部挂件未绑定任何部件：{0}"; // 挂件空绑定日志
+        public const string LOG_EXTERNAL_BIND_MISSING = "[CharacterAssembler] 主角色缺少挂件挂点：{0}"; // 挂件挂点缺失日志
         public const string LOG_BONE_SOURCE_MISSING = "[CharacterAssembler] 部件骨架缺失：module={0}, mesh={1}"; // 部件骨架缺失日志
     }
 }

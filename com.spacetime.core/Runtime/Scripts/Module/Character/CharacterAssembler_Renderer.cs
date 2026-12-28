@@ -1,4 +1,5 @@
 ﻿using ST.Core.Logging;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ST.Core
@@ -12,19 +13,22 @@ namespace ST.Core
         /// <param name="moduleName">角色模块名。</param>
         /// <param name="boneNamesHolder">部件骨骼名清单。</param>
         /// <param name="look">该模块待绑定的外观部件列表。</param>
+        /// <param name="boneByName">该模块骨骼名到 Transform 的映射。</param>
         void BindParts(
             CharacterView view,
             Transform smrRootTransform,
             string moduleName,
             PartBoneNamesHolder boneNamesHolder,
-            CharacterAvatarLook look)
+            CharacterAvatarLook look,
+            Dictionary<string, Transform> boneByName)
         {
             m_UsedMountNames.Clear();
             int partCount = look.parts.Count;
             for (int i = 0; i < partCount; ++i)
             {
                 CharacterAvatarPart part = look.parts[i];
-                bool isBound = BindPart(view, smrRootTransform, moduleName, boneNamesHolder, part);
+                bool isBound = BindPart(
+                    view, smrRootTransform, moduleName, boneNamesHolder, boneByName, part);
                 if (isBound)
                 {
                     m_UsedMountNames.Add(part.meshName);
@@ -37,6 +41,7 @@ namespace ST.Core
         /// <param name="smrRootTransform">smrroot 根节点。</param>
         /// <param name="moduleName">角色模块名。</param>
         /// <param name="boneNamesHolder">部件骨骼名清单。</param>
+        /// <param name="boneByName">该模块骨骼名到 Transform 的映射。</param>
         /// <param name="part">待绑定的部件描述。</param>
         /// <returns>部件绑定成功时返回 true。</returns>
         bool BindPart(
@@ -44,6 +49,7 @@ namespace ST.Core
             Transform smrRootTransform,
             string moduleName,
             PartBoneNamesHolder boneNamesHolder,
+            Dictionary<string, Transform> boneByName,
             CharacterAvatarPart part)
         {
             bool isSuppressed = string.IsNullOrEmpty(part.materialListText);
@@ -93,7 +99,7 @@ namespace ST.Core
             {
                 string boneName = boneNames[i];
                 Transform bone;
-                bool hasBone = m_BoneByName.TryGetValue(boneName, out bone);
+                bool hasBone = boneByName.TryGetValue(boneName, out bone);
                 if (!hasBone)
                 {
                     missingBoneName = boneName;
@@ -116,7 +122,7 @@ namespace ST.Core
             bool hasRootBoneName = !string.IsNullOrEmpty(rootBoneName);
             if (hasRootBoneName)
             {
-                bool hasRootBone = m_BoneByName.TryGetValue(rootBoneName, out rootBone);
+                bool hasRootBone = boneByName.TryGetValue(rootBoneName, out rootBone);
                 if (!hasRootBone)
                 {
                     string reason = string.Format("活骨架缺少根骨骼 {0}", rootBoneName);
@@ -177,25 +183,76 @@ namespace ST.Core
             return true;
         }
 
-        /// <summary>实例化每个外部挂件模块的 smrroot，绑定其部件后清理未使用挂载节点。</summary>
+        /// <summary>
+        /// 把每个外部挂件作为独立角色实例挂到主角色挂点骨骼下，使用挂件自身骨架绑定网格后清理未使用节点。
+        /// </summary>
         /// <param name="view">正在装配的角色视图。</param>
-        /// <param name="rootTransform">角色根节点 Transform。</param>
-        void AttachExternalLooks(CharacterView view, Transform rootTransform)
+        void AttachExternalLooks(CharacterView view)
         {
-            int externalCount = m_ExternalModuleNames.Count;
-            for (int i = 0; i < externalCount; ++i)
+            for (int i = 0; i < m_ExternalLookCount; ++i)
             {
-                string externalModule = m_ExternalModuleNames[i];
-                GameObject smrRootPrefab = m_ExternalSmrRootPrefabs[i];
-                PartBoneNamesHolder boneNamesHolder = m_ExternalBoneNamesHolders[i];
-                CharacterAvatarLook look = m_ExternalAssemblyLooks[i];
-                GameObject smrRoot = UnityEngine.Object.Instantiate(smrRootPrefab, rootTransform, false);
+                CharacterAvatarLook look = m_ExternalLooks[i];
+                CharacterExternalAvatar config = m_ExternalConfigs[i];
+                bool isLookEmpty = string.IsNullOrEmpty(look.characterName) || look.parts.Count == 0;
+                if (isLookEmpty)
+                {
+                    continue;
+                }
+
+                string externalModule = look.characterName;
+                GameObject smrRootPrefab = LoadPrefabAsset(externalModule, CharacterAssetDefine.PREFAB_SMR_ROOT);
+                PartBoneNamesHolder boneNamesHolder = LoadBoneNamesAsset(externalModule);
+                GameObject bonePrefab;
+                string bonePrefabName;
+                bool hasBonePrefab = TryLoadExternalBonePrefab(
+                    externalModule, look, out bonePrefab, out bonePrefabName);
+                bool hasTemplates = smrRootPrefab != null && boneNamesHolder != null && hasBonePrefab;
+                if (!hasTemplates)
+                {
+                    STLogger.LogWarningF(CharacterAssetDefine.LOG_EXTERNAL_TEMPLATE_MISSING, externalModule);
+                    continue;
+                }
+
+                string bindBoneName = config.bindBoneName;
+                bool isBindBoneNameEmpty = string.IsNullOrEmpty(bindBoneName);
+                if (isBindBoneNameEmpty)
+                {
+                    bindBoneName = CharacterAssetDefine.BIND_NODE_HEAD;
+                }
+
+                Transform bindBone;
+                bool hasBindBone = m_BoneByName.TryGetValue(bindBoneName, out bindBone);
+                if (!hasBindBone)
+                {
+                    STLogger.LogWarningF(CharacterAssetDefine.LOG_EXTERNAL_BIND_MISSING, bindBoneName);
+                    continue;
+                }
+
+                GameObject externalRoot = new GameObject(externalModule);
+                Transform externalTransform = externalRoot.transform;
+                externalTransform.SetParent(bindBone, false);
+                externalTransform.localPosition = config.offsetPosition;
+                externalTransform.localEulerAngles = config.offsetEulerAngles;
+                float scale = config.scale;
+                bool isScaleInvalid = scale <= 0f;
+                if (isScaleInvalid)
+                {
+                    scale = 1f;
+                }
+
+                externalTransform.localScale = Vector3.one * scale;
+                GameObject skeleton = UnityEngine.Object.Instantiate(bonePrefab, externalTransform, false);
+                skeleton.name = "skeleton";
+                CollectBoneMap(skeleton.transform, m_ExternalBoneByName);
+                GameObject smrRoot = UnityEngine.Object.Instantiate(smrRootPrefab, externalTransform, false);
                 Transform smrRootTransform = smrRoot.transform;
-                BindParts(view, smrRootTransform, externalModule, boneNamesHolder, look);
+                BindParts(view, smrRootTransform, externalModule, boneNamesHolder, look, m_ExternalBoneByName);
                 bool hasBoundPart = m_UsedMountNames.Count > 0;
                 if (!hasBoundPart)
                 {
                     STLogger.LogWarningF(CharacterAssetDefine.LOG_EXTERNAL_EMPTY, externalModule);
+                    DestroyObject(externalRoot);
+                    continue;
                 }
 
                 PruneUnusedMounts(smrRootTransform);

@@ -12,8 +12,8 @@ namespace ST.Core
         /// <summary>角色根节点的父级；为 null 时放在场景根。</summary>
         public Transform parent;
 
-        /// <summary>外部挂件的 avatar 串列表，每个串使用各自模块名，例如 f401|bodyp|f401_bodyp00046_t1。</summary>
-        public List<string> externalAvatarStrings = new List<string>();
+        /// <summary>外部挂件装配参数列表，每项包含挂件 avatar 串与主角色挂点骨骼名。</summary>
+        public List<CharacterExternalAvatar> externalAvatars = new List<CharacterExternalAvatar>();
 
         /// <summary>角色根节点名称；为空时保留 prefab 根节点名。</summary>
         public string rootName = string.Empty;

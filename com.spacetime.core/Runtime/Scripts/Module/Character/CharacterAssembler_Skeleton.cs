@@ -7,7 +7,7 @@ namespace ST.Core
 {
     /// <summary>
     /// 角色组装器的骨骼部分：登记 characterbase 活骨架，按部件骨架 prefab 补齐缺失骨骼，
-    /// 合并外部挂件骨骼并创建运行时通用 Avatar。
+    /// 并为外部挂件选择独立的骨架 prefab、创建运行时通用 Avatar。
     /// </summary>
     public sealed partial class CharacterAssembler
     {
@@ -24,6 +24,24 @@ namespace ST.Core
             }
 
             m_BoneByName.Clear();
+            CollectBoneMap(root, m_BoneByName);
+            return true;
+        }
+
+        /// <summary>收集指定根节点下全部 Transform 的名称映射，同名节点保留深度优先遍历中的第一个。</summary>
+        /// <param name="root">查找根节点。</param>
+        /// <param name="targetMap">接收「名称到 Transform」映射的字典，调用前会先清空。</param>
+        void CollectBoneMap(Transform root, Dictionary<string, Transform> targetMap)
+        {
+            bool isRootNull = root == null;
+            bool isMapNull = targetMap == null;
+            bool isInputInvalid = isRootNull || isMapNull;
+            if (isInputInvalid)
+            {
+                return;
+            }
+
+            targetMap.Clear();
             m_TempTransforms.Clear();
             root.GetComponentsInChildren(true, m_TempTransforms);
             for (int i = 0; i < m_TempTransforms.Count; ++i)
@@ -31,28 +49,27 @@ namespace ST.Core
                 Transform bone = m_TempTransforms[i];
                 string boneName = bone.name;
                 bool isNameEmpty = string.IsNullOrEmpty(boneName);
-                if (!isNameEmpty)
+                bool hasSameName = targetMap.ContainsKey(boneName);
+                if (isNameEmpty || hasSameName)
                 {
-                    m_BoneByName[boneName] = bone;
+                    continue;
                 }
-            }
 
-            return true;
+                targetMap.Add(boneName, bone);
+            }
         }
 
-        /// <summary>按一份外观数据把部件缺失的骨骼分支合并进活骨架。</summary>
+        /// <summary>按主角色外观数据把部件缺失的骨骼分支合并进活骨架。</summary>
         /// <param name="root">活骨架根节点。</param>
-        /// <param name="moduleName">外观所属模块名。</param>
-        /// <param name="boneNamesHolder">该模块的部件骨骼名清单。</param>
+        /// <param name="moduleName">角色模块名。</param>
+        /// <param name="boneNamesHolder">部件骨骼名清单。</param>
         /// <param name="look">待合并骨骼的外观数据。</param>
-        /// <param name="allowAccessoryFallback">外部挂件为 true，允许用模块名与模块名+h 作为骨架候选。</param>
         /// <returns>外观数据可用时返回 true。</returns>
         bool MergeLookBones(
             Transform root,
             string moduleName,
             PartBoneNamesHolder boneNamesHolder,
-            CharacterAvatarLook look,
-            bool allowAccessoryFallback)
+            CharacterAvatarLook look)
         {
             bool isRootNull = root == null;
             bool isLookNull = look == null;
@@ -81,8 +98,7 @@ namespace ST.Core
                 }
 
                 string sourceKey;
-                bool isSourceLoaded = TryEnsurePartBoneSource(
-                    moduleName, part, allowAccessoryFallback, out sourceKey);
+                bool isSourceLoaded = TryEnsurePartBoneSource(moduleName, part, out sourceKey);
                 if (!isSourceLoaded)
                 {
                     continue;
@@ -121,57 +137,12 @@ namespace ST.Core
             return true;
         }
 
-        /// <summary>加载外部挂件的 smrroot/bonenames 模板并把挂件骨骼合并进主角色活骨架。</summary>
-        /// <param name="root">主角色活骨架根节点。</param>
-        void PrepareExternalLooks(Transform root)
-        {
-            m_ExternalModuleNames.Clear();
-            m_ExternalBoneNamesHolders.Clear();
-            m_ExternalSmrRootPrefabs.Clear();
-            m_ExternalAssemblyLooks.Clear();
-            for (int i = 0; i < m_ExternalLookCount; ++i)
-            {
-                CharacterAvatarLook look = m_ExternalLooks[i];
-                bool isLookEmpty = string.IsNullOrEmpty(look.characterName) || look.parts.Count == 0;
-                if (isLookEmpty)
-                {
-                    continue;
-                }
-
-                string externalModule = look.characterName;
-                GameObject smrRootPrefab = LoadPrefabAsset(externalModule, CharacterAssetDefine.PREFAB_SMR_ROOT);
-                PartBoneNamesHolder boneNamesHolder = LoadBoneNamesAsset(externalModule);
-                bool hasTemplates = smrRootPrefab != null && boneNamesHolder != null;
-                if (!hasTemplates)
-                {
-                    STLogger.LogWarningF(CharacterAssetDefine.LOG_EXTERNAL_TEMPLATE_MISSING, externalModule);
-                    continue;
-                }
-
-                bool isMerged = MergeLookBones(root, externalModule, boneNamesHolder, look, true);
-                if (!isMerged)
-                {
-                    continue;
-                }
-
-                m_ExternalModuleNames.Add(externalModule);
-                m_ExternalBoneNamesHolders.Add(boneNamesHolder);
-                m_ExternalSmrRootPrefabs.Add(smrRootPrefab);
-                m_ExternalAssemblyLooks.Add(look);
-            }
-        }
-
-        /// <summary>解析部件对应的部件骨架 prefab，并把骨骼名到 Transform 的映射写入缓存。</summary>
+        /// <summary>解析主角色部件对应的部件骨架 prefab，并把骨骼名到 Transform 的映射写入缓存。</summary>
         /// <param name="moduleName">角色模块名。</param>
         /// <param name="part">部件描述。</param>
-        /// <param name="allowAccessoryFallback">是否允许使用网格名、模块名与模块名+h 作为挂件骨架候选。</param>
         /// <param name="sourceKey">成功时输出缓存键。</param>
         /// <returns>找到并缓存部件骨架时返回 true。</returns>
-        bool TryEnsurePartBoneSource(
-            string moduleName,
-            CharacterAvatarPart part,
-            bool allowAccessoryFallback,
-            out string sourceKey)
+        bool TryEnsurePartBoneSource(string moduleName, CharacterAvatarPart part, out string sourceKey)
         {
             sourceKey = string.Empty;
             bool isMeshNameEmpty = string.IsNullOrEmpty(part.meshName);
@@ -180,27 +151,8 @@ namespace ST.Core
                 return false;
             }
 
-            bool hasSource;
-            if (allowAccessoryFallback)
-            {
-                hasSource = TryEnsureBoneSourceLoaded(moduleName, part.meshName, out sourceKey);
-                if (!hasSource)
-                {
-                    hasSource = TryEnsureBoneSourceLoaded(moduleName, moduleName, out sourceKey);
-                }
-
-                if (!hasSource)
-                {
-                    string moduleHCandidate = moduleName + "h";
-                    hasSource = TryEnsureBoneSourceLoaded(moduleName, moduleHCandidate, out sourceKey);
-                }
-            }
-            else
-            {
-                string bonePrefabName = ResolveBonePrefabName(part.partName, part.meshName);
-                hasSource = TryEnsureBoneSourceLoaded(moduleName, bonePrefabName, out sourceKey);
-            }
-
+            string bonePrefabName = ResolveBonePrefabName(part.partName, part.meshName);
+            bool hasSource = TryEnsureBoneSourceLoaded(moduleName, bonePrefabName, out sourceKey);
             bool isSourceMissing = !hasSource;
             if (isSourceMissing)
             {
@@ -263,6 +215,69 @@ namespace ST.Core
             m_BoneSourceRoots[key] = prefab.transform;
             sourceKey = key;
             return true;
+        }
+
+        /// <summary>为外部挂件选择独立骨架 prefab：依次尝试部件网格名、模块名与模块名+h。</summary>
+        /// <param name="moduleName">外部挂件模块名。</param>
+        /// <param name="look">外部挂件外观数据。</param>
+        /// <param name="bonePrefab">成功时输出骨架 prefab 资产。</param>
+        /// <param name="bonePrefabName">成功时输出骨架 prefab 名。</param>
+        /// <returns>找到骨架 prefab 时返回 true。</returns>
+        bool TryLoadExternalBonePrefab(
+            string moduleName,
+            CharacterAvatarLook look,
+            out GameObject bonePrefab,
+            out string bonePrefabName)
+        {
+            bonePrefab = null;
+            bonePrefabName = string.Empty;
+            string meshCandidate = string.Empty;
+            int partCount = look.parts.Count;
+            for (int i = 0; i < partCount; ++i)
+            {
+                CharacterAvatarPart part = look.parts[i];
+                bool isMeshNameEmpty = string.IsNullOrEmpty(part.meshName);
+                if (!isMeshNameEmpty)
+                {
+                    meshCandidate = part.meshName;
+                    break;
+                }
+            }
+
+            bool hasMeshCandidate = !string.IsNullOrEmpty(meshCandidate);
+            if (hasMeshCandidate)
+            {
+                GameObject meshPrefab = LoadBonePrefabAsset(moduleName, meshCandidate, false);
+                bool hasMeshPrefab = meshPrefab != null;
+                if (hasMeshPrefab)
+                {
+                    bonePrefab = meshPrefab;
+                    bonePrefabName = meshCandidate;
+                    return true;
+                }
+            }
+
+            GameObject modulePrefab = LoadBonePrefabAsset(moduleName, moduleName, false);
+            bool hasModulePrefab = modulePrefab != null;
+            if (hasModulePrefab)
+            {
+                bonePrefab = modulePrefab;
+                bonePrefabName = moduleName;
+                return true;
+            }
+
+            string moduleHCandidate = moduleName + "h";
+            GameObject moduleHPrefab = LoadBonePrefabAsset(moduleName, moduleHCandidate, false);
+            bool hasModuleHPrefab = moduleHPrefab != null;
+            if (hasModuleHPrefab)
+            {
+                bonePrefab = moduleHPrefab;
+                bonePrefabName = moduleHCandidate;
+                return true;
+            }
+
+            STLogger.LogWarningF(CharacterAssetDefine.LOG_BONE_SOURCE_MISSING, moduleName, meshCandidate);
+            return false;
         }
 
         /// <summary>

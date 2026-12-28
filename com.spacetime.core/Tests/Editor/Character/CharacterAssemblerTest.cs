@@ -159,7 +159,9 @@ namespace ST.Core.Tests
         {
             CharacterAssemblyRequest request = new CharacterAssemblyRequest();
             request.avatarString = mainAvatar;
-            request.externalAvatarStrings.Add(externalAvatar);
+            CharacterExternalAvatar external = new CharacterExternalAvatar();
+            external.avatarString = externalAvatar;
+            request.externalAvatars.Add(external);
             CharacterView view = assembler.Assemble(request);
             try
             {
@@ -175,6 +177,14 @@ namespace ST.Core.Tests
                 Material accessoryMaterial = accessoryRenderer.sharedMaterial;
                 Assert.IsNotNull(accessoryMaterial);
                 Assert.AreEqual(expectedMaterialName, accessoryMaterial.name);
+
+                Transform mountRoot = accessoryRenderer.transform.parent;
+                Transform externalRoot = mountRoot.parent;
+                Transform bindBone = externalRoot.parent;
+                Assert.AreEqual(CharacterAssetDefine.BIND_NODE_HEAD, bindBone.name);
+                Bounds accessoryBounds = accessoryRenderer.bounds;
+                float accessoryCenterY = accessoryBounds.center.y;
+                Assert.Greater(accessoryCenterY, 1.0f, "外部挂件没有挂到头部挂点高度");
             }
             finally
             {
