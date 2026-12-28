@@ -83,7 +83,8 @@ namespace ST.Core
             bool isHolderNull = holder == null;
             if (isHolderNull)
             {
-                LogAssetLoadFailed(bundleName, CharacterAssetDefine.ASSET_BONE_NAMES, CharacterAssetDefine.SUFFIX_ASSET);
+                LogAssetLoadFailed(
+                    bundleName, CharacterAssetDefine.ASSET_BONE_NAMES, CharacterAssetDefine.SUFFIX_ASSET);
             }
 
             return holder;
