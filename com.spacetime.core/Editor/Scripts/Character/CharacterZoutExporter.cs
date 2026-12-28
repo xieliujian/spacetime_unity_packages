@@ -118,7 +118,10 @@ namespace ST.Core
             Debug.Log(message);
         }
 
-        /// <summary>导出头饰配件角色的 zout 网格与骨架；配件目录直接存放 FBX，没有独立动画与组合 prefab。</summary>
+        /// <summary>
+        /// 导出头饰配件角色的 zout 网格、骨架、挂载 prefab 与骨骼名清单；
+        /// 配件目录直接存放 FBX，没有独立动画与通用控制器。
+        /// </summary>
         /// <param name="characterName">配件目录名，例如 f401。</param>
         public static void ExportAccessory(string characterName)
         {
@@ -127,6 +130,7 @@ namespace ST.Core
             string zoutCharacterDir = CharacterZoutDefine.ZOUT_ROOT + "/" + characterName;
             string meshDir = zoutCharacterDir + "/" + characterName + CharacterZoutDefine.ZOUT_MESH_DIR_SUFFIX;
             string boneDir = zoutCharacterDir + "/" + characterName + CharacterZoutDefine.ZOUT_BONE_DIR_SUFFIX;
+            string prefabDir = zoutCharacterDir + "/" + characterName + CharacterZoutDefine.ZOUT_PREFAB_DIR_SUFFIX;
             string dataDir = zoutCharacterDir + "/" + CharacterZoutDefine.ZOUT_DATA_DIR_NAME;
 
             bool isDirExists = AssetDatabase.IsValidFolder(characterDir);
@@ -137,6 +141,7 @@ namespace ST.Core
 
             EnsureFolder(meshDir);
             EnsureFolder(boneDir);
+            EnsureFolder(prefabDir);
             EnsureFolder(dataDir);
 
             List<string> partFbxPaths = CollectFbxFiles(characterDir);
@@ -159,6 +164,9 @@ namespace ST.Core
                     meshSummary,
                     materialSummary);
             }
+
+            // 挂件与主角色共用 smrroot/bonenames 运行时装配契约，导出同样的挂载模板与骨骼名清单。
+            ExportSmrRootPrefab(partFbxPaths, prefabDir);
 
             List<string> emptyAnimations = new List<string>();
             string dataPath = dataDir + "/" + characterName + CharacterZoutDefine.DEPEND_FILE_SUFFIX;

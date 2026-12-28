@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using System.Collections.Generic;
 
 namespace ST.Core
 {
@@ -10,6 +11,9 @@ namespace ST.Core
 
         /// <summary>角色根节点的父级；为 null 时放在场景根。</summary>
         public Transform parent;
+
+        /// <summary>外部挂件的 avatar 串列表，每个串使用各自模块名，例如 f401|bodyp|f401_bodyp00046_t1。</summary>
+        public List<string> externalAvatarStrings = new List<string>();
 
         /// <summary>角色根节点名称；为空时保留 prefab 根节点名。</summary>
         public string rootName = string.Empty;

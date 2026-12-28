@@ -25,6 +25,24 @@ namespace ST.Core
         /// <summary>主角色 avatar 串解析结果，复用同一实例避免每次组装重新分配部件列表。</summary>
         readonly CharacterAvatarLook m_MainLook = new CharacterAvatarLook();
 
+        /// <summary>外部挂件 avatar 串解析结果，按请求顺序复用外观对象。</summary>
+        readonly List<CharacterAvatarLook> m_ExternalLooks = new List<CharacterAvatarLook>(4);
+
+        /// <summary>本次请求中需要处理的外部挂件数量，可能包含解析失败的空结果。</summary>
+        int m_ExternalLookCount;
+
+        /// <summary>已确认挂件模板可用的外部模块名。</summary>
+        readonly List<string> m_ExternalModuleNames = new List<string>(4);
+
+        /// <summary>已确认挂件模板可用的外部骨骼名清单。</summary>
+        readonly List<PartBoneNamesHolder> m_ExternalBoneNamesHolders = new List<PartBoneNamesHolder>(4);
+
+        /// <summary>已确认挂件模板可用的外部 smrroot prefab。</summary>
+        readonly List<GameObject> m_ExternalSmrRootPrefabs = new List<GameObject>(4);
+
+        /// <summary>已确认挂件模板可用的外部外观数据。</summary>
+        readonly List<CharacterAvatarLook> m_ExternalAssemblyLooks = new List<CharacterAvatarLook>(4);
+
         /// <summary>活骨架中骨骼名到 Transform 的映射，装配前根据 characterbase 与部件骨架合并结果重建。</summary>
         readonly Dictionary<string, Transform> m_BoneByName =
             new Dictionary<string, Transform>(256, StringComparer.Ordinal);
@@ -91,8 +109,35 @@ namespace ST.Core
             }
 
             ClearAssemblyState();
+            ParseExternalLooks(request);
             CharacterView view = BuildCharacter(request);
             return view;
+        }
+
+        /// <summary>解析请求中的外部挂件 avatar 串，解析失败只记录警告并跳过该挂件。</summary>
+        /// <param name="request">组装请求，提供外部挂件串列表。</param>
+        void ParseExternalLooks(CharacterAssemblyRequest request)
+        {
+            List<string> externalStrings = request.externalAvatarStrings;
+            bool hasExternalField = externalStrings != null;
+            int externalCount = hasExternalField ? externalStrings.Count : 0;
+            while (m_ExternalLooks.Count < externalCount)
+            {
+                m_ExternalLooks.Add(new CharacterAvatarLook());
+            }
+
+            m_ExternalLookCount = externalCount;
+            for (int i = 0; i < externalCount; ++i)
+            {
+                string avatarString = externalStrings[i];
+                CharacterAvatarLook look = m_ExternalLooks[i];
+                bool isParsed = AvatarStringParser.Parse(avatarString, look);
+                bool isParseFailed = !isParsed;
+                if (isParseFailed)
+                {
+                    STLogger.LogWarningF(CharacterAssetDefine.LOG_EXTERNAL_PARSE_FAILED, avatarString);
+                }
+            }
         }
 
         /// <summary>按已解析的外观数据创建角色根节点、骨架、渲染器与动画组件。</summary>
@@ -134,14 +179,22 @@ namespace ST.Core
                 animator = root.AddComponent<Animator>();
             }
 
-            bool isSkeletonReady = MergeRequiredBones(root.transform, moduleName, boneNamesHolder);
-            if (!isSkeletonReady)
+            bool isLiveBonesReady = CollectLiveBones(root.transform);
+            if (!isLiveBonesReady)
             {
                 DestroyObject(root);
                 return null;
             }
 
-            // 先合并全部部件骨骼再创建通用 Avatar，确保动画路径包含新增的头发与服饰骨骼。
+            bool isMainMerged = MergeLookBones(root.transform, moduleName, boneNamesHolder, m_MainLook, false);
+            if (!isMainMerged)
+            {
+                DestroyObject(root);
+                return null;
+            }
+
+            // 先合并主角色与外部挂件骨骼再创建通用 Avatar，确保动画路径包含新增的头发、服饰与挂件骨骼。
+            PrepareExternalLooks(root.transform);
             Avatar avatar = BuildRuntimeAvatar(root);
             bool hasAvatar = avatar != null;
             if (hasAvatar)
@@ -159,8 +212,9 @@ namespace ST.Core
             CharacterView view = new CharacterView(root, animator, avatar);
             GameObject smrRoot = UnityEngine.Object.Instantiate(smrRootPrefab, root.transform, false);
             Transform smrRootTransform = smrRoot.transform;
-            BindParts(view, smrRootTransform, moduleName, boneNamesHolder);
+            BindParts(view, smrRootTransform, moduleName, boneNamesHolder, m_MainLook);
             PruneUnusedMounts(smrRootTransform);
+            AttachExternalLooks(view, root.transform);
 
             int rendererCount = view.rendererCount;
             bool hasRenderer = rendererCount > 0;
@@ -206,6 +260,10 @@ namespace ST.Core
             m_TempTransforms.Clear();
             m_TempMaterialNames.Clear();
             m_TempMaterials.Clear();
+            m_ExternalModuleNames.Clear();
+            m_ExternalBoneNamesHolders.Clear();
+            m_ExternalSmrRootPrefabs.Clear();
+            m_ExternalAssemblyLooks.Clear();
         }
 
         /// <summary>按运行模式选择延迟销毁或立即销毁 Unity 对象。</summary>

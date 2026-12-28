@@ -11,17 +11,19 @@ namespace ST.Core
         /// <param name="smrRootTransform">实例化后的 smrroot 根节点。</param>
         /// <param name="moduleName">角色模块名。</param>
         /// <param name="boneNamesHolder">部件骨骼名清单。</param>
+        /// <param name="look">该模块待绑定的外观部件列表。</param>
         void BindParts(
             CharacterView view,
             Transform smrRootTransform,
             string moduleName,
-            PartBoneNamesHolder boneNamesHolder)
+            PartBoneNamesHolder boneNamesHolder,
+            CharacterAvatarLook look)
         {
             m_UsedMountNames.Clear();
-            int partCount = m_MainLook.parts.Count;
+            int partCount = look.parts.Count;
             for (int i = 0; i < partCount; ++i)
             {
-                CharacterAvatarPart part = m_MainLook.parts[i];
+                CharacterAvatarPart part = look.parts[i];
                 bool isBound = BindPart(view, smrRootTransform, moduleName, boneNamesHolder, part);
                 if (isBound)
                 {
@@ -173,6 +175,31 @@ namespace ST.Core
             renderer.enabled = true;
             view.RegisterRenderer(part.meshName, renderer);
             return true;
+        }
+
+        /// <summary>实例化每个外部挂件模块的 smrroot，绑定其部件后清理未使用挂载节点。</summary>
+        /// <param name="view">正在装配的角色视图。</param>
+        /// <param name="rootTransform">角色根节点 Transform。</param>
+        void AttachExternalLooks(CharacterView view, Transform rootTransform)
+        {
+            int externalCount = m_ExternalModuleNames.Count;
+            for (int i = 0; i < externalCount; ++i)
+            {
+                string externalModule = m_ExternalModuleNames[i];
+                GameObject smrRootPrefab = m_ExternalSmrRootPrefabs[i];
+                PartBoneNamesHolder boneNamesHolder = m_ExternalBoneNamesHolders[i];
+                CharacterAvatarLook look = m_ExternalAssemblyLooks[i];
+                GameObject smrRoot = UnityEngine.Object.Instantiate(smrRootPrefab, rootTransform, false);
+                Transform smrRootTransform = smrRoot.transform;
+                BindParts(view, smrRootTransform, externalModule, boneNamesHolder, look);
+                bool hasBoundPart = m_UsedMountNames.Count > 0;
+                if (!hasBoundPart)
+                {
+                    STLogger.LogWarningF(CharacterAssetDefine.LOG_EXTERNAL_EMPTY, externalModule);
+                }
+
+                PruneUnusedMounts(smrRootTransform);
+            }
         }
 
         /// <summary>清理 smrroot 中未被本次外观使用的挂载节点，避免残留空渲染器。</summary>

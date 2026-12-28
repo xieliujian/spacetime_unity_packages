@@ -28,8 +28,9 @@ namespace ST.Core
         /// <summary>加载部件骨架 prefab 资源（bodyp00003、hair10011、exp 等）。</summary>
         /// <param name="moduleName">角色模块名。</param>
         /// <param name="assetName">骨架 prefab 资源名。</param>
+        /// <param name="logFailure">资源缺失时是否输出警告日志，候选骨架探测时传 false。</param>
         /// <returns>加载到的骨架 prefab；缺失时返回 null。</returns>
-        GameObject LoadBonePrefabAsset(string moduleName, string assetName)
+        GameObject LoadBonePrefabAsset(string moduleName, string assetName, bool logFailure = true)
         {
             object asset = LoadAsset(
                 CharacterAssetDefine.BUNDLE_BONE_FORMAT,
@@ -37,7 +38,8 @@ namespace ST.Core
                 moduleName,
                 assetName,
                 CharacterAssetDefine.SUFFIX_PREFAB,
-                ResourceType.GameObject);
+                ResourceType.GameObject,
+                logFailure);
             GameObject prefab = asset as GameObject;
             return prefab;
         }
@@ -150,6 +152,7 @@ namespace ST.Core
         /// <param name="assetName">资产名（不含后缀）。</param>
         /// <param name="suffix">资源后缀。</param>
         /// <param name="resourceType">资源模块的逻辑资源类型。</param>
+        /// <param name="logFailure">资源缺失时是否输出警告日志。</param>
         /// <returns>加载到的资产；失败时返回 null。</returns>
         object LoadAsset(
             string bundleFormat,
@@ -157,7 +160,8 @@ namespace ST.Core
             string moduleName,
             string assetName,
             string suffix,
-            ResourceType resourceType)
+            ResourceType resourceType,
+            bool logFailure = true)
         {
             bool isNameInvalid = string.IsNullOrEmpty(moduleName) || string.IsNullOrEmpty(assetName);
             if (isNameInvalid)
@@ -188,7 +192,11 @@ namespace ST.Core
                 }
                 else
                 {
-                    LogAssetLoadFailed(editorFolder, assetName, suffix);
+                    bool shouldLogEditorMiss = logFailure;
+                    if (shouldLogEditorMiss)
+                    {
+                        LogAssetLoadFailed(editorFolder, assetName, suffix);
+                    }
                 }
 
                 return editorAsset;
@@ -206,7 +214,11 @@ namespace ST.Core
             else
             {
                 bundleAsset = null;
-                LogAssetLoadFailed(bundleName, assetName, suffix);
+                bool shouldLogBundleMiss = logFailure;
+                if (shouldLogBundleMiss)
+                {
+                    LogAssetLoadFailed(bundleName, assetName, suffix);
+                }
             }
 
             return bundleAsset;

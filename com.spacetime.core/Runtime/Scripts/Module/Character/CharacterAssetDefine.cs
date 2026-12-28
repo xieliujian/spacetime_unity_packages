@@ -48,5 +48,9 @@
         public const string LOG_ASSEMBLE_DONE = "[CharacterAssembler] 完成：module={0}, parts={1}, renderers={2}"; // 完成摘要
         public const string LOG_BUNDLE_LOAD_FAILED = "[CharacterAssembler] 角色资源 Bundle 加载失败：{0}"; // Bundle 加载失败日志
         public const string LOG_ASSET_LOAD_FAILED = "[CharacterAssembler] 角色资源加载失败：{0}"; // 单个资源加载失败日志
+        public const string LOG_EXTERNAL_PARSE_FAILED = "[AvatarStringParser] 外部挂件 avatar 串解析失败：{0}"; // 挂件串解析失败日志
+        public const string LOG_EXTERNAL_TEMPLATE_MISSING = "[CharacterAssembler] 外部挂件模板缺失：{0}"; // 挂件模板缺失日志
+        public const string LOG_EXTERNAL_EMPTY = "[CharacterAssembler] 外部挂件未绑定任何部件：{0}"; // 挂件空绑定日志
+        public const string LOG_BONE_SOURCE_MISSING = "[CharacterAssembler] 部件骨架缺失：module={0}, mesh={1}"; // 部件骨架缺失日志
     }
 }
