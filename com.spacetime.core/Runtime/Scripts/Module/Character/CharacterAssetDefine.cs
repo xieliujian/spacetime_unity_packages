@@ -18,6 +18,7 @@
         public const string CONTROLLER_COMMON = "com_controller"; // 通用动作控制器资源名
         public const string BONE_PREFAB_EXP = "exp"; // 眼、嘴、眉毛共用的骨架 prefab 名
         public const string STATE_IDLE = "com_idle01"; // 通用待机动作状态名
+        public const string TYPE_KEY_BONE_NAMES = "PartBoneNamesHolder"; // 无对象名骨骼清单资产的 Bundle 类型键
 
         // 资源后缀
         public const string SUFFIX_PREFAB = ".prefab"; // prefab 资源后缀

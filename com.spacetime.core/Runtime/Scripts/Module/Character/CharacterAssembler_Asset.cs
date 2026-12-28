@@ -47,14 +47,45 @@ namespace ST.Core
         /// <returns>骨骼名清单；缺失时返回 null。</returns>
         PartBoneNamesHolder LoadBoneNamesAsset(string moduleName)
         {
-            object asset = LoadAsset(
-                CharacterAssetDefine.BUNDLE_PREFAB_FORMAT,
-                CharacterAssetDefine.EDITOR_PREFAB_FOLDER_FORMAT,
-                moduleName,
-                CharacterAssetDefine.ASSET_BONE_NAMES,
-                CharacterAssetDefine.SUFFIX_ASSET,
-                ResourceType.Default);
-            PartBoneNamesHolder holder = asset as PartBoneNamesHolder;
+            PartBoneNamesHolder holder = null;
+#if UNITY_EDITOR
+            bool useEditorAssetDatabase = !ResourceModule.useAssetBundle;
+            if (useEditorAssetDatabase)
+            {
+                object editorAsset = LoadAsset(
+                    CharacterAssetDefine.BUNDLE_PREFAB_FORMAT,
+                    CharacterAssetDefine.EDITOR_PREFAB_FOLDER_FORMAT,
+                    moduleName,
+                    CharacterAssetDefine.ASSET_BONE_NAMES,
+                    CharacterAssetDefine.SUFFIX_ASSET,
+                    ResourceType.Default);
+                holder = editorAsset as PartBoneNamesHolder;
+                return holder;
+            }
+#endif
+            // Bundle 内 ScriptableObject 可能没有对象名，此时按资产名取不到，退回按类型名键查找。
+            string bundleName = string.Format(CharacterAssetDefine.BUNDLE_PREFAB_FORMAT, moduleName);
+            Dictionary<string, object> bundleAssets = GetOrLoadBundleAssets(bundleName);
+            object asset;
+            bool hasNamedAsset = bundleAssets.TryGetValue(CharacterAssetDefine.ASSET_BONE_NAMES, out asset);
+            bool hasTypeAsset = false;
+            if (!hasNamedAsset)
+            {
+                hasTypeAsset = bundleAssets.TryGetValue(CharacterAssetDefine.TYPE_KEY_BONE_NAMES, out asset);
+            }
+
+            bool hasBundleAsset = hasNamedAsset || hasTypeAsset;
+            if (hasBundleAsset)
+            {
+                holder = asset as PartBoneNamesHolder;
+            }
+
+            bool isHolderNull = holder == null;
+            if (isHolderNull)
+            {
+                LogAssetLoadFailed(bundleName, CharacterAssetDefine.ASSET_BONE_NAMES, CharacterAssetDefine.SUFFIX_ASSET);
+            }
+
             return holder;
         }
 
@@ -215,7 +246,8 @@ namespace ST.Core
                 bool isNameEmpty = string.IsNullOrEmpty(assetName);
                 if (isNameEmpty)
                 {
-                    continue;
+                    // 无对象名的资产（例如 ScriptableObject）使用类型名作为索引键，供特定加载入口按类型查找。
+                    assetName = asset.GetType().Name;
                 }
 
                 // 同名资产保留最先出现的对象，避免子资源覆盖 Bundle 主资产。
